@@ -2,11 +2,11 @@
 
 A Spanish-guided canal adventure: rescue two babies and Rabbitbrije, then escape aboard Esperanza. Follow Spanish clues, choose a destination and guide Xochi, or take over with touch. Physical arrivals rescue friends immediately.
 
-Build 5 replaces the eight-step lesson gate with the Trajinera Rescue. See [gameplay details](COMPANION-ENCOUNTER.md), [verification](TEST-RESULTS.md), and [TestFlight status](ios/TESTFLIGHT-UPLOAD.md).
+Build 6 adds [La noche de los faroles](MOONWAKE.md), a second chapter with elevated lantern gardens and Spanish color puzzles. Open Chapter 2 from the title or chapter-one ending. Build 5 replaced the eight-step lesson gate with the Trajinera Rescue. See [gameplay details](COMPANION-ENCOUNTER.md), [verification](TEST-RESULTS.md), and [TestFlight status](ios/TESTFLIGHT-UPLOAD.md).
 
 This is a standalone Godot 4.7 project in the existing Xochi repository. It uses native rendering and physics with a narrow Swift bridge for on-device speech recognition and authored Spanish speech examples. Common directions use deterministic parsing. On compatible devices, optional Apple Intelligence interprets a natural Spanish or English direction into the same bounded actions. The original `xochi-godot` campaign and earlier iOS traversal chapter remain available in source.
 
-Run the current encounter checks with `./tests/run_rescue_checks.sh`.
+Run both chapters’ current checks with `./tests/run_rescue_checks.sh`.
 
 ## Play
 

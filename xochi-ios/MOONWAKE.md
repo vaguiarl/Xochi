@@ -1,0 +1,15 @@
+# Chapter 2 — La noche de los faroles
+
+After the rescue, Xochi, the two babies, Rabbitbrije and Calabrija find the fiesta dark. Three lantern gardens restore its lights. Chapter 2 is directly accessible from the title screen and chapter one's ending; no replay is required to test it.
+
+The opening garden teaches **Enciende el farol amarillo**. Reach the garden, then choose Amarillo, Azul or Rosa, or speak/type a color. The correct lantern physically lights and produces warm particles. Incorrect colors flicker and allow an immediate retry, without taking lives, resetting traversal or fabricating independent-choice evidence. The question-mark button translates the clue and marks the attempt assisted.
+
+**La Luna** ferries the party to a higher garden reached with an ordinary double-jump. Its clue asks for **azul**. The crow patrols below; lantern gardens and reeds are refuges. Mira allá still calls Calabrija to a bell. An intermediate chinampa and **La Estrella** cross the next gap, leading to the elevated flower garden and **rosa**. All three lit gardens allow Esperanza to depart for the fiesta. An early exit identifies a missing garden and supports guidance back through the route.
+
+Touch can take over instantly. Guidance walks/jumps through visible intermediate stops, waits for real boat dwells, and uses ordinary air jumps. No route requires finite hyper-jump stock. Voice planning remains limited to safe locations; its local clock pause includes boats and crow. The three color commands and boat names use the deterministic bilingual parser; the experimental Apple Intelligence fallback remains optional.
+
+The music is the existing `music_night.ogg`, **Xochimilco Moonwake**, explicitly mapped to the original floating-gardens world in `xochi-godot/autoloads/audio_manager.gd`. This new iOS chapter uses that thematic mapping, rather than claiming to reproduce the original campaign's numerical second level. A new generated night background is documented in `assets/ART-PROMPTS.md`; existing character, boat and platform art is retained.
+
+`lantern_main.gd` owns the chapter's world progression and route graph. `moonwake.tscn` selects it. The `.moonwake` save sidecar stores lit gardens, an allowlisted checkpoint and practice counts independently of the first chapter's `.rescue` sidecar. Retries keep lit gardens and the same playing song. Completed runs can be replayed.
+
+Validation: `moonwake_route_spec.gd` uses actual screen-touch button events through the full level; `moonwake_manual_spec.gd` completes it with real swipe movement and double-jumps; `moonwake_command_spec.gd` uses the production deterministic bilingual command path. `moonwake_state_spec.gd` covers wrong-color evidence, fall/retry persistence, save reload, remote color rejection, early exit and stale voice cancellation. Rendering fixtures are presentation-only, not route proof. Headless expert route completion is about 40 simulated seconds; human difficulty, comprehension and enjoyment remain TestFlight checks.

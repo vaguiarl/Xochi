@@ -116,7 +116,7 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(moving_target):
 		_target = moving_target.global_position
 	_elapsed += delta
-	if _elapsed > MAX_SECONDS or player.global_position.y > _target.y + 100.0:
+	if _elapsed > MAX_SECONDS or (_left_floor and player.velocity.y > 0.0 and player.global_position.y > _target.y + 100.0):
 		_fail("timeout" if _elapsed > MAX_SECONDS else "missed_landing")
 		return
 	var grounded := player.is_on_floor() and player.velocity.y >= 0.0

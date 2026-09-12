@@ -541,6 +541,7 @@ func _finish() -> void:
 	_copy(column,"¡A la fiesta!",56,true)
 	_copy(column,tr2("Two little ones, Rabbitbrije, and one brave friend.\nEsperanza carries everyone home.","Dos pequeños, Rabbitbrije y una amiga valiente.\nEsperanza los lleva a casa."),28)
 	_copy(column,tr2("Spoken Spanish practice: ","Práctica oral en español: ")+str(session_spoken),23)
+	column.add_child(_button(tr2("Next: the moonlit canal","Siguiente: el canal bajo la luna"),_open_moonwake,true))
 	column.add_child(_button(tr2("Play again","Jugar otra vez"),_start_journey,true))
 	column.add_child(_button(tr2("Title","Inicio"),_show_menu))
 
@@ -615,3 +616,16 @@ func _make_return_plan(id: String) -> void:
 		for point in [1660.0,1320.0]:
 			if x>point+15 and destination.x<point-15: plan.append({"point":Vector2(point,555)})
 	if id not in boats: plan.append({"point":destination})
+
+func _open_moonwake() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://moonwake.tscn")
+
+func _show_menu() -> void:
+	super._show_menu()
+	var begin := modal.find_child("Begin",true,false)
+	if begin:
+		var chapter := _button(tr2("Chapter 2 · The moonlit canal","Capítulo 2 · El canal bajo la luna"),_open_moonwake)
+		chapter.name = "ChapterTwo"
+		chapter.custom_minimum_size.y = 65
+		begin.get_parent().add_child(chapter)

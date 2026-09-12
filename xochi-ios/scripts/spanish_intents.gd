@@ -9,8 +9,16 @@ const LESSONS := [
 	{"intent":"now", "spanish":"Ahora", "english":"Now"},
 	{"intent":"jump", "spanish":"Salta", "english":"Jump"},
 ]
-const SPOKEN_EXAMPLES := ["Ven", "Espera", "Al bote", "Al puente", "Detrás del bote", "Ahora", "Salta", "Ahora, salta.", "Mira allá"]
+const SPOKEN_EXAMPLES := ["Ven", "Espera", "Al bote", "Al puente", "Detrás del bote", "Ahora", "Salta", "Ahora, salta.", "Mira allá", "Enciende el farol amarillo.", "Enciende el farol azul.", "Enciende el farol rosa."]
 const ALIASES := {
+	"amarillo":["light_amarillo","es"], "el amarillo":["light_amarillo","es"], "enciende el farol amarillo":["light_amarillo","es"],
+	"azul":["light_azul","es"], "el azul":["light_azul","es"], "enciende el farol azul":["light_azul","es"],
+	"rosa":["light_rosa","es"], "el rosa":["light_rosa","es"], "enciende el farol rosa":["light_rosa","es"],
+	"yellow":["light_amarillo","en"], "light the yellow lantern":["light_amarillo","en"],
+	"blue":["light_azul","en"], "light the blue lantern":["light_azul","en"],
+	"pink":["light_rosa","en"], "light the pink lantern":["light_rosa","en"],
+	"la luna":["luna","es"], "a la luna":["luna","es"], "to la luna":["luna","en"],
+	"la estrella":["estrella","es"], "a la estrella":["estrella","es"], "to la estrella":["estrella","en"],
 	"mira alla":["distract","es"], "look over there":["distract","en"], "ring the bell":["distract","en"], "toca la campana":["distract","es"],
 	"al bote la lupita":["lupita","es"], "go to la lupita":["lupita","en"], "a la lupita":["lupita","es"], "la lupita":["lupita","es"], "to la lupita":["lupita","en"],
 	"al bote frida":["frida","es"], "go to frida":["frida","en"], "a frida":["frida","es"], "frida":["frida","es"], "to frida":["frida","en"],

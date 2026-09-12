@@ -1,3 +1,15 @@
+# Build 6 — Moonwake chapter (2026-09-12)
+
+- PASS MoonwakeRouteSpec: real touch events from title/tutorial through three color puzzles, elevated landings, two ferries and departure; 2,390 fixed-60-Hz frames, zero retries, hyper stock retained.
+- PASS MoonwakeManualSpec: full direct-swipe movement/double-jump route plus real color/distraction button taps; no automatic steering or player-position writes.
+- PASS MoonwakeCommandSpec: production exact Spanish/English parser completes the same physical route. This exercises typed command routing, not microphone accuracy.
+- PASS MoonwakeStateSpec: wrong guesses do not earn independent-choice evidence; real boundary retry retains light/song; save reload; rescue sidecar untouched; remote lighting rejected; unlit exit blocked and missing garden selected; stale spoken context rejected.
+- PASS chapter-one RescueRouteSpec, CompanionControllerSpec, CompanionVoiceSpec and LearningProgressSpec. Shared controller correction allows an upward jump to leave the ground before applying missed-landing detection.
+- New moonlit background inspected; opening and upper-garden rendering fixtures generated. Native plugin rebuilt for device/simulator, debug/release.
+- Native iPhone 12 mini simulator build succeeded (`ios/build/simulator-build-6.log`). Through Simulator UI input, opened Chapter 2 from the title, read its tutorial, tried an incorrect blue answer, then lit the yellow lantern. The native counter advanced from 0/3 to 1/3 with La Luna selected next.
+- The user-requested song was played locally once with ffplay and finished successfully.
+- Upload receipt is recorded separately in `ios/TESTFLIGHT-UPLOAD.md`; simulator/archive completion is not proof of upload. Existing headless Ogg teardown diagnostics remain as documented for build 5.
+
 # Build 5 — Trajinera Rescue (2026-09-12)
 
 - PASS `rescue_route_spec.gd`: actual InputEventScreenTouch dispatch through title, tutorial, destination/Guide/distraction buttons, moving boats, all three rescues and departure. No direct Button.pressed emission. 2,282 fixed-60-Hz frames, zero retries, hyper stock intact.

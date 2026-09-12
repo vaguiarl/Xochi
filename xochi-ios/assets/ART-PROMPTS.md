@@ -35,3 +35,9 @@ Reference: canal-dawn.png. The native renderer aligns the deck with the collider
 Production iOS app icon, square, full bleed opaque background, no transparency, no rounded corners (iOS supplies the mask). Use exact Xochi character identity from reference: adorable pink axolotl, coral gills, warm huge dark eyes, cream face, little golden marigold by her gill, jade scarf. Close-up joyous face and gills, centered, fills 85 percent canvas, inviting charismatic expression. Beautiful soft prerendered 3D clay and velvet rendering, gentle sunlit highlights, clear simple silhouette legible at app icon size. Background rich jade teal with subtle luminous gold sunlight near upper right. No text, no border, no extra elements, no weapon.
 
 Reference: production xochi.png. Export tools provide Apple's required icon sizes from this opaque master.
+
+## Chapter 2: canal-moonwake.png (2026-09-12)
+
+Generated with the built-in image-generation tool as a new landscape background; no existing asset was replaced. Original output: `~/.codex/generated_images/01a0815c-0016-7d63-8f22-917365abb900/exec-1b283ca6-aefc-4427-94d6-6475a0f2fb88.png`. Copied without raster edits into `assets/canal-moonwake.png` and visually inspected.
+
+Prompt: A rich widescreen prerendered Xochimilco night canal, indigo sky and luminous moon, colonial garden walls, jacaranda and willow silhouettes, marigold islands and distant lantern-lit trajineras. Soft cinematic 3D/painterly environmental detail, welcoming rather than frightening. Open water across the bottom 30 percent for gameplay; no characters, text, UI or close platforms. Quiet foreground contrast for pink Xochi sprites, layered depth and warm reflections.
