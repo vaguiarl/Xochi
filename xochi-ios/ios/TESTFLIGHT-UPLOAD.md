@@ -1,13 +1,20 @@
 # TestFlight upload receipt
 
-## Build 5 — waiting for native signing approval
+## Latest successful upload — build 5
 
-The Trajinera Rescue implementation and automated checks are complete. Native Swift plugin and iPhone Simulator builds succeeded; the native opening rescue was verified through Simulator UI input. Version 0.1.0 (5) has been exported for release and the archive command is waiting at `codesign` for the macOS signing-key authorization. **Build 5 has not yet been uploaded.**
+- App: **Xochi: The Song Home**
+- Version/build: **0.1.0 (5)**
+- Bundle identifier: `com.vaguiarl.xochi.songhome`
+- Upload completed: **12 September 2026, 10:14:25 America/Vancouver**
+- Result: **Upload succeeded. Apple reported that the uploaded package was processing.**
+- Archive: `ios/build/Xochi-0.1.0-5.xcarchive`
+- Log: `ios/build/testflight-build-upload-5-final.log`
 
-The command remains running and will archive/export/upload after approval. Current log: `ios/build/testflight-build-upload-5-final.log`. The earlier build-5 attempt was intentionally stopped before upload to add a bank boundary to crow pursuit; it is not a successful archive or upload. The latest successful upload remains build 4 below.
+The user completed the native signing approval and the queued archive/upload finished. The log confirms ARCHIVE SUCCEEDED, Upload succeeded and EXPORT SUCCEEDED. The archive's embedded Info.plist confirms version 0.1.0, build 5 and the bundle identifier above. Processing completion and tester availability have not been separately verified.
 
+Build 5 contains the Trajinera Rescue: three named boats, actual baby/Rabbitbrije rescues, crow pursuit/cover/distraction, mixed touch and bilingual commands, and persistent rescue checkpoints. See `../TEST-RESULTS.md` for validation and physical-device checks.
 
-## Latest successful upload — build 4
+## Previous successful upload — build 4
 
 - App: **Xochi: The Song Home**
 - Version/build: **0.1.0 (4)**
