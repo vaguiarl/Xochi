@@ -1,5 +1,10 @@
 # TestFlight upload receipt
 
+## Build 6 — awaiting macOS signing authorization
+
+Chapter 2, **La noche de los faroles**, is implemented and pushed in commit `6195229`. Native plugin and simulator builds passed, including actual Simulator UI chapter selection and first-lantern completion. The release export is complete, and `ios/build/testflight-build-upload-6.log` currently stops at the archive’s `codesign` invocation. The queued command will continue to archive/export/upload once the user approves signing-key access. **Build 6 has not uploaded yet; build 5 remains the latest verified upload.**
+
+
 ## Latest successful upload — build 5
 
 - App: **Xochi: The Song Home**
