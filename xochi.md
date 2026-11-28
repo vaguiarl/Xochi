@@ -124,6 +124,8 @@ Levels 10-11 → World 6 (La Fiesta)
 
 ### World → Music Mapping
 
+The [vocal soundtrack index](design/soundtrack/README.md) matches these keys to the original Suno recordings and links Victor’s January song choices.
+
 | World | Track Key | File |
 |---|---|---|
 | 1 Canal Dawn | `music_menu` | `music_menu.ogg` |

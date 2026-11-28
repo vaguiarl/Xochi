@@ -1,0 +1,51 @@
+# The sung Xochi soundtrack
+
+[Play six vocal selections in one minute](Xochi-vocal-selections.m4a). Each excerpt comes from the iOS OGG and lasts ten seconds. The reel order is editorial. The **source** column gives the seek position in the full recording. The descriptions below paraphrase lyric evidence from the audio. Names and spellings follow the source filenames.
+
+| Reel | Source | Suno recording | What the Spanish vocal contributes | iOS file |
+| --- | --- | --- | --- | --- |
+| 0:00 | 0:36 | Traviesa Axolotla en Xochimilco | She disappears and returns. Water, laughter and surprise introduce a mischievous Xochi. | `music_menu.ogg` |
+| 0:10 | 0:36 | Xochi la Oaxalota | Xochi sings with the trajineras. The refrain ties happiness to splashing and turning. | `music_world3.ogg` |
+| 0:20 | 0:36 | Xochi_la_Oaxalotla_salta | The repeated “salta” hook leads into a line about falling, shaking it off and standing up again. | `music_upscroller.ogg` |
+| 0:30 | 0:14 | Xochi la oaxalotla_noche | The verse gives Xochi a flowered rebozo and brings her to the water in Xochimilco. Listen again around 0:43 for the refrain. | `music_night.ogg` |
+| 0:40 | 0:39 | Xochi, guerrera azteca | The shadow tells her she’ll tire. Xochi takes a breath and starts again. | `music_boss.ogg` |
+| 0:50 | 0:30 | Fiesta de Xochi | The singer celebrates bringing her friends back together. Dancing by the river is the payoff. | `fiesta_de_xochi.ogg` and `music_finale.ogg` |
+
+## What Victor had already decided
+
+In the January 26 and 31 project conversations, Victor chose **Traviesa** for the menu/title, **Salta** for the second world, **Noche** for the night levels, and **Guerrera** for fights with Dark Xochi. He described **Fiesta** as an enemy-free final level with flowers, baby Xochi, beautiful trajineras, and everyone dancing through the end of the recording. His requests survive in the local Xochi web project history (`c8730c67` and `26bb5b6c`). The [January track assignments](https://github.com/vaguiarl/Xochi/commit/8312e93) and [night-track replacement](https://github.com/vaguiarl/Xochi/commit/8653d41) give portable corroboration. A later [World 1 change](https://github.com/vaguiarl/Xochi/commit/d3d7e5d) explicitly carried Traviesa from the title into gameplay.
+
+The [Godot world map](../../xochi.md#world--music-mapping) records the later implementation. It places Oaxalota in world 2 and Salta in world 3. The iOS companion rescue uses Traviesa. The iOS lantern chapter plays Noche. The earlier iOS traversal scene plays Flowers of the Last Dawn and crossfades to the sung Fiesta at its ending.
+
+The [original music specification](../../sfx/XOCHI_MUSIC_SPECIFICATION.md) describes an earlier instrumental score and includes prompts requesting loops without vocals. The [Suno batch guide](../../sfx/SUNO_BATCH_GENERATION_GUIDE.md) covers sound effects. The ten named WAV masters live in the [archived music folder](https://github.com/vaguiarl/Xochi/tree/03c1c385d6a0ab2f6614305c703db150f9ff0038/xochi-web/music). The original local checkout also keeps this folder under `old-game-backup/xochi-web/music/`.
+
+## Which masters the files contain
+
+I checked the full length of all ten masters with local Spanish speech recognition and matched their embedded Suno IDs to the iOS audio files. Six recordings yielded recurring, intelligible Spanish lyrics. Four older recordings yielded no reliable lyrical passage in this check: **Flowers of the Last Dawn**, **Last Bloom of Oaxolotl**, **Xochimilco Midnight Currents** and **Xochimilco Moonwake**. Wordless vocals are possible. **Traviesa**, recorded on the same January 26 date as those four, is clearly sung.
+
+| Source WAV title | Suno ID prefix | Created in 2026 | Match in the iOS bundle |
+| --- | --- | --- | --- |
+| Traviesa Axolotla en Xochimilco | `2d972b53` | Jan 26 | menu |
+| Xochimilco Moonwake | `dcd1ed95` | Jan 26 | — |
+| Xochimilco Midnight Currents | `f83a9bb9` | Jan 26 | — |
+| Last Bloom of Oaxolotl | `fe023635` | Jan 26 | fiesta |
+| Flowers of the Last Dawn | `b6b0790c` | Jan 26 | gardens |
+| Xochi la Oaxalota | `9028b2e0` | Jan 29 | world3 |
+| Xochi_la_Oaxalotla_salta | `ff2cb9e8` | Jan 31 | upscroller |
+| Xochi, guerrera azteca | `578502e7` | Jan 31 | boss |
+| Fiesta de Xochi | `154a250c` | Jan 31 | finale and fiesta_de_xochi |
+| Xochi la oaxalotla_noche | `47903d84` | Jan 31 | night |
+
+For the sung finale, use `fiesta_de_xochi.ogg` or `music_finale.ogg`. The similar-looking `music_fiesta.ogg` carries the ID for Last Bloom of Oaxolotl.
+
+For a new export, read its tags first with `ffprobe -v error -show_entries format_tags=comment:stream_tags=comment -of json FILE`. When the ID exists here, reuse the entry. For a new master, check the audio for intelligible words and save one time cue. A Spanish speech-recognition pass on singing can mangle names and hallucinate phrases over instruments. This index uses coherent passages about Xochi, plus the source and version records. Treat exact wording as approximate until Victor supplies a lyric sheet. The searched project files and history yielded no lyric sheet or master titled “Guajolota.” Victor’s name for the songs remains useful, especially since the filenames use several spellings.
+
+## What to build backward from
+
+**First testable moment.** Play Salta from roughly 0:34. As the singer repeats the hook, the player can skim across the decks or commit to a longer double-jump. On a miss, Xochi shakes the water from her gills and is ready for the next phrase while the same recording plays on. The deck stays landable between beats. Children who have heard the chorus can anticipate the crossing by ear, and someone playing with the sound down can read it by eye.
+
+Use the existing iOS [traversal scene](../../xochi-ios/main.tscn) for the movement experiment. It already has directional touch, sprint, an ordinary airborne jump, a separate hyper-jump, coyote time and a short checkpoint retry. The companion chapters contributed named boats, the painted canal, Calabrija, Rabbitbrije and the Crowquistador. The next run should put the first meaningful jump under the player’s thumb within a few seconds. Give the singer space by moving the Guide, microphone and color-answer interactions out of that passage.
+
+For the loose Donkey Kong Country animation influence, the first art test is foot contact at phone size. Plant a foot against the deck on the downstroke, carry the hips past it, then let the foot release and the gills, scarf and tail follow. Give takeoff, the airborne kick and the landing distinct silhouettes. The [current player drawing](../../xochi-ios/scripts/player.gd) alternates two ground poses, then selects one airborne pose. Film the same short run with that baseline and a fuller stride before commissioning the rest of the cast.
+
+Playtest one chorus first. Can a new player see the next deck, recover quickly, and choose a different jump on a second run? After one clean crossing, do they go back for another because the chorus makes a different line tempting? Their hands and ears decide whether to extend the level. The next chapter can then earn its song. Victor’s celebratory ending already supplies the destination.
