@@ -223,6 +223,9 @@ func show_card(complete: bool) -> void:
 		tally.reparent(column)
 		tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	else:
+		var refuge := _label(level.words("Decks and roofs are safe.", "Las cubiertas y los techos son seguros."), 23, BODY)
+		refuge.reparent(column)
+		refuge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var resume := _button(level.words("Keep playing", "Seguir jugando"), level.toggle_menu)
 		resume.name = "Resume"
 		column.add_child(resume)

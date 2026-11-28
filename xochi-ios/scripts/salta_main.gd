@@ -5,6 +5,9 @@ const Boat := preload("res://scripts/salta_boat.gd")
 const Quay := preload("res://scripts/platform.gd")
 const Hud := preload("res://scripts/salta_hud.gd")
 const Background := preload("res://scripts/scenery.gd")
+const Crow := preload("res://scripts/salta_crow.gd")
+const Moth := preload("res://scripts/salta_moth.gd")
+const Kite := preload("res://scripts/salta_kite.gd")
 const SONG := preload("res://assets/audio/music/music_upscroller.ogg")
 const JUMP := preload("res://assets/audio/sfx/jump_small.ogg")
 const AIR := preload("res://assets/audio/sfx/jump_super.ogg")
@@ -25,6 +28,15 @@ var camera := Camera2D.new()
 var hud := Hud.new()
 var reunion := preload("res://scripts/salta_reunion.gd").new()
 var boats := {}
+var quays: Array[Quay] = []
+var crows: Array[Crow] = []
+var moths: Array[Moth] = []
+var kite := Kite.new()
+var flyers := Node2D.new()
+var crow_catches := 0
+var _tips_seen := {}
+var _miss_kind: StringName = &"water"
+var _previous_feet := Vector2.ZERO
 var roof_flowers := {}
 var checkpoint := 0
 var misses := 0
@@ -70,6 +82,7 @@ func _ready() -> void:
 	_boat("sol", "El Sol", Vector2(850,520), Vector2(40,5), 278, 2, PI, true)
 	_boat("amor", "Amor", Vector2(1615,530), Vector2(38,7), 188, 3, 1.2, false)
 	_boat("luna", "La Fiesta", Vector2(1925,548), Vector2(48,6), 204, 1, 3.9, true)
+	_place_flyers()
 	for mooring in [Vector2(1240,550), Vector2(2390,510)]:
 		var pennants = preload("res://scripts/salta_papel.gd").new()
 		pennants.position = mooring
@@ -81,6 +94,7 @@ func _ready() -> void:
 	world.add_child(player)
 	player.jumped.connect(_jump_sound)
 	player.reset_at(RESPAWNS[0])
+	_previous_feet = player.position
 	camera.name = "Camera"
 	camera.enabled = true
 	add_child(camera)
@@ -98,6 +112,7 @@ func _quay(id: String, x: float, y: float, width: float) -> void:
 	quay.name = id
 	quay.configure(Rect2(x, y, width, 18), false)
 	world.add_child(quay)
+	quays.append(quay)
 
 func _boat(id: String, title: String, center: Vector2, drift: Vector2, width: float, art: int, phase: float, flower: bool) -> void:
 	var boat := Boat.new()
@@ -105,6 +120,55 @@ func _boat(id: String, title: String, center: Vector2, drift: Vector2, width: fl
 	boat.prepare(id, title, center, drift, width, art, phase, flower)
 	world.add_child(boat)
 	boats[id] = boat
+
+func _place_flyers() -> void:
+	flyers.name = "OverTheCanal"
+	flyers.z_index = 2
+	world.add_child(flyers)
+	var first := Crow.new()
+	first.configure(389, 516, 440, 1.6)
+	var second := Crow.new()
+	second.configure(1374, 1505, 446, 0.4, true)
+	crows.assign([first, second])
+	for crow in crows: flyers.add_child(crow)
+	var garden_moth := Moth.new()
+	garden_moth.configure(Vector2(1065, 365), 2.6)
+	var quay_moth := Moth.new()
+	quay_moth.configure(Vector2(2130, 411), 0.7)
+	moths.assign([garden_moth, quay_moth])
+	for moth in moths: flyers.add_child(moth)
+	kite.configure(1733, 1811, 447, 2.6)
+	flyers.add_child(kite)
+
+func _over_open_water(x: float) -> bool:
+	# Shelter follows the painted hull, including its lip and canopy. A boat
+	# passing under Xochi can rescue a near landing during an enemy's attack.
+	for boat: Boat in boats.values():
+		if absf(x - boat.position.x) <= boat.width * 0.5 + 14.0: return false
+	for quay in quays:
+		if x >= quay.position.x - 14.0 and x <= quay.position.x + quay.width + 14.0: return false
+	return true
+
+func _air_encounter(previous_feet: Vector2) -> void:
+	var feet := player.position
+	if player.invulnerable > 0.0 or not _over_open_water(feet.x): return
+	for crow in crows:
+		if crow.threatens(feet):
+			crow_catches += 1
+			_miss(&"crow")
+			return
+	if player.velocity.y > 0 and kite.can_bounce(previous_feet, feet):
+		kite.bounced()
+		player.bounce_from_kite()
+		_play_effect(AIR, -23)
+		return
+	if kite.threatens(feet):
+		_miss(&"kite")
+		return
+	for moth in moths:
+		if moth.puff_reaches(feet):
+			player.brush_pollen(moth.brush(feet))
+			return
 
 func _jump_sound(hyper: bool) -> void:
 	_play_effect(AIR if hyper or player._air_jump_flash > 0.2 else JUMP, -24)
@@ -116,6 +180,9 @@ func _play_effect(clip: AudioStream, volume: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if menu_open or finished: return
+	for foe in flyers.get_children(): foe.advance(delta)
+	var previous_feet := _previous_feet
+	_previous_feet = player.position
 	if _splash_left > 0:
 		_splash_left = maxf(0, _splash_left - delta)
 		queue_redraw()
@@ -124,8 +191,9 @@ func _physics_process(delta: float) -> void:
 		if _retry_left <= 0:
 			retrying = false
 			player.reset_at(RESPAWNS[checkpoint])
+			_previous_feet = player.position
 			player.show()
-			player.shake_off_water()
+			if _miss_kind == &"water": player.shake_off_water()
 			hud.refresh_direction()
 			_move_camera(0.0, true)
 		return
@@ -134,6 +202,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not player.is_on_floor():
 		player.supporting_boat = null
+		_air_encounter(previous_feet)
 		return
 	for i in player.get_slide_collision_count():
 		var floor_hit := player.get_slide_collision(i)
@@ -150,8 +219,16 @@ func _physics_process(delta: float) -> void:
 			if surface.has_flower and not surface.flower_taken and surface.on_roof(player.position):
 				surface.flower_taken = true
 				roof_flowers[surface.boat_id] = true
+				_tips_seen[surface.boat_id] = true
 				_play_effect(FLOWER, -17)
 				hud.announce(words("Canopy flower", "Flor del techo") + "   %d / 2" % roof_flowers.size())
+			elif not _tips_seen.has(surface.boat_id):
+				_tips_seen[surface.boat_id] = true
+				match surface.boat_id:
+					"sol":
+						hud.announce(words("Farolilla’s pollen gives you a push.", "El polen de Farolilla te empuja."), 2.4)
+					"amor":
+						hud.announce(words("Papalote Pícaro! Bounce off his back.", "¡Papalote Pícaro! Rebota en su lomo."), 2.4)
 		elif surface.name == &"Mooring" and checkpoint == 0:
 			checkpoint = 1
 			hud.default_hint = ""
@@ -159,8 +236,9 @@ func _physics_process(delta: float) -> void:
 		elif surface.name == &"Arrival" and player.position.x >= FINISH_X:
 			_finish()
 
-func _miss() -> void:
+func _miss(kind: StringName = &"water") -> void:
 	misses += 1
+	_miss_kind = kind
 	boats["fiesta"].reset_stroke()
 	retrying = true
 	_retry_left = RETRY_SECONDS
@@ -169,7 +247,13 @@ func _miss() -> void:
 	player.active = false
 	player.clear_input()
 	player.hide()
-	hud.announce("¡Otra vez!", 0.85)
+	match kind:
+		&"crow":
+			hud.announce(words("Crowquistador! Jump after the dive.", "¡Crowquistador! Salta después de la picada."))
+		&"kite":
+			hud.announce(words("Papalote Pícaro! Try landing on top.", "¡Papalote Pícaro! Cae sobre su lomo."))
+		_:
+			hud.announce("¡Otra vez!", 0.85)
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -189,6 +273,15 @@ func _move_camera(delta: float, snap: bool) -> void:
 func _draw() -> void:
 	if _splash_left <= 0: return
 	var t := .49 - _splash_left
+	if _miss_kind != &"water":
+		# An airborne catch scatters feathers or scraps of paper at the contact.
+		var tint := Color("#f5c065") if _miss_kind == &"crow" else Color("#66eddb")
+		tint.a = _splash_left / .49
+		for i in 9:
+			var direction := Vector2.from_angle(TAU * i / 9)
+			var at := _splash_at + Vector2(0, -25 + 120*t*t) + direction * (9 + 95*t)
+			draw_line(at, at + direction.rotated(.5) * 6, tint, 3.0, true)
+		return
 	for i in 12:
 		var spread := (float(i % 6) + 1) * 30.0
 		var impulse := Vector2(spread if i % 2 else -spread, -125.0 - (i * 37) % 210)
@@ -223,6 +316,9 @@ func replay() -> void:
 	_splash_left = 0
 	checkpoint = 0
 	misses = 0
+	crow_catches = 0
+	_tips_seen.clear()
+	for foe in flyers.get_children(): foe.reset_flight()
 	roof_flowers.clear()
 	reunion.reset_greeting()
 	boats["fiesta"].reset_stroke()
@@ -230,6 +326,7 @@ func replay() -> void:
 		boat.frozen = false
 		boat.flower_taken = false
 	player.reset_at(RESPAWNS[0])
+	_previous_feet = player.position
 	player.show()
 	hud.clear_touches()
 	hud.close_card()

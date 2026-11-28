@@ -1,5 +1,9 @@
 # Companion encounter art
 
+## Salta flyers
+
+Farolilla and Papalote Pícaro were designed for the canal crossing. The built-in image generator produced a pair of transparent, softly lit, side-view figures. The moth has marigold petals for wings and a translucent amber lantern belly. The mischievous painted kite has a turquoise folded face, a broad embroidered spar, and a knotted ribbon tail. The game bundles the two cropped RGBA sprites as `farolilla.png` and `papalote-picaro.png`. Godot animates the wings, lantern glow, spar and ribbon. The flying Crowquistador animates cutouts from the existing approved portrait below.
+
 Created September 11, 2026. The original repository assets were preserved.
 
 ## Crowquistador

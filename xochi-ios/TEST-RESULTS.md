@@ -1,5 +1,7 @@
 # Local Salta prototype after build 7 (2026-11-28)
 
+Five flyers were active in the local touch regressions. `salta_crow_spec.gd` exercised a committed dive over water, a safe wait across a full pass on both deck and canopy, a double-jump escape and uninterrupted playback during the retry. `salta_flyer_spec.gd` reached Farolilla’s pollen ring through normal play, recovered to the mooring, caught Papalote’s side ribbon on a later jump, and returned to bounce off his top onto the last trajinera. The original deck, flower and pole routes still complete. The local 20-second capture shows the pollen nudge, spar bounce, and arrival at the reunion in one continuous run.
+
 The pole regression drives two runs with the same touch inputs and changes only the wait aboard La Fiesta. Both jumps began 25 px left of deck center. An immediate jump traveled 387 px and landed on El Sol. Waiting 36 physics ticks traveled 601 px and reached the middle mooring with one ordinary jump. In separate exploratory runs early and late launches could both recover with the second tap. The full deck and flower routes, continuous-song retry, reunion, replay and chapter navigation passed locally. The gameplay capture shows a complete shortcut run from launch to the dancing friends.
 
 # Build 7 — Salta (2026-11-28)

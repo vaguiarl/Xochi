@@ -16,6 +16,16 @@ func step() -> void:
 	await physics_frame
 	await process_frame
 
+func next_cue(foe: Node2D, state: StringName) -> void:
+	# Watch for the beginning of the next complete visual cue or recovery.
+	for frame in 420:
+		if foe.state != state: break
+		await step()
+	for frame in 420:
+		if foe.state == state: return
+		await step()
+	check(false, "Timed out waiting for %s on %s" % [state, foe.name])
+
 func check(condition: bool, message: String) -> bool:
 	if not condition:
 		push_error("[Salta] %s. Position %s, checkpoint %s, misses %s." % [
@@ -76,14 +86,14 @@ func standing_on(body: Node2D) -> bool:
 			player.global_position + Vector2.DOWN * 8, 1, [player.get_rid()])
 	return player.get_world_2d().direct_space_state.intersect_ray(ray).get("collider") == body
 
-func leap(landing: Node2D, local_x: float, twice := false) -> void:
+func leap(landing: Node2D, local_x: float, twice := false, second_tap_frame := 32) -> void:
 	var before: int = level.misses
 	var count := jumps
 	run_direction(1)
 	jump()
 	for frame in 155:
 		await step()
-		if twice and frame == 32:
+		if twice and frame == second_tap_frame:
 			if not check(not player.is_on_floor() and jumps == count + 1, "The second press must launch in midair"):
 				return
 			jump()

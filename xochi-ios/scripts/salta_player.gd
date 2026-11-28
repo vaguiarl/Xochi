@@ -17,6 +17,7 @@ var _feathers := ShaderMaterial.new()
 var _cycle := 0.0
 var _pad_axis := 0.0
 var _shake_left := 0.0
+var _pollen_left := 0.0
 var _launch_age := 1.0
 var supporting_boat: PolingBoat
 var _pole_carry := 0.0
@@ -55,6 +56,22 @@ func shake_off_water() -> void:
 	queue_redraw()
 
 
+func bounce_from_kite() -> void:
+	velocity.y = JUMP_SPEED * 1.04
+	_air_jump_available = true
+	_jump_buffer = 0.0
+	_guided_jump_buffer = false
+	_launch_age = 0.0
+	_air_jump_flash = 0.28
+
+
+func brush_pollen(direction: float) -> void:
+	# A sneeze nudges the current flight. Xochi can steer and jump immediately.
+	velocity.x = direction * 170.0
+	velocity.y = minf(velocity.y, -115.0)
+	_pollen_left = 0.38
+
+
 func _on_salta_jump(_hyper: bool) -> void:
 	_launch_age = 0.0
 	if is_on_floor():
@@ -64,6 +81,7 @@ func _on_salta_jump(_hyper: bool) -> void:
 
 func reset_at(pos: Vector2, has_reserve: bool = false) -> void:
 	dance_phase = -1.0
+	_pollen_left = 0.0
 	supporting_boat = null
 	_pole_carry = 0.0
 	super(pos, has_reserve)
@@ -97,6 +115,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_pose(delta: float) -> void:
+	_pollen_left = maxf(0.0, _pollen_left - delta)
 	_shake_left = maxf(0.0, _shake_left - delta)
 	_launch_age += delta
 	var grounded := is_on_floor() and velocity.y >= 0.0
@@ -153,6 +172,11 @@ func _update_pose(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _pollen_left > 0.0:
+		var t := 1.0 - _pollen_left / .38
+		for i in 8:
+			var at := Vector2(0,-34) + Vector2.from_angle(i * TAU / 8.0 + t) * (12.0 + 26.0*t)
+			draw_circle(at, 2.8 - 1.5*t, Color(1, .74, .30, 1.0-t), true, -1, true)
 	if _air_jump_flash > 0.0:
 		var life := _air_jump_flash / 0.28
 		var radius := 7.0 + (1.0 - life) * 22.0
