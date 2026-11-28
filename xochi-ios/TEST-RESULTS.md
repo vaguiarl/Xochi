@@ -1,3 +1,10 @@
+# Build 7 — Salta (2026-11-28)
+
+- The two-finger route passed at 1280 × 720 and 1560 × 720. Ordinary jumps reached all four moving decks. A second tap in flight carried Xochi from the launch directly to El Sol’s roof. The upper route collected both canopy flowers and finished with zero hyper jumps.
+- An intentional fall after the middle mooring returned control in 17 physics ticks (0.28 seconds). The test checked the recording ID, the same running Vorbis playback object and an advancing playhead during the splash. Replay reset the flowers. Pause and resume released the held movement button.
+- The chapter navigation test used touch to reach Rescue, enter Moonwake, return to Rescue and launch Salta again. The existing player suite also passed.
+- The native simulator build installed and launched on an iPhone 12 mini running iOS 26.5. I inspected the landscape controls, launch dock and first two boats. The final simulator and release exports contain identical game packs. The route runs above used Godot touch events. Physical-device thumb comfort and speaker balance still need a play session.
+
 # Build 6 — Moonwake chapter (2026-09-12)
 
 - PASS MoonwakeRouteSpec: real touch events from title/tutorial through three color puzzles, elevated landings, two ferries and departure; 2,390 fixed-60-Hz frames, zero retries, hyper stock retained.

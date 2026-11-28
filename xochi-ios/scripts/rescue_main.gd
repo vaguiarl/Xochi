@@ -629,3 +629,9 @@ func _show_menu() -> void:
 		chapter.name = "ChapterTwo"
 		chapter.custom_minimum_size.y = 65
 		begin.get_parent().add_child(chapter)
+	var salta := _button(tr2("Play Salta", "Jugar Salta"), func():
+		get_tree().change_scene_to_file("res://salta.tscn"))
+	salta.name = "PlaySalta"
+	salta.custom_minimum_size = Vector2(220, 78)
+	salta.position = _safe_rect().end - salta.custom_minimum_size - Vector2(32, 18)
+	modal.add_child(salta)

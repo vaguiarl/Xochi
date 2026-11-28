@@ -1,12 +1,14 @@
-# Xochi — La fiesta de las voces
+# Xochi — Salta
 
-A Spanish-guided canal adventure: rescue two babies and Rabbitbrije, then escape aboard Esperanza. Follow Spanish clues, choose a destination and guide Xochi, or take over with touch. Physical arrivals rescue friends immediately.
+The app opens on a mooring in Xochimilco. Hold a direction to run and tap **Salta** to jump. A second tap in the air gives Xochi one more lift. Cross four painted trajineras and reach the far quay. The lower decks offer a series of short jumps. Experienced players can cut directly from the launch to El Sol’s roof and collect two canopy flowers along the upper route.
 
-Build 6 adds [La noche de los faroles](MOONWAKE.md), a second chapter with elevated lantern gardens and Spanish color puzzles. Open Chapter 2 from the title or chapter-one ending. Build 5 replaced the eight-step lesson gate with the Trajinera Rescue. See [gameplay details](COMPANION-ENCOUNTER.md), [verification](TEST-RESULTS.md), and [TestFlight status](ios/TESTFLIGHT-UPLOAD.md).
+The original [Salta recording](../design/soundtrack/README.md) starts at 0:34. A fall returns Xochi to her last mooring with a splash and a shake. The boats and song keep moving. The pause and finish screens offer another run or **Other adventures**, which opens the earlier Spanish-guided chapters.
+
+The earlier adventures include [The Trajinera Rescue](COMPANION-ENCOUNTER.md) and [La noche de los faroles](MOONWAKE.md). Players can return to Salta from the Rescue title. See the [test results](TEST-RESULTS.md) and [TestFlight status](ios/TESTFLIGHT-UPLOAD.md).
 
 This is a standalone Godot 4.7 project in the existing Xochi repository. It uses native rendering and physics with a narrow Swift bridge for on-device speech recognition and authored Spanish speech examples. Common directions use deterministic parsing. On compatible devices, optional Apple Intelligence interprets a natural Spanish or English direction into the same bounded actions. The original `xochi-godot` campaign and earlier iOS traversal chapter remain available in source.
 
-Run both chapters’ current checks with `./tests/run_rescue_checks.sh`.
+From this directory, run `godot --headless --fixed-fps 60 --path . --script res://tests/salta_route_spec.gd` for the Salta crossing. Add `-- --wide` for a wider landscape viewport. Run `./tests/run_rescue_checks.sh` for the two companion chapters.
 
 ## Play
 

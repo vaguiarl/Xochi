@@ -1,0 +1,68 @@
+extends "res://scripts/trajinera.gd"
+## The deck follows the gunwale in the painting. A second one-way ledge follows
+## the canopy. Both move in the same physics body, so Xochi rides either one.
+var frequency := 0.85
+var phase_offset := 0.0
+var roof_y := 0.0
+var roof_span := Vector2.ZERO
+var has_flower := false
+var flower_taken := false
+var painted_size := Vector2.ZERO
+var painted_origin := Vector2.ZERO
+
+func prepare(id: String, title: String, center: Vector2, drift: Vector2, span: float, art: int, phase: float, flower: bool) -> void:
+	width = span
+	phase_offset = phase
+	has_flower = flower
+	configure(id, title, center - drift, center + drift, art, Color("f8d18a"))
+	var scale_factor := width / (texture.get_width() * 0.97)
+	painted_size = texture.get_size() * scale_factor
+	painted_origin = Vector2(-painted_size.x / 2, -472.0 * scale_factor)
+	roof_y = -305.0 * scale_factor
+	roof_span = Vector2(-0.042, 0.255) * painted_size.x
+	var roof := CollisionShape2D.new()
+	roof.name = "Canopy"
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(roof_span.y - roof_span.x, 8)
+	roof.shape = shape
+	roof.position = Vector2((roof_span.x + roof_span.y) * 0.5, roof_y + 4)
+	roof.one_way_collision = true
+	add_child(roof)
+	position = at_time(0)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+func at_time(t: float) -> Vector2:
+	var center := (start + end) * 0.5
+	var drift := (end - start) * 0.5
+	return center + Vector2(drift.x * sin(t * frequency + phase_offset),
+			drift.y * sin(t * 1.6 + phase_offset))
+
+func on_roof(feet: Vector2) -> bool:
+	var local := to_local(feet)
+	return absf(local.y - roof_y) < 6 and local.x >= roof_span.x - 14 and local.x <= roof_span.y + 14
+
+func _draw() -> void:
+	if not texture: return
+	var water_y := painted_origin.y + painted_size.y - 2
+	draw_set_transform(Vector2(0, water_y), 0, Vector2(1, .085))
+	draw_circle(Vector2.ZERO, width * .42, Color("163d456b"))
+	draw_set_transform(Vector2(0, water_y), 0, Vector2(1, -.72))
+	draw_texture_rect_region(texture,
+		Rect2(painted_origin.x, -painted_size.y * .24, painted_size.x, painted_size.y * .24),
+		Rect2(0, texture.get_height() * .76, texture.get_width(), texture.get_height() * .24),
+		Color(.62, .84, .83, .22))
+	draw_set_transform(Vector2.ZERO)
+	# The open sky between canopy and deck keeps passengers visible.
+	draw_texture_rect(texture, Rect2(painted_origin, painted_size), false)
+	draw_line(Vector2(-width * .49, 0), Vector2(width * .49, 0), Color("ffe0a0"), 3, true)
+	draw_line(Vector2(roof_span.x, roof_y), Vector2(roof_span.y, roof_y), Color("fff0b6"), 3, true)
+	for i in 3:
+		var x := sin(clock * .85 + i * 3.0) * 7
+		var p := Vector2(-width * .44 + i * width * .35 + x, painted_origin.y + painted_size.y + i * 3)
+		draw_line(p, p + Vector2(width * .19, 0), Color(.82, 1.0, .92, .52 - i * .11), 2, true)
+	if has_flower and not flower_taken:
+		var p := Vector2((roof_span.x + roof_span.y) * .5, roof_y - 29 + 3 * sin(clock * 3))
+		for i in 8:
+			draw_circle(p + Vector2.from_angle(i * TAU / 8) * 6, 4.7, Color("ffab48"))
+		draw_circle(p, 5, Color("ffdb73"))
+		draw_circle(p, 2, Color("8c5831"))

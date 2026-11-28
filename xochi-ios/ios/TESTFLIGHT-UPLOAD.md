@@ -1,5 +1,9 @@
 # TestFlight upload receipt
 
+## Build 7 — Salta
+
+The simulator build of 0.1.0 (7) installed and launched on the iPhone 12 mini simulator. The release export finished with an identical game pack. Xcode reached native signing for the archive on November 28, 2026 and requested macOS Keychain access. The pending upload log is `ios/build/testflight-salta-7.log`. An App Store Connect upload receipt is still outstanding.
+
 ## Build 6 — awaiting macOS signing authorization
 
 Chapter 2, **La noche de los faroles**, is implemented and pushed in commit `6195229`. Native plugin and simulator builds passed, including actual Simulator UI chapter selection and first-lantern completion. The release export is complete, and `ios/build/testflight-build-upload-6.log` currently stops at the archive’s `codesign` invocation. The queued command will continue to archive/export/upload once the user approves signing-key access. **Build 6 has not uploaded yet; build 5 remains the latest verified upload.**

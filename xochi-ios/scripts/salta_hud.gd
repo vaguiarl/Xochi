@@ -1,0 +1,242 @@
+extends Control
+## Capturing each pad touch from press through release lets a second thumb jump
+## without becoming the player script's tap-to-hyper world gesture.
+const BODY := preload("res://assets/body.ttf")
+const TITLE := preload("res://assets/title.ttf")
+const CREAM := Color("fff2d6")
+const JADE := Color("12494b")
+const HONEY := Color("ffda8f")
+
+var level
+var left: Panel
+var right: Panel
+var jump: Panel
+var hint: Label
+var heading: Label
+var shade: TextureRect
+var menu: Button
+var pads: Array[Panel] = []
+var held: Dictionary = {}
+var overlay: ColorRect
+var status_time := 0.0
+var default_hint := ""
+
+func build(game) -> void:
+	level = game
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.53, 1.0])
+	gradient.colors = PackedColorArray([Color("092e2bd9"), Color("10332f91"), Color("10332f00")])
+	var sky_shade := GradientTexture2D.new()
+	sky_shade.gradient = gradient
+	sky_shade.fill = GradientTexture2D.FILL_RADIAL
+	sky_shade.fill_from = Vector2.ZERO
+	sky_shade.fill_to = Vector2(0.87, 0.70)
+	shade = TextureRect.new()
+	shade.texture = sky_shade
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+	heading = _label("Salta", 58, TITLE)
+	heading.add_theme_constant_override("outline_size", 2)
+	heading.add_theme_color_override("font_outline_color", Color("163d39cc"))
+	hint = _label("", 23, BODY)
+	hint.add_theme_constant_override("outline_size", 2)
+	hint.add_theme_color_override("font_outline_color", Color("193b39"))
+	left = _pad("Left", "‹", 68, false)
+	right = _pad("Right", "›", 68, false)
+	jump = _pad("Jump", "Salta", 30, true)
+	menu = _button("☰", level.toggle_menu)
+	menu.name = "Menu"
+	menu.tooltip_text = level.words("Pause", "Pausa")
+	add_child(menu)
+	resized.connect(_layout)
+	_layout()
+	show_instruction()
+
+func _label(caption: String, font_size: int, font: Font) -> Label:
+	var label := Label.new()
+	label.text = caption
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", CREAM)
+	add_child(label)
+	return label
+
+func _style(color: Color, border: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(radius)
+	style.set_border_width_all(2)
+	style.border_color = border
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	return style
+
+func _pad(id: String, caption: String, font_size: int, primary: bool) -> Panel:
+	var pad := Panel.new()
+	pad.name = id
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_stylebox_override("panel", _style(Color("174c49eb") if primary else Color("193d3dcc"), HONEY if primary else Color("dacdb09e"), 40))
+	var label := Label.new()
+	label.text = caption
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", BODY)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", HONEY if primary else CREAM)
+	add_child(pad)
+	pad.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pads.append(pad)
+	return pad
+
+func _button(caption: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_override("font", BODY)
+	button.add_theme_font_size_override("font_size", 25)
+	button.add_theme_color_override("font_color", CREAM)
+	button.add_theme_stylebox_override("normal", _style(Color("123d3fec"), Color("d4c49f"), 20))
+	button.add_theme_stylebox_override("pressed", _style(JADE, HONEY, 20))
+	button.add_theme_stylebox_override("hover", _style(JADE, HONEY, 20))
+	button.custom_minimum_size = Vector2(0, 66)
+	button.pressed.connect(callback)
+	return button
+
+func _layout() -> void:
+	if not is_instance_valid(menu): return
+	var safe := Rect2(Vector2.ZERO, size)
+	if OS.has_feature("ios") or OS.has_feature("android"):
+		var screen := Vector2(DisplayServer.window_get_size())
+		var safe_px := DisplayServer.get_display_safe_area()
+		if screen.x > 0 and screen.y > 0 and safe_px.size.x > 0:
+			safe = Rect2(Vector2(safe_px.position) * size / screen, Vector2(safe_px.size) * size / screen)
+	var x := safe.position.x + 34
+	var top := safe.position.y + 16
+	var bottom := safe.end.y - 24
+	shade.size = Vector2(x + 740, top + 194)
+	heading.position = Vector2(x, top)
+	hint.position = Vector2(x + 2, top + 74)
+	left.position = Vector2(x, bottom - 88)
+	left.size = Vector2(100, 88)
+	right.position = left.position + Vector2(114,0)
+	right.size = left.size
+	jump.position = Vector2(safe.end.x - 190, bottom - 88)
+	jump.size = Vector2(154, 88)
+	menu.position = Vector2(safe.end.x - 108, top + 6)
+	menu.size = Vector2(76, 66)
+
+func show_instruction() -> void:
+	default_hint = level.words("Hold › to run. Tap Salta again in the air.", "Mantén › para correr. Toca Salta otra vez en el aire.")
+	hint.text = default_hint
+	status_time = 0
+
+func announce(message: String, duration := 2.0) -> void:
+	hint.text = message
+	status_time = duration
+
+func _process(delta: float) -> void:
+	if status_time > 0 and not is_instance_valid(overlay):
+		status_time -= delta
+		if status_time <= 0:
+			hint.text = default_hint
+
+func _pad_at(point: Vector2) -> Panel:
+	for pad in pads:
+		if pad.visible and pad.get_global_rect().has_point(point):
+			return pad
+	return null
+
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(level) or is_instance_valid(overlay): return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			var pad := _pad_at(event.position)
+			if pad == null: return
+			held[event.index] = pad
+			if pad == jump and level.player.active:
+				level.player.jump_normal()
+		elif held.has(event.index):
+			held.erase(event.index)
+		else: return
+	elif event is InputEventScreenDrag and held.has(event.index):
+		# Slide between arrows with the same thumb, and neutralize off the pad.
+		if held[event.index] != jump:
+			var pad := _pad_at(event.position)
+			held[event.index] = pad if pad == left or pad == right else null
+	else: return
+	refresh_direction()
+	get_viewport().set_input_as_handled()
+
+func refresh_direction() -> void:
+	var values := held.values()
+	if level.player.active:
+		level.player.set_pad_direction(float(values.has(right)) - float(values.has(left)))
+	for pad in pads:
+		pad.modulate = Color("fff1bf") if values.has(pad) else Color.WHITE
+
+func clear_touches() -> void:
+	held.clear()
+	refresh_direction()
+
+func show_card(complete: bool) -> void:
+	if is_instance_valid(overlay): return
+	clear_touches()
+	for pad in pads: pad.hide()
+	menu.hide()
+	shade.hide()
+	heading.hide()
+	hint.hide()
+	overlay = ColorRect.new()
+	overlay.name = "Card"
+	overlay.color = Color("0a2824b5")
+	add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	var panel_style := _style(Color("163d3ff8"), HONEY, 28)
+	panel_style.content_margin_left = 40
+	panel_style.content_margin_right = 40
+	panel_style.content_margin_top = 24
+	panel_style.content_margin_bottom = 28
+	panel.add_theme_stylebox_override("panel", panel_style)
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	column.custom_minimum_size.x = 420
+	panel.add_child(column)
+	var title := _label("¡Al muelle!" if complete else "Salta", 54, TITLE)
+	title.reparent(column)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if complete:
+		var flower_count: int = level.roof_flowers.size()
+		var tally := _label(level.words("Canopy flowers   %d / 2", "Flores del techo   %d / 2") % flower_count, 25, BODY)
+		tally.reparent(column)
+		tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	else:
+		var resume := _button(level.words("Keep playing", "Seguir jugando"), level.toggle_menu)
+		resume.name = "Resume"
+		column.add_child(resume)
+	var replay := _button(level.words("Run it again", "Volver a correr"), level.replay)
+	replay.name = "Replay"
+	column.add_child(replay)
+	var chapters := _button(level.words("Other adventures", "Otras aventuras"), level.open_chapters)
+	chapters.name = "Chapters"
+	column.add_child(chapters)
+
+func close_card() -> void:
+	if is_instance_valid(overlay):
+		overlay.hide()
+		overlay.queue_free()
+		overlay = null
+	for pad in pads: pad.show()
+	menu.show()
+	shade.show()
+	heading.show()
+	hint.show()

@@ -3,6 +3,7 @@ var scroll := 0.0
 var time := 0.0
 var completed := false
 var texture: Texture2D
+var corner_foliage := true
 
 func _ready() -> void:
 	if ResourceLoader.exists("res://assets/canal-dawn.png"):
@@ -31,6 +32,7 @@ func _draw() -> void:
 		var y = fposmod(i*71.4+sin(time*.3+i)*20,520)
 		draw_circle(Vector2(x,y),1.4+(i%3)*.6,Color(1,.89,.64,.28+.12*sin(time+i)))
 	# Foreground foliage at the edges, kept below the playable silhouette.
+	if not corner_foliage: return
 	for side in [0,1]:
 		var base = Vector2(0 if side==0 else size.x,size.y+30)
 		for i in 8:
