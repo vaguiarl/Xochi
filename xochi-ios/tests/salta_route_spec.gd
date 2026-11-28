@@ -123,6 +123,8 @@ func crossing() -> void:
 	var luna: Node2D = level.boats["luna"]
 	var mooring := level.find_child("Mooring", true, false) as Node2D
 	var arrival := level.find_child("Arrival", true, false) as Node2D
+	var baby := level.reunion.get_node("Baby") as Sprite2D
+	var waiting_position := baby.position
 	await walk_to(320)
 	await leap(fiesta, -75)
 	await walk_to(fiesta.position.x)
@@ -188,10 +190,16 @@ func crossing() -> void:
 	run_direction(0)
 	if not check(level.finished and hyper_jumps == 0, "Finish the lower crossing with ordinary jumps"):
 		return
+	for i in 45: await step()
+	if not check(baby.position.x < waiting_position.x - 10 and player.dance_phase >= 0.0 and level.music.playing,
+			"The baby must come forward and Xochi must join the dance with Salta still playing"):
+		return
 
 	tap("Replay", 0)
 	for i in 12: await step()
 	if not check(not level.finished and level.checkpoint == 0 and player.is_on_floor() and player.position.x < 300, "Replay must return control at the launch"):
+		return
+	if not check(baby.position == waiting_position and player.dance_phase < 0.0, "Replay must reset the reunion"):
 		return
 	await walk_to(347)
 	await leap(sol, 12, true)

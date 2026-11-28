@@ -4,11 +4,13 @@ The app opens on a mooring in Xochimilco. Hold a direction to run and tap **Salt
 
 The original [Salta recording](../design/soundtrack/README.md) starts at 0:34. A fall returns Xochi to her last mooring with a splash and a shake. The boats and song keep moving. The pause and finish screens offer another run or **Other adventures**, which opens the earlier Spanish-guided chapters.
 
+**The boatman’s shortcut.** On the first trajinera, La Fiesta, watch the boatman at the stern. Jump right immediately to reach El Sol. Let him plant his pole, then jump into the push to sail over El Sol to the middle mooring. The ordinary air jump is yours to spend on a correction. Across the canal, a baby and Rabbitbrije wait beneath the papel picado. Reach them and the three dance to the playing recording.
+
 The earlier adventures include [The Trajinera Rescue](COMPANION-ENCOUNTER.md) and [La noche de los faroles](MOONWAKE.md). Players can return to Salta from the Rescue title. See the [test results](TEST-RESULTS.md) and [TestFlight status](ios/TESTFLIGHT-UPLOAD.md).
 
 This is a standalone Godot 4.7 project in the existing Xochi repository. It uses native rendering and physics with a narrow Swift bridge for on-device speech recognition and authored Spanish speech examples. Common directions use deterministic parsing. On compatible devices, optional Apple Intelligence interprets a natural Spanish or English direction into the same bounded actions. The original `xochi-godot` campaign and earlier iOS traversal chapter remain available in source.
 
-From this directory, run `godot --headless --fixed-fps 60 --path . --script res://tests/salta_route_spec.gd` for the Salta crossing. Add `-- --wide` for a wider landscape viewport. Run `./tests/run_rescue_checks.sh` for the two companion chapters.
+From this directory, run `godot --headless --fixed-fps 60 --path . --script res://tests/salta_route_spec.gd` for the Salta crossing. Add `-- --wide` for a wider landscape viewport. The same command with `res://tests/salta_pole_spec.gd` compares the two landings from La Fiesta. Run `./tests/run_rescue_checks.sh` for the two companion chapters.
 
 ## Play
 

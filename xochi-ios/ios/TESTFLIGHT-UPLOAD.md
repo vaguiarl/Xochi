@@ -2,7 +2,7 @@
 
 ## Build 7 — Salta
 
-The simulator build of 0.1.0 (7) installed and launched on the iPhone 12 mini simulator. The release export finished with an identical game pack. Xcode reached native signing for the archive on November 28, 2026 and requested macOS Keychain access. The pending upload log is `ios/build/testflight-salta-7.log`. An App Store Connect upload receipt is still outstanding.
+The simulator build of 0.1.0 (7) installed and launched on the iPhone 12 mini simulator. Xcode signed and archived the same game pack on November 28, 2026. The subsequent App Store export failed. Apple reported a pending Program License Agreement update and Xcode reported a missing iOS Distribution certificate. The archive and diagnostics are in `ios/build/Xochi-0.1.0-7.xcarchive` and `ios/build/testflight-salta-7.log`. The later local gameplay prototype is separate from that archive.
 
 ## Build 6 — awaiting macOS signing authorization
 

@@ -146,12 +146,13 @@ func _physics_process(delta: float) -> void:
 		running = _touch_running
 	if is_zero_approx(horizontal) and not has_manual_input():
 		horizontal = clampf(guided_direction, -1.0, 1.0)
+	var target_speed := _horizontal_target(horizontal, running, delta)
 	if not is_zero_approx(horizontal):
 		facing = signf(horizontal)
-		velocity.x = move_toward(velocity.x, horizontal * (RUN_SPEED if running else WALK_SPEED), 1700.0 * delta)
+		velocity.x = move_toward(velocity.x, target_speed, 1700.0 * delta)
 	else:
 		# A released swipe glides, but its stored momentum never feeds back into speed.
-		velocity.x = move_toward(velocity.x, 0.0, (760.0 if grounded else 220.0) * delta)
+		velocity.x = move_toward(velocity.x, target_speed, (760.0 if grounded else 220.0) * delta)
 
 	if not grounded or velocity.y < 0.0:
 		var gravity_scale := 1.0
@@ -172,6 +173,10 @@ func _physics_process(delta: float) -> void:
 		_try_buffered_jump()
 	_was_grounded = is_on_floor() and velocity.y >= 0.0
 	queue_redraw()
+
+
+func _horizontal_target(direction: float, running: bool, _delta: float) -> float:
+	return direction * (RUN_SPEED if running else WALK_SPEED)
 
 
 func jump_normal(from_guidance: bool = false) -> void:

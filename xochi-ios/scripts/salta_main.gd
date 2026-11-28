@@ -23,6 +23,7 @@ var world := Node2D.new()
 var scenery := Background.new()
 var camera := Camera2D.new()
 var hud := Hud.new()
+var reunion := preload("res://scripts/salta_reunion.gd").new()
 var boats := {}
 var roof_flowers := {}
 var checkpoint := 0
@@ -61,6 +62,10 @@ func _ready() -> void:
 	_quay("Launch", 0, 550, 375)
 	_quay("Mooring", 1145, 550, 215)
 	_quay("Arrival", 2200, 510, COURSE_WIDTH - 2200)
+	reunion.name = "FriendsAtTheQuay"
+	reunion.position = Vector2(2420, 510)
+	reunion.music = music
+	world.add_child(reunion)
 	_boat("fiesta", "La Fiesta", Vector2(580,558), Vector2(31,5), 222, 1, 0.0, false)
 	_boat("sol", "El Sol", Vector2(850,520), Vector2(40,5), 278, 2, PI, true)
 	_boat("amor", "Amor", Vector2(1615,530), Vector2(38,7), 188, 3, 1.2, false)
@@ -127,11 +132,20 @@ func _physics_process(delta: float) -> void:
 	if player.position.y >= WATER_LINE or player.position.x < -14:
 		_miss()
 		return
-	if not player.is_on_floor(): return
+	if not player.is_on_floor():
+		player.supporting_boat = null
+		return
 	for i in player.get_slide_collision_count():
 		var floor_hit := player.get_slide_collision(i)
 		if floor_hit.get_normal().y > -.8: continue
 		var surface := floor_hit.get_collider()
+		var pole_boat := surface as Boat
+		if pole_boat != null and pole_boat.can_stroke:
+			if player.supporting_boat != pole_boat and pole_boat.board():
+				hud.announce(words("Jump as the pole sweeps back.", "Salta cuando la pértiga se incline hacia atrás."), 2.3)
+			player.supporting_boat = pole_boat
+		else:
+			player.supporting_boat = null
 		if surface is Boat:
 			if surface.has_flower and not surface.flower_taken and surface.on_roof(player.position):
 				surface.flower_taken = true
@@ -147,6 +161,7 @@ func _physics_process(delta: float) -> void:
 
 func _miss() -> void:
 	misses += 1
+	boats["fiesta"].reset_stroke()
 	retrying = true
 	_retry_left = RETRY_SECONDS
 	_splash_left = 0.49
@@ -159,6 +174,7 @@ func _miss() -> void:
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(player): return
+	if finished: player.dance_phase = reunion.dance_phase
 	if not retrying: _move_camera(delta, false)
 
 func _move_camera(delta: float, snap: bool) -> void:
@@ -185,6 +201,9 @@ func _finish() -> void:
 	finished = true
 	player.active = false
 	player.clear_input()
+	player.velocity = Vector2.ZERO
+	player.facing = 1.0
+	reunion.greet()
 	hud.show_card(true)
 
 func toggle_menu() -> void:
@@ -205,6 +224,8 @@ func replay() -> void:
 	checkpoint = 0
 	misses = 0
 	roof_flowers.clear()
+	reunion.reset_greeting()
+	boats["fiesta"].reset_stroke()
 	for boat in boats.values():
 		boat.frozen = false
 		boat.flower_taken = false

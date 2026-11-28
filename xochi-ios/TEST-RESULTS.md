@@ -1,3 +1,7 @@
+# Local Salta prototype after build 7 (2026-11-28)
+
+The pole regression drives two runs with the same touch inputs and changes only the wait aboard La Fiesta. Both jumps began 25 px left of deck center. An immediate jump traveled 387 px and landed on El Sol. Waiting 36 physics ticks traveled 601 px and reached the middle mooring with one ordinary jump. In separate exploratory runs early and late launches could both recover with the second tap. The full deck and flower routes, continuous-song retry, reunion, replay and chapter navigation passed locally. The gameplay capture shows a complete shortcut run from launch to the dancing friends.
+
 # Build 7 — Salta (2026-11-28)
 
 - The two-finger route passed at 1280 × 720 and 1560 × 720. Ordinary jumps reached all four moving decks. A second tap in flight carried Xochi from the launch directly to El Sol’s roof. The upper route collected both canopy flowers and finished with zero hyper jumps.

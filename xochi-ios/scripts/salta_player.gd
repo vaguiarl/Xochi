@@ -4,6 +4,7 @@ extends "res://scripts/player.gd"
 
 const STRIDE_ATLAS := preload("res://assets/xochi-salta.png")
 const FEATHER_SHADER := preload("res://scripts/salta_feathers.gdshader")
+const PolingBoat := preload("res://scripts/salta_boat.gd")
 const CELL_SCALE := 86.0 / 224.0
 const IDLE := 8
 const TUCK := 9
@@ -17,6 +18,9 @@ var _cycle := 0.0
 var _pad_axis := 0.0
 var _shake_left := 0.0
 var _launch_age := 1.0
+var supporting_boat: PolingBoat
+var _pole_carry := 0.0
+var dance_phase := -1.0
 
 
 func _ready() -> void:
@@ -53,6 +57,25 @@ func shake_off_water() -> void:
 
 func _on_salta_jump(_hyper: bool) -> void:
 	_launch_age = 0.0
+	if is_on_floor():
+		_pole_carry = supporting_boat.takeoff_carry() if supporting_boat != null else 0.0
+		supporting_boat = null
+
+
+func reset_at(pos: Vector2, has_reserve: bool = false) -> void:
+	dance_phase = -1.0
+	supporting_boat = null
+	_pole_carry = 0.0
+	super(pos, has_reserve)
+
+
+func _horizontal_target(direction: float, running: bool, delta: float) -> float:
+	# Keep the boat's impulse through the airborne kick. Counter-steering brakes it.
+	if is_on_floor() and velocity.y >= 0.0:
+		_pole_carry = 0.0
+	else:
+		_pole_carry = move_toward(_pole_carry, 0.0, (1050.0 if direction < 0.0 else 26.0) * delta)
+	return super(direction, running, delta) + _pole_carry
 
 
 func _physics_process(delta: float) -> void:
@@ -65,6 +88,8 @@ func _physics_process(delta: float) -> void:
 		_touch_direction = _pad_axis
 		_touch_running = true
 	super(delta)
+	if is_on_floor() and velocity.y >= 0.0:
+		_pole_carry = 0.0
 	if _pad_axis != 0.0 and _touch_generation == touch_generation:
 		_touch_direction = gesture_axis
 		_touch_running = gesture_running
@@ -87,7 +112,13 @@ func _update_pose(delta: float) -> void:
 
 	var tilt := 0.0
 	var stretch := 0.0
-	if attack_time > 0.0:
+	var dance_hop := 0.0
+	if dance_phase >= 0.0:
+		var step_phase := fposmod(dance_phase, 1.0)
+		dance_hop = 5.5 * sin(PI * step_phase)
+		tilt = 0.045 * sin(PI * dance_phase)
+		_pose.frame = IDLE if step_phase < 0.30 else (1 if dance_phase < 1.0 else 5)
+	elif attack_time > 0.0:
 		_pose.frame = RIPPLE_POSE
 	elif not grounded and _launch_age < 0.085:
 		# Toe release for the first jump and a full scissor kick for the second.
@@ -108,7 +139,7 @@ func _update_pose(delta: float) -> void:
 	var shake := _shake_left / SHAKE_DURATION
 	var shiver := sin((SHAKE_DURATION - _shake_left) * 52.0) * shake
 	tilt += shiver * 0.105
-	_pose.position = Vector2(facing * shiver * 1.5, 0.0)
+	_pose.position = Vector2(facing * shiver * 1.5, -dance_hop)
 	_pose.rotation = tilt * facing
 	_pose.scale = CELL_SCALE * Vector2(facing * (1.0 + compression - stretch * 0.45), 1.0 - compression + stretch)
 

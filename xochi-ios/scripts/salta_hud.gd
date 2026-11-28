@@ -193,12 +193,15 @@ func show_card(complete: bool) -> void:
 	hint.hide()
 	overlay = ColorRect.new()
 	overlay.name = "Card"
-	overlay.color = Color("0a2824b5")
+	overlay.color = Color.TRANSPARENT if complete else Color("0a2824b5")
 	add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
 	overlay.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if complete:
+		# Keep the friends, pennants and Xochi's feet in view at the quay.
+		center.anchor_bottom = 0.47
 	var panel := PanelContainer.new()
 	var panel_style := _style(Color("163d3ff8"), HONEY, 28)
 	panel_style.content_margin_left = 40
@@ -211,7 +214,7 @@ func show_card(complete: bool) -> void:
 	column.add_theme_constant_override("separation", 12)
 	column.custom_minimum_size.x = 420
 	panel.add_child(column)
-	var title := _label("¡Al muelle!" if complete else "Salta", 54, TITLE)
+	var title := _label("¡Llegaste, Xochi!" if complete else "Salta", 48, TITLE)
 	title.reparent(column)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if complete:
@@ -223,12 +226,18 @@ func show_card(complete: bool) -> void:
 		var resume := _button(level.words("Keep playing", "Seguir jugando"), level.toggle_menu)
 		resume.name = "Resume"
 		column.add_child(resume)
+	var actions: BoxContainer = column
+	if complete:
+		actions = HBoxContainer.new()
+		actions.alignment = BoxContainer.ALIGNMENT_CENTER
+		actions.add_theme_constant_override("separation", 14)
+		column.add_child(actions)
 	var replay := _button(level.words("Run it again", "Volver a correr"), level.replay)
 	replay.name = "Replay"
-	column.add_child(replay)
+	actions.add_child(replay)
 	var chapters := _button(level.words("Other adventures", "Otras aventuras"), level.open_chapters)
 	chapters.name = "Chapters"
-	column.add_child(chapters)
+	actions.add_child(chapters)
 
 func close_card() -> void:
 	if is_instance_valid(overlay):

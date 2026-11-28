@@ -49,3 +49,9 @@ Use the existing iOS [traversal scene](../../xochi-ios/main.tscn) for the moveme
 For the loose Donkey Kong Country animation influence, the first art test is foot contact at phone size. Plant a foot against the deck on the downstroke, carry the hips past it, then let the foot release and the gills, scarf and tail follow. Give takeoff, the airborne kick and the landing distinct silhouettes. The [current player drawing](../../xochi-ios/scripts/player.gd) alternates two ground poses, then selects one airborne pose. Film the same short run with that baseline and a fuller stride before commissioning the rest of the cast.
 
 Playtest one chorus first. Can a new player see the next deck, recover quickly, and choose a different jump on a second run? After one clean crossing, do they go back for another because the chorus makes a different line tempting? Their hands and ears decide whether to extend the level. The next chapter can then earn its song. Victor’s celebratory ending already supplies the destination.
+
+### The local playable crossing
+
+La Fiesta’s trajinero gives Xochi a lift. He leans forward and plants his pole as her feet touch down. From the same spot on deck, an immediate rightward jump landed on El Sol. Waiting 0.60 seconds and jumping while the hull surged cleared El Sol and reached the middle mooring in one flight. The second jump stays available for a correction. The shortcut and the flower roofs give players different reasons to revisit the same canal.
+
+A baby and Rabbitbrije wait on the far quay. On arrival the baby runs to Xochi, Rabbitbrije hops, and all three move to the live Salta playhead. For the next phone playtest, watch whether someone sees the pole sweep, tries a later takeoff on their next run, and can tell who was waiting on the bank.

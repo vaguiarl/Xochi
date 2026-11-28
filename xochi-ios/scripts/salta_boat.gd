@@ -9,6 +9,18 @@ var has_flower := false
 var flower_taken := false
 var painted_size := Vector2.ZERO
 var painted_origin := Vector2.ZERO
+const PLANT_SECONDS := 0.34
+const PUSH_SECONDS := 0.78
+const COAST_SECONDS := 0.22
+const RETURN_SECONDS := 2.30
+const STROKE_END := PLANT_SECONDS + PUSH_SECONDS + COAST_SECONDS + RETURN_SECONDS
+const PUSH_DISTANCE := 76.0
+const LAUNCH_CARRY := 185.0
+
+var can_stroke: bool:
+	get: return boat_id == "fiesta"
+var _stroke_at := -100.0
+var _last_board_at := -100.0
 
 func prepare(id: String, title: String, center: Vector2, drift: Vector2, span: float, art: int, phase: float, flower: bool) -> void:
 	width = span
@@ -30,12 +42,47 @@ func prepare(id: String, title: String, center: Vector2, drift: Vector2, span: f
 	add_child(roof)
 	position = at_time(0)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if can_stroke:
+		# La Fiesta passes in the near lane, below El Sol's deck.
+		z_index = 1
+		var boatman := preload("res://scripts/salta_boatman.gd").new()
+		boatman.position = Vector2(-width * .38, 0)
+		add_child(boatman)
+
+func board() -> bool:
+	if not can_stroke or frozen: return false
+	# Accept a fresh landing. A rider maintaining contact never queues a stroke.
+	var fresh_contact := clock - _last_board_at > 0.10
+	_last_board_at = clock
+	if fresh_contact and clock - _stroke_at >= STROKE_END:
+		_stroke_at = clock
+		return true
+	return false
+
+func reset_stroke() -> void:
+	_stroke_at = -100.0
+	_last_board_at = -100.0
+
+func stroke_age() -> float:
+	return clock - _stroke_at
+
+func takeoff_carry() -> float:
+	if not can_stroke or frozen: return 0.0
+	var push_time := stroke_age() - PLANT_SECONDS
+	return LAUNCH_CARRY * smoothstep(0, 0.11, push_time) * (1.0 - smoothstep(PUSH_SECONDS - 0.11, PUSH_SECONDS, push_time))
 
 func at_time(t: float) -> Vector2:
 	var center := (start + end) * 0.5
 	var drift := (end - start) * 0.5
-	return center + Vector2(drift.x * sin(t * frequency + phase_offset),
-			drift.y * sin(t * 1.6 + phase_offset))
+	var x := center.x + drift.x * sin(t * frequency + phase_offset)
+	var elapsed := t - _stroke_at - PLANT_SECONDS
+	if can_stroke and elapsed >= 0 and elapsed < PUSH_SECONDS + COAST_SECONDS + RETURN_SECONDS:
+		# The pole tip stays planted in the canal bed during the push. Blend back
+		# onto the ordinary moving route when the pole leaves the water.
+		var planted_x := center.x + drift.x * sin((_stroke_at + PLANT_SECONDS) * frequency + phase_offset)
+		var forward := planted_x + PUSH_DISTANCE * smoothstep(0, PUSH_SECONDS, elapsed)
+		x = lerpf(forward, x, smoothstep(0, RETURN_SECONDS, elapsed - PUSH_SECONDS - COAST_SECONDS))
+	return Vector2(x, center.y + drift.y * sin(t * 1.6 + phase_offset))
 
 func on_roof(feet: Vector2) -> bool:
 	var local := to_local(feet)
