@@ -105,15 +105,17 @@ func build(game) -> void:
 	row.add_theme_constant_override("separation", 16)
 	strip.add_child(row)
 	var clock_column := _column(row, 96)
-	_label(clock_column, level.words("TIME LEFT", "QUEDAN"), 18, SAGE)
+	var clock_title: String = level.words("TIME", "TIEMPO") if level.auto_run else level.words("TIME LEFT", "QUEDAN")
+	_label(clock_column, clock_title, 18, SAGE)
 	remaining = _label(clock_column, "", 34, IVORY)
 	remaining.name = "TimeRemaining"
 	_divider(row)
-	var count_column := _column(row, 112)
-	_label(count_column, level.words("DELIVERIES", "ENTREGAS"), 18, SAGE)
-	delivered = _label(count_column, "", 34, IVORY)
-	delivered.name = "Deliveries"
-	_divider(row)
+	if not level.auto_run:
+		var count_column := _column(row, 112)
+		_label(count_column, level.words("DELIVERIES", "ENTREGAS"), 18, SAGE)
+		delivered = _label(count_column, "", 34, IVORY)
+		delivered.name = "Deliveries"
+		_divider(row)
 	mark.custom_minimum_size.x = 32
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(mark)

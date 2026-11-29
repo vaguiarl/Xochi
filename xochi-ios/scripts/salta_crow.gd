@@ -1,6 +1,8 @@
 extends "res://scripts/salta_flying_foe.gd"
 ## One committed pass across a fixed strip of canal. The level advances this
 ## clock with the boats and decides whether Xochi has safe footing.
+signal shortcut_changed(enabled: bool)
+
 const PATROL_SECONDS := 2.30
 const WARNING_SECONDS := .85
 const DIVE_SECONDS := .76
@@ -20,6 +22,12 @@ var state_time := 0.0
 var facing := -1.0
 var _start_phase := 0.0
 var _reverse := false
+var shortcut := false:
+	set(value):
+		if shortcut == value: return
+		shortcut = value
+		if is_instance_valid(_art): _art.set_shortcut(value)
+		shortcut_changed.emit(value)
 var draws_side_pose := true
 var _art: Node2D
 
@@ -34,6 +42,7 @@ func configure(left: float, right: float, lowest_y: float, phase_seconds: float,
 func _ready() -> void:
 	if draws_side_pose:
 		_art = load("res://scripts/salta_crow_art.gd").new()
+		_art.set_shortcut(shortcut)
 		add_child(_art)
 	_update_flight()
 

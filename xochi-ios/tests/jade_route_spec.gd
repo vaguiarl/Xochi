@@ -1,0 +1,263 @@
+extends "res://tests/salta_route_spec.gd"
+## Drives both lines with a single finger through the actual viewport.
+const ANCHOR := Vector2(780, 470)
+var down := false
+var touch_at := ANCHOR
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() == 3 and args[0] == "--read-record" and args[1].begins_with("Xochi-QA-jade-") and args[1].is_valid_filename():
+		open_test_profile(args[1], false)
+		read_on_relaunch.call_deferred(args[2].to_int())
+		return
+	open_test_profile("Xochi-QA-jade-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()], true)
+	run.call_deferred()
+
+func press(at: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = 0
+	event.position = at
+	event.pressed = pressed
+	root.push_input(event, true)
+	touch_at = at
+	down = pressed
+
+func drag(at: Vector2) -> void:
+	if at.is_equal_approx(touch_at): return
+	var event := InputEventScreenDrag.new()
+	event.index = 0
+	event.position = at
+	event.relative = at - touch_at
+	event.screen_relative = event.relative
+	root.push_input(event, true)
+	touch_at = at
+
+func lift() -> void:
+	if down: press(touch_at, false)
+
+func flick() -> void:
+	lift()
+	press(ANCHOR, true)
+	drag(ANCHOR + Vector2.UP * 68)
+	lift()
+
+func lane(target: float) -> void:
+	if not down: press(ANCHOR, true)
+	var distance: float = target - level.depth.lateral - level.depth.lateral_velocity * .09
+	drag(ANCHOR + Vector2.RIGHT * clampf(distance * 2.8, -74, 74))
+
+func wait_at_florist() -> void:
+	for i in 8: await step()
+	var feet := player.position
+	var patrol: Vector2 = level.crows[0].position
+	var boats_at: Array[Vector2] = []
+	for boat in level.boats.values(): boats_at.append(boat.position)
+	for i in 120: await step()
+	if not check(player.position == feet and standing_on(level.quays[1]) and level.crows[0].position == patrol
+			and not level.auto_run_started and level.delivery_elapsed == 0 and level.delivery_leg == 2,
+			"The florist, timer and visible helmet should wait for a new touch"): return
+	for i in boats_at.size():
+		if not check(level.boats.values()[i].position == boats_at[i], "Read both stationary deck lanes before starting"): return
+	press(ANCHOR, true)
+	press(ANCHOR, false)
+	await step()
+	if not check(level.auto_run_started and level.delivery_started and level.delivery_elapsed > 0
+			and level.crows[0].position.distance_to(patrol) < 3 and player.velocity.x >= 0,
+			"The first tap starts the clock and sends the visible crow continuously into flight"): return
+	for i in boats_at.size():
+		if not check(level.boats.values()[i].position.distance_to(boats_at[i]) < 4, "No deck may warp on the starting tap"): return
+
+func race(shortcut: bool) -> float:
+	var launches := [280, 410, 1015] if shortcut else [240, 780, 1140]
+	var launch := 0
+	var initial_jumps := jumps
+	var initial_misses: int = level.misses
+	var landed: Array = []
+	var roof_at := 0.0
+	var peak_speed := 0.0
+	var stomp_x := 0.0
+	var boosted_ticks := 0
+	var bird = level.crows[0]
+	for frame in 420:
+		var x := player.position.x
+		lane(-52 if shortcut else (105 if x < 1090 else -45))
+		if launch < launches.size() and x >= launches[launch]:
+			if launch == 0 and not check(is_equal_approx(player.velocity.x, player.RUN_SPEED),
+					"Both lines must take off at the same unboosted stride"): return 0
+			if not shortcut or launch == 0:
+				if not check(player.is_on_floor(), "Ground jumps should leave a supporting deck"): return 0
+			elif launch == 2:
+				if not check(bird.defeated and not player.is_on_floor() and player._air_jump_available and landed.size() == 1,
+						"Only a genuine stomp can restore this spent air jump before landing"): return 0
+			flick()
+			launch += 1
+		var had_stomp: bool = bird.defeated
+		var falling := player.velocity.y > 0
+		var had_air_jump: bool = player._air_jump_available
+		await step()
+		peak_speed = maxf(peak_speed, player.velocity.x)
+		if not bird.defeated:
+			if not check(player.jade_boost_fraction == 0.0, "Decks and ordinary jumps cannot grant a jade kick"): return 0
+		elif not had_stomp:
+			stomp_x = player.position.x
+			if not check(player.velocity.x >= player.RUN_SPEED * 1.4, "The stomp must accelerate Xochi's horizontal body velocity"): return 0
+			if not check(shortcut and falling and not had_air_jump and player.velocity.y < 0 and player._air_jump_available,
+					"The spent jump must return when descending feet cross the jade helmet"): return 0
+		elif boosted_ticks < 30:
+			boosted_ticks += 1
+			if boosted_ticks == 30 and not check(player.position.x - stomp_x > player.RUN_SPEED * .5 + 35,
+					"Over half a second the kick must carry Xochi at least 35 units beyond normal stride"): return 0
+		var support: Node = level.depth.standing_surface()
+		if support and (landed.is_empty() or landed.back() != support):
+			landed.append(support)
+			if support == level.boats.amor:
+				if not check(support.on_roof(player.position), "Dahlias require a physical landing on Amor's canopy"): return 0
+				roof_at = level.delivery_elapsed
+		if level.finished or level.retrying: break
+	lift()
+	var expected := [level.quays[1], level.boats.amor, level.quays.back()]
+	if not shortcut: expected = [level.quays[1], level.boats.lirio, level.boats.sol, level.boats.amor, level.quays.back()]
+	if not check(level.finished and level.delivery_leg == 4 and landed == expected
+			and level.used_jade_shortcut == shortcut and bird.defeated == shortcut and level.misses == initial_misses
+			and (boosted_ticks == 30 if shortcut else peak_speed < player.RUN_SPEED * 1.04)
+			and launch == 3 and jumps - initial_jumps == 3 and hyper_jumps == 0 and level.music.playing,
+			"Both lines must fill the same fiesta basket with three ordinary flicks and no miss"): return 0
+	print("[Jade] %s: peak %.1f, roof %.3f s, fiesta %.3f s" % [
+			"helmet" if shortcut else "decks", peak_speed, roof_at, level.delivery_elapsed])
+	return level.delivery_elapsed
+
+func miss_and_return(song: AudioStreamPlayback) -> void:
+	# Leave the quay's open edge on the same water line used for the shortcut.
+	var previous: float = level.music.get_playback_position()
+	for frame in 180:
+		lane(-52)
+		await step()
+		if level.retrying: break
+	lift()
+	if not check(level.retrying and level.misses == 1 and level._miss_kind == &"water", "A missed takeoff must produce a real splash"): return
+	var frames := 0
+	while level.retrying and frames < 50:
+		OS.delay_msec(7)
+		await step()
+		frames += 1
+	if not check(absf(frames / 60.0 - level.RETRY_SECONDS) < .035 and not level.auto_run_started
+			and level.delivery_leg == 2 and not level.used_jade_shortcut and not level.crows[0].defeated
+			and level.music.playing and level.music.get_stream_playback() == song and level.music.get_playback_position() > previous,
+			"The splash should return to the florist in 0.27 s on the same advancing recording"): return
+	print("[Jade] Water retry in %d ticks, same vocal playback." % frames)
+
+func read_on_relaunch(expected: int) -> void:
+	change_scene_to_file("res://jade_run.tscn")
+	await scene_changed
+	level = current_scene
+	player = level.player
+	if not check(level.jade_best_ms == expected and level.previous_jade_best_ms == expected,
+			"Recover the exact Jade best in a fresh game process"): return
+	print("[Jade] RELAUNCH PASS ", expected)
+	quit()
+
+func check_relaunch(ms: int) -> bool:
+	var output: Array = []
+	var code := OS.execute(OS.get_executable_path(), PackedStringArray(["--headless", "--path",
+			ProjectSettings.globalize_path("res://"), "--fixed-fps", "60", "--quit-after", "300",
+			"--script", "res://tests/jade_route_spec.gd", "--", "--read-record", test_profile, str(ms)]), output, true)
+	if code == 0 and "[Jade] RELAUNCH PASS %d" % ms in "\n".join(output): return true
+	printerr("\n".join(output))
+	return check(false, "A fresh process must recover the expected best")
+
+func replace_record(path: String, contents: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(contents)
+	file.close()
+
+func run() -> void:
+	root.size = Vector2i(1560, 720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280, 720)
+	var seed := preload("res://scripts/salta_campaign.gd").new()
+	seed.complete_delivery(0, 13000)
+	seed.complete_delivery(2, 17000)
+	var campaign_path: String = seed.save_path
+	var saved := FileAccess.get_file_as_bytes(campaign_path)
+	change_scene_to_file("res://flower_run.tscn")
+	await scene_changed
+	level = current_scene
+	player = level.player
+	for i in 3: await step()
+	tap("Menu", 0)
+	for i in 3: await step()
+	tap("StageSelect", 0)
+	for i in 3: await step()
+	tap("JadeRun", 0)
+	await scene_changed
+	level = current_scene
+	player = level.player
+	player.jumped.connect(func(hyper: bool):
+		if hyper: hyper_jumps += 1
+		else: jumps += 1)
+	var song: AudioStreamPlayback = level.music.get_stream_playback()
+	if not check(level.scene_file_path == "res://jade_run.tscn" and level.depth.active and level.player.one_hand_controls
+			and level.auto_run and level.crows[0].shortcut and level.song_start == 34 and level.music.playing
+			and SUNO_ID in level.song.tags.get("description", ""), "The stage picker opens the one-thumb run on the sung Salta cue"): return
+	var path: String = level.JADE_RECORD
+	if not check(level.jade_best_ms == 0 and level.previous_jade_best_ms == 0 and not FileAccess.file_exists(path),
+			"A fresh profile has no Jade time"): return
+	await wait_at_florist()
+	var safe := await race(false)
+	if safe <= 0: return
+	var safe_ms := roundi(safe * 1000.0)
+	if not check(level.jade_best_ms == safe_ms and level.previous_jade_best_ms == 0, "Record the first completed delivery"): return
+	tap("Replay", 0)
+	await wait_at_florist()
+	var first_record := FileAccess.get_file_as_bytes(path)
+	tap("Menu", 0)
+	for i in 30: await step()
+	if not check(level.menu_open and FileAccess.get_file_as_bytes(path) == first_record, "Pausing preserves the Jade record"): return
+	tap("Resume", 0)
+	await miss_and_return(song)
+	if not check(FileAccess.get_file_as_bytes(path) == first_record and level.jade_best_ms == safe_ms, "A splash earns no new time"): return
+	await wait_at_florist()
+	var fast := await race(true)
+	if fast <= 0: return
+	var fast_ms := roundi(fast * 1000.0)
+	if not check(level.jade_best_ms == fast_ms and level.previous_jade_best_ms == safe_ms, "The helmet line improves the local best"): return
+	var best_record := FileAccess.get_file_as_bytes(path)
+	tap("Replay", 0)
+	await wait_at_florist()
+	if await race(false) <= 0: return
+	if not check(level.jade_best_ms == fast_ms and level.previous_jade_best_ms == fast_ms
+			and FileAccess.get_file_as_bytes(path) == best_record and fast + .4 < safe and level.music.get_stream_playback() == song
+			and FileAccess.get_file_as_bytes(campaign_path) == saved and level.campaign.best_for_delivery(0) == 13000
+			and level.campaign.best_for_delivery(2) == 17000 and level.campaign.highest_unlocked == 1,
+			"A slower replay preserves the Jade best, regular campaign and song"): return
+	if not check_relaunch(fast_ms): return
+	# All corruption fixtures live under this test's disposable user directory.
+	var backup := FileAccess.get_file_as_bytes(path + ".bak")
+	if not check(backup == first_record, "The former valid score backs up the faster one"): return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if not check_relaunch(safe_ms): return
+	for damaged in ['{"version":1,"bes', '{"version":0,"best_ms":200}', '{"version":1,"best_ms":"5000"}',
+			'{"version":1,"best_ms":-1}', '{"version":1,"best_ms":3.5}']:
+		replace_record(path, damaged)
+		if not check_relaunch(safe_ms): return
+	# A new record earned after recovering from a damaged primary must keep
+	# the backup valid through the atomic replacement as well.
+	reload_current_scene()
+	await scene_changed
+	level = current_scene
+	player = level.player
+	player.jumped.connect(func(hyper: bool):
+		if hyper: hyper_jumps += 1
+		else: jumps += 1)
+	await wait_at_florist()
+	if await race(true) <= 0: return
+	if not check(level.jade_best_ms == fast_ms and level.previous_jade_best_ms == safe_ms
+			and FileAccess.get_file_as_bytes(path + ".bak") == first_record,
+			"A new winning time may replace the damaged primary and must retain the good backup"): return
+	replace_record(path, "")
+	replace_record(path + ".bak", "")
+	if not check_relaunch(0): return
+	print("[Jade] PASS (%.3f s faster at full stride, best survives replay, relaunch and backup recovery)." % (safe - fast))
+	level.queue_free()
+	for i in 14:
+		OS.delay_msec(16)
+		await step()
+	quit()

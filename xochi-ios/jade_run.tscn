@@ -1,0 +1,10 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/jade_run.gd" id="1"]
+[ext_resource type="AudioStreamOggVorbis" path="res://assets/audio/music/music_upscroller.ogg" id="song"]
+[ext_resource type="Texture2D" path="res://assets/canal-pov.webp" id="canal_painting"]
+
+[node name="JadeRun" type="Node2D"]
+script = ExtResource("1")
+song = ExtResource("song")
+canal_painting = ExtResource("canal_painting")

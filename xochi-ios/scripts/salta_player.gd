@@ -14,6 +14,8 @@ const STEER_RADIUS := 70.0
 const STEER_DEADZONE := 8.0
 const FLICK_WINDOW := 0.11
 const REPLANT_TIME := 0.25
+const JADE_BOOST_SECONDS := 0.70
+const JADE_BOOST_SPEED := RUN_SPEED * 0.45
 
 var draws_side_pose := true
 var _pose: Sprite2D
@@ -21,6 +23,11 @@ var _feathers: ShaderMaterial
 var _cycle := 0.0
 var _pad_axis := 0.0
 var one_hand_controls := true
+var auto_run := false
+var auto_run_started := false
+var _jade_boost_left := 0.0
+var jade_boost_fraction: float:
+	get: return smoothstep(0.0, JADE_BOOST_SECONDS, _jade_boost_left) if active else 0.0
 var canal_gesture_axis := Vector2.ZERO
 # One sample per physics tick. The time check also handles slower tick rates.
 var _stroke_samples := PackedVector3Array()
@@ -89,8 +96,16 @@ func change_gesture_view(rear: bool) -> void:
 
 func _begin_touch(index: int, pos: Vector2) -> void:
 	super(index, pos)
+	if auto_run and not auto_run_started:
+		auto_run_started = true
+		# The starting tap can still become a steering drag or a normal flick.
+		_touch_used = true
 	canal_gesture_axis = Vector2.ZERO
 	_reset_stroke_samples()
+
+func jump_normal(from_guidance := false) -> void:
+	if auto_run and active and not from_guidance: auto_run_started = true
+	super(from_guidance)
 
 
 func _end_touch(released_on_world := false) -> void:
@@ -107,7 +122,7 @@ func _reset_stroke_samples() -> void:
 
 func _advance_touch(delta: float) -> void:
 	super(delta)
-	if one_hand_controls and canal_controls and _touch_index != -1:
+	if (one_hand_controls or auto_run) and canal_controls and _touch_index != -1:
 		_stroke_samples[_sample_index] = Vector3(_touch_position.x, _touch_position.y, _clock)
 		_sample_index = (_sample_index + 1) % _stroke_samples.size()
 
@@ -120,7 +135,7 @@ func _steer_from(displacement: Vector2) -> Vector2:
 
 
 func _drag_touch(pos: Vector2) -> void:
-	if not one_hand_controls or not canal_controls:
+	if not (one_hand_controls or auto_run) or not canal_controls:
 		var old_speed := velocity.x
 		var had_jump := _touch_jumped
 		super(pos)
@@ -165,13 +180,16 @@ func shake_off_water() -> void:
 	queue_redraw()
 
 
-func bounce_from_foe() -> void:
+func bounce_from_foe(jade_stomp := false) -> void:
 	velocity.y = JUMP_SPEED * 1.04
 	_air_jump_available = true
 	_jump_buffer = 0.0
 	_guided_jump_buffer = false
 	_launch_age = 0.0
 	_air_jump_flash = 0.28
+	if jade_stomp and auto_run_started and _pad_axis > 0:
+		_jade_boost_left = JADE_BOOST_SECONDS
+		velocity.x = RUN_SPEED + JADE_BOOST_SPEED
 
 
 func brush_pollen(direction: float) -> void:
@@ -189,11 +207,15 @@ func _on_salta_jump(_hyper: bool) -> void:
 
 
 func reset_at(pos: Vector2, has_reserve: bool = false) -> void:
+	auto_run_started = false
+	_jade_boost_left = 0.0
 	dance_phase = -1.0
 	_pollen_left = 0.0
 	supporting_boat = null
 	_pole_carry = 0.0
 	super(pos, has_reserve)
+	# Respawns sit two pixels above a quay. A first-frame flick is a ground jump.
+	if auto_run: _coyote = COYOTE_TIME
 
 
 func _horizontal_target(direction: float, running: bool, delta: float) -> float:
@@ -202,7 +224,16 @@ func _horizontal_target(direction: float, running: bool, delta: float) -> float:
 		_pole_carry = 0.0
 	else:
 		_pole_carry = move_toward(_pole_carry, 0.0, (1050.0 if direction < 0.0 else 26.0) * delta)
-	return super(direction, running, delta) + _pole_carry
+	var target := super(direction, running, delta) + _pole_carry
+	if _jade_boost_left > 0.0:
+		if direction <= 0:
+			# Braking sheds the extra momentum on this tick, even in midair.
+			velocity.x = minf(velocity.x, RUN_SPEED)
+			_jade_boost_left = 0.0
+		else:
+			target += JADE_BOOST_SPEED * jade_boost_fraction
+			_jade_boost_left = maxf(0.0, _jade_boost_left - delta)
+	return target
 
 
 func _physics_process(delta: float) -> void:

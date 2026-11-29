@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 13 · 29 November 2026
+## Latest successful upload — build 14 · 29 November 2026
+
+Apple accepted **Xochi: The Song Home 0.1.0 (14)** for `com.vaguiarl.xochi.songhome` at 08:44 local time. Xcode reported that the upload succeeded and Apple had begun processing the package. The optional **Jade Run · Auto-run** stage lives under Pause → Canal stages. The distribution-signed IPA passed strict verification, and its 40,789,844-byte game pack matched the pack used for the route, controls, collision and replay checks. SHA-256 is `b8123d4e3902e7b5909a024d7ac55f91fb9c022365a8a4da3399e826fb951e59`. The iPhone 12 mini simulator passed both native touch tests. The tester’s physical iPhone was offline, so installation and on-device feel remain unverified. [Upload receipt](build/jade-run/fast-14/upload.log) · [Verified signed package](build/jade-run/fast-14/verified-package.txt) · [Playtest and native QA](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 13 · 29 November 2026
 
 Apple accepted **Xochi: The Song Home 0.1.0 (13)** for `com.vaguiarl.xochi.songhome`. Xcode reported that the upload succeeded and that Apple had begun processing the package. Build 13 includes one-hand canal controls, stompable Crowquistadors and Farolillas, and the revised deck and water landing rings. The distribution-signed game pack has SHA-256 `ee875133180769b5077e44b5cc777c0ae9378ce5ab0a9c3865f60ebb6128b561`, matching the tested release pack. Visibility to the tester on a physical iPhone remains unconfirmed. [Upload receipt](build/canal-stomps-13/final/upload.log) · [Signed IPA](build/canal-stomps-13/final/verified-package.txt) · [Gameplay receipts](../TEST-RESULTS.md)
 

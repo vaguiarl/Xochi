@@ -8,6 +8,25 @@ const SHOULDER := Vector2(299, 337)
 const WRIST_ROOT := Vector2(401, 371)
 const WORLD_SCALE := 0.147
 
+# Retain the painted feather barbs, beak, armor and eyes. The gold tuft is
+# replaced by the split standard mounted behind the same helmet.
+const JADE_FEATHERS := """
+shader_type canvas_item;
+varying vec4 part_tint;
+void vertex() { part_tint = COLOR; }
+void fragment() {
+	vec4 ink = texture(TEXTURE, UV);
+	if (UV.x < 0.51 && UV.y < 0.345 && ink.r - ink.b > 0.17) discard;
+	float value = dot(ink.rgb, vec3(0.299, 0.587, 0.114));
+	float cool = smoothstep(-0.025, 0.03, ink.b - ink.r);
+	float feather = cool * (1.0 - smoothstep(0.46, 0.61, value));
+	vec3 jade = mix(vec3(0.012, 0.12, 0.14), vec3(0.06, 0.83, 0.62),
+			smoothstep(0.03, 0.36, value));
+	jade = mix(jade, vec3(0.58, 1.0, 0.83), smoothstep(0.32, 0.65, value));
+	COLOR = vec4(mix(ink.rgb, jade, feather), ink.a) * part_tint;
+}
+"""
+
 const WING := [
 	Vector2(-3,101), Vector2(87,100), Vector2(112,145), Vector2(147,178),
 	Vector2(183,204), Vector2(227,227), Vector2(249,252), Vector2(265,276),
@@ -34,6 +53,10 @@ const HAND := [
 ]
 
 @onready var _art: Texture2D = load("res://assets/companion/crowquistador.png")
+var _shortcut := false
+var _plume: Node2D
+var _torso: Polygon2D
+var _jade: ShaderMaterial
 var _motion: StringName = &"patrol"
 var _facing := 1.0
 var _age := 0.0
@@ -58,7 +81,7 @@ func _ready() -> void:
 	var ruff := [Vector2(320,263),Vector2(339,267),Vector2(354,281),Vector2(344,297),
 		Vector2(324,295),Vector2(308,284),Vector2(299,277),Vector2(302,270),Vector2(308,266)]
 	_cutout(cover, CENTER, ruff)
-	_cutout(TORSO, CENTER)
+	_torso = _cutout(TORSO, CENTER)
 	_near = _cutout(WING, SHOULDER)
 	_sword = _cutout(HAND, WRIST_ROOT)
 	_glint.polygon = PackedVector2Array([Vector2(0,-13),Vector2(2,-2),Vector2(11,0),
@@ -66,7 +89,62 @@ func _ready() -> void:
 	_glint.color = Color("#fff2a5")
 	_sword.add_child(_glint)
 	_glint.position = Vector2(542,302) - WRIST_ROOT
+	if _shortcut: _apply_livery()
 	_pose()
+
+
+func set_shortcut(value: bool) -> void:
+	_shortcut = value
+	if is_node_ready(): _apply_livery()
+
+
+func _apply_livery() -> void:
+	if _shortcut and _plume == null:
+		var shader := Shader.new()
+		shader.code = JADE_FEATHERS
+		_jade = ShaderMaterial.new()
+		_jade.shader = shader
+		_plume = Node2D.new()
+		_rig.add_child(_plume)
+		_rig.move_child(_plume, _torso.get_index())
+		_plume.position = Vector2(283, 116) - CENTER
+		_feather(Vector2(-105,-150), 28)
+		_feather(Vector2(-221,-65), 34)
+	for part in _rig.get_children():
+		if part is Polygon2D: part.material = _jade if _shortcut else null
+	if _plume: _plume.visible = _shortcut
+
+
+# Two lance-shaped, notched feathers grow from one clasp on the rear brim.
+# The dark outline and open space between tips survive the phone-sized bake.
+func _feather(tip: Vector2, width: float) -> void:
+	var feather := Polygon2D.new()
+	var length := tip.length()
+	var edge := PackedVector2Array([
+		Vector2.ZERO, Vector2(.20, -.68), Vector2(.54, -1.0), Vector2(.82, -.58),
+		Vector2(1, 0), Vector2(.72, .18), Vector2(.79, .44), Vector2(.48, .83),
+		Vector2(.24, .60)])
+	for i in edge.size(): edge[i] *= Vector2(length, width)
+	feather.polygon = edge
+	var gold := Color("#ffca51")
+	var ivory := Color("#fff2b0")
+	var ochre := Color("#b36a20")
+	feather.vertex_colors = PackedColorArray([ochre, gold, ivory, ivory, ivory, gold, gold, ochre, ochre])
+	feather.rotation = tip.angle()
+	_plume.add_child(feather)
+	var rim := Line2D.new()
+	rim.points = edge
+	rim.closed = true
+	rim.width = 5.5
+	rim.default_color = Color("#51391d")
+	rim.antialiased = true
+	feather.add_child(rim)
+	var shaft := Line2D.new()
+	shaft.points = PackedVector2Array([Vector2.ZERO, Vector2(.44 * length, -.20 * width), Vector2(.87 * length, -.14 * width)])
+	shaft.width = 5.0
+	shaft.default_color = ochre
+	shaft.antialiased = true
+	feather.add_child(shaft)
 
 
 func _cutout(points: Array, pivot: Vector2, surface: Array = []) -> Polygon2D:

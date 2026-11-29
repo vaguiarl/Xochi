@@ -11,6 +11,7 @@ const PLATE := "res://assets/canal-pov.webp"
 const HERO := preload("res://assets/xochi-rear.webp")
 const ARCHES := preload("res://assets/trajinera-arches.webp")
 const FAUNA := preload("res://assets/canal-flight.webp")
+const JADE_CROW_PATH := "res://assets/crow-jade.webp"
 const KITE := preload("res://assets/companion/papalote-picaro.png")
 const HORIZON := 0.38
 const EYE_BACK := 365.0
@@ -63,6 +64,27 @@ var _landing_ring: MeshInstance3D
 var _landing_paint := ShaderMaterial.new()
 var _landing_over_water := false
 var _splash_ring: MeshInstance3D
+# Hidden parts of the rider get a warm rim and a translucent jade wash.
+# The depth test confines the trace to real occluders, including the bouquet.
+const RIDER_TRACE := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_test_inverted, depth_draw_never;
+uniform sampler2D painting : source_color, filter_linear_mipmap;
+void fragment() {
+	vec4 paint = texture(painting, UV);
+	vec2 step_uv = fwidth(UV) * 2.3;
+	float core = min(min(texture(painting, UV + vec2(step_uv.x, 0.0)).a,
+			texture(painting, UV - vec2(step_uv.x, 0.0)).a),
+			min(texture(painting, UV + vec2(0.0, step_uv.y)).a,
+			texture(painting, UV - vec2(0.0, step_uv.y)).a));
+	float rim = 1.0 - smoothstep(0.3, 0.9, core);
+	float tone = dot(paint.rgb, vec3(0.30, 0.59, 0.11));
+	ALBEDO = mix(mix(vec3(0.02,0.21,0.20), vec3(0.48,0.90,0.75), tone),
+			vec3(1.0,0.89,0.59), rim);
+	ALPHA = paint.a * mix(0.78, 1.0, rim);
+}
+"""
+var _kick_petals: CPUParticles3D
 const DROP_COUNT := 9
 var _spray := MultiMeshInstance3D.new()
 var _last_splash := 0.0
@@ -162,6 +184,9 @@ func build(game) -> void:
 			art.hframes = 6
 			art.vframes = 3
 		_creatures[foe] = art
+		if foe is Crow:
+			foe.shortcut_changed.connect(_set_crow_livery.bind(art))
+			if foe.shortcut: _set_crow_livery(true, art)
 		if foe is Moth:
 			_rings[foe] = _ring_mesh(moth_ring)
 	for person in level.ensemble.performers:
@@ -182,10 +207,22 @@ func build(game) -> void:
 	hero.hframes = 4
 	hero.centered = false
 	hero.offset = Vector2(-128,-5)
+	if level.auto_run:
+		# The camera pans along the canal without yaw. A fixed sprite plane
+		# lets Xochi lean from her planted foot as she kicks off the helmet.
+		hero.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		var shader := Shader.new()
+		shader.code = RIDER_TRACE
+		var trace := ShaderMaterial.new()
+		trace.shader = shader
+		trace.set_shader_parameter("painting", HERO)
+		trace.render_priority = 1
+		hero.material_overlay = trace
 	if level.flower_delivery:
 		_delivery_art = load("res://scripts/flower_run_art.gd").new()
 		stage.add_child(_delivery_art)
 		_delivery_art.build(level, _surfaces, hero)
+		if level.auto_run: _make_kick_petals()
 		if level.delivery_index == 0 and level.delivery_best_ms == 0:
 			var sign := preload("res://scripts/first_boat_sign.gd").new()
 			sign.name = "FirstBoatSign"
@@ -272,6 +309,70 @@ func _sprite(texture: Texture2D, size: float) -> Sprite3D:
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stage.add_child(sprite)
 	return sprite
+
+
+# Both atlases use the same 144px registration and the same ten flight poses.
+# Keeping the variant on the regular sprite preserves its depth, fade and stomp.
+func _set_crow_livery(shortcut: bool, sprite: Sprite3D) -> void:
+	var pose := sprite.frame
+	sprite.texture = load(JADE_CROW_PATH) if shortcut else FAUNA
+	sprite.hframes = 5 if shortcut else 6
+	sprite.vframes = 2 if shortcut else 3
+	sprite.frame = pose
+
+
+func _make_kick_petals() -> void:
+	_kick_petals = CPUParticles3D.new()
+	_kick_petals.emitting = false
+	# One folded cempasúchil petal for the whole pool, broad at its
+	# scalloped rim and narrow where it meets the flower head.
+	var petal := SurfaceTool.new()
+	petal.begin(Mesh.PRIMITIVE_TRIANGLES)
+	petal.set_material(_delivery_art.petals.multimesh.mesh.surface_get_material(0))
+	var rim := PackedVector2Array([Vector2(-.7,-4), Vector2(-2.4,-1.3), Vector2(-2.8,2.7),
+		Vector2(-1.6,3.7), Vector2(-.4,3.2), Vector2(.8,4.1), Vector2(2.5,3.3), Vector2(1.9,.5)])
+	for i in rim.size():
+		petal.set_color(Color("#e2a04a"))
+		petal.add_vertex(Vector3(0, -.65, .35))
+		for corner in [rim[i], rim[(i + 1) % rim.size()]]:
+			petal.set_color(Color.WHITE if corner.y > 0 else Color("#e99344"))
+			petal.add_vertex(Vector3(corner.x, corner.y, 0))
+	_kick_petals.mesh = petal.commit()
+	_kick_petals.amount = 12
+	_kick_petals.lifetime = .39
+	_kick_petals.spread = 36
+	_kick_petals.gravity = Vector3(0, -120, 0)
+	_kick_petals.scale_amount_min = 1.5
+	_kick_petals.scale_amount_max = 2.2
+	_kick_petals.angle_min = -75
+	_kick_petals.angle_max = 75
+	_kick_petals.angular_velocity_min = -155
+	_kick_petals.angular_velocity_max = 155
+	var taper := Curve.new()
+	taper.add_point(Vector2(0, 1))
+	taper.add_point(Vector2(.45, .92))
+	taper.add_point(Vector2(1, 0))
+	_kick_petals.scale_amount_curve = taper
+	var marigolds := Gradient.new()
+	marigolds.colors = PackedColorArray([Color("#f46618"), Color("#ffd45d")])
+	_kick_petals.color_initial_ramp = marigolds
+	_kick_petals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(_kick_petals)
+
+
+func _pose_kick() -> void:
+	var boost: float = level.player.jade_boost_fraction
+	var speed: float = maxf(level.player.velocity.x, 0.0)
+	var lean := sin(PI * boost) * smoothstep(0.0, 100.0, speed)
+	hero.rotation.z -= deg_to_rad(16.0) * lean
+	hero.scale = Vector3(1.0 - .04 * lean, 1.0 + .06 * lean, 1.0)
+	var shedding := boost > 0.06 and speed > 100.0 and hero.visible
+	if shedding:
+		_kick_petals.position = hero.position + Vector3(13, -2, 7)
+		_kick_petals.direction = Vector3(-level.depth.lateral_velocity * .4, -35, speed * .32).normalized()
+		_kick_petals.initial_velocity_min = speed * .18
+		_kick_petals.initial_velocity_max = speed * .38
+	_kick_petals.emitting = shedding
 
 
 func _radial_ink() -> GradientTexture2D:
@@ -377,12 +478,21 @@ func _sync(delta: float) -> void:
 	_last_hero = now
 	_clock += delta if not level.menu_open else 0.0
 	var target_eye := 198.0 + .28*clampf(BASELINE-feet.y,0,370)
+	var follow_rate := 4.5
 	if _lantern_night:
 		# Clear the raised roof and terrace while keeping both feet and the
 		# next landing visible through the ascent.
 		target_eye = 198.0 + .82 * maxf(0, BASELINE - feet.y)
-	_eye_height = lerpf(_eye_height,target_eye,1.0-exp(-delta*4.5)) if _was_visible else target_eye
-	camera3.position = Vector3(lateral*.32,_eye_height,-feet.x+EYE_BACK)
+	elif level.auto_run:
+		# Rise and widen the shot together so the restored jump, the dahlia
+		# roof and Xochi's landing mark share one continuous camera move.
+		target_eye = 198.0 + .39 * maxf(0, BASELINE - feet.y)
+		follow_rate = 6.0
+	_eye_height = lerpf(_eye_height,target_eye,1.0-exp(-delta*follow_rate)) if _was_visible else target_eye
+	var back := EYE_BACK
+	if level.auto_run:
+		back += 1.82 * maxf(0.0, _eye_height - 239.0)
+	camera3.position = Vector3(lateral*.32,_eye_height,-feet.x+back)
 	for source in _surfaces:
 		var ship: Craft = _surfaces[source]
 		var lane := float(level.depth.lane_at(source))
@@ -404,6 +514,7 @@ func _sync(delta: float) -> void:
 	var running := absf(level.player.velocity.x) + absf(level.depth.lateral_velocity)
 	hero.frame = 3 if not level.player.is_on_floor() else (1+posmod(floori(_travel/28),2) if running>16 else 0)
 	hero.rotation.z = clampf(-level.depth.lateral_velocity*.00034,-.1,.1)
+	if _kick_petals: _pose_kick()
 	if _delivery_art:
 		_delivery_art.pose(level.delivery_leg, _clock, _travel)
 		if _first_boat_sign:

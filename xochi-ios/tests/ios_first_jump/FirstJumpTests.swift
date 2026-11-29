@@ -21,8 +21,8 @@ final class FirstJumpTests: XCTestCase {
         }
     }
 
-    func attach(_ name: String) {
-        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    func attach(_ name: String, snapshot: XCUIScreenshot? = nil) {
+        let image = XCTAttachment(screenshot: snapshot ?? XCUIScreen.main.screenshot())
         image.name = name
         image.lifetime = .keepAlways
         add(image)
@@ -50,8 +50,8 @@ final class FirstJumpTests: XCTestCase {
             "Expected La Fiesta's nameboard in the canal, saw " + observed])
     }
 
-    func clockSeconds() throws -> Double? {
-        let entries = try words(XCUIScreen.main.screenshot())
+    func clockSeconds(from snapshot: XCUIScreenshot? = nil) throws -> Double? {
+        let entries = try words(snapshot ?? XCUIScreen.main.screenshot())
         let regex = try NSRegularExpression(pattern: #"(\d{1,2})[.,](\d)\s*s?"#)
         for (text, at) in entries where at.dx < 0.3 && at.dy < 0.16 {
             let normalized = text.replacingOccurrences(of: ",", with: ".")
@@ -61,6 +61,41 @@ final class FirstJumpTests: XCTestCase {
             }
         }
         return nil
+    }
+
+    func findCaption(_ text: String) throws -> CGVector {
+        let deadline = Date().addingTimeInterval(35)
+        var seen = ""
+        repeat {
+            let entries = try words(XCUIScreen.main.screenshot())
+            if let match = entries.first(where: { $0.0.contains(text) }) { return match.1 }
+            seen = entries.map(\.0).joined(separator: " | ")
+            Thread.sleep(forTimeInterval: 0.15)
+        } while Date() < deadline
+        throw NSError(domain: "XochiJadeRun", code: 1, userInfo: [NSLocalizedDescriptionKey:
+            "Expected " + text + ", saw " + seen])
+    }
+
+    func testJadeRunFromStagePicker() throws {
+        continueAfterFailure = false
+        let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])
+        let game = XCUIApplication(bundleIdentifier: bundle)
+        game.launch()
+        try waitForStartingQuay()
+        game.coordinate(withNormalizedOffset: CGVector(dx: 0.895, dy: 0.08)).tap()
+        game.coordinate(withNormalizedOffset: try findCaption("canal stages")).tap()
+        game.coordinate(withNormalizedOffset: try findCaption("jade run")).tap()
+        _ = try findCaption("amor")
+        XCTAssertEqual(try clockSeconds(), 0.0)
+        attach("Jade Run waits for the player")
+        let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.72))
+        thumb.tap()
+        Thread.sleep(forTimeInterval: 0.35)
+        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -68)),
+                    withVelocity: .fast, thenHoldForDuration: 0)
+        let airborne = XCUIScreen.main.screenshot()
+        attach("Jade Run after a start tap and a jump", snapshot: airborne)
+        XCTAssertGreaterThan(try XCTUnwrap(clockSeconds(from: airborne)), 0.0)
     }
 
     func testFreshQuayJumpAndSteer() throws {

@@ -34,7 +34,8 @@ var _gesture_tip := Vector2.INF
 func build(game) -> void:
 	level = game
 	level.player.one_hand_controls = not level.campaign.button_controls
-	if level.flower_delivery: race = FlowerRunHud.new()
+	if level.flower_delivery:
+		race = preload("res://scripts/jade_run_hud.gd").new() if level.auto_run else FlowerRunHud.new()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var gradient := Gradient.new()
@@ -257,6 +258,7 @@ func _handle_stick(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch:
 		if event.pressed and stick_finger == -1 and stick.get_global_rect().has_point(event.position):
 			stick_finger = event.index
+			if level.auto_run: level.start_auto_run()
 			stick.set_point(event.position)
 		elif not event.pressed and event.index == stick_finger:
 			stick_finger = -1
@@ -272,6 +274,7 @@ func _handle_stick(event: InputEvent) -> bool:
 
 func _input(event: InputEvent) -> void:
 	if not is_instance_valid(level) or is_instance_valid(overlay) or not level.campaign.button_controls: return
+	if level.auto_run and not level.player.active: return
 	if _handle_stick(event):
 		refresh_direction()
 		get_viewport().set_input_as_handled()
@@ -438,11 +441,26 @@ func _race_result(column: VBoxContainer) -> void:
 
 func show_card(complete: bool) -> void:
 	var column := _card_column(complete)
+	if level.auto_run and complete:
+		_caption(column, level.words("Dahlias delivered!", "¡Entregaste las dalias!"), 46, TITLE)
+		var stats := HBoxContainer.new()
+		stats.alignment = BoxContainer.ALIGNMENT_CENTER
+		column.add_child(stats)
+		_finish_stat(stats, level.words("FINISH TIME", "TU TIEMPO"), "%.2f s" % level.delivery_elapsed)
+		var new_best: bool = level.previous_jade_best_ms > 0 and level.jade_best_ms < level.previous_jade_best_ms
+		var best_caption: String = level.words("NEW BEST", "NUEVO RÉCORD") if new_best else level.words("LOCAL BEST", "MEJOR TIEMPO")
+		_finish_stat(stats, best_caption, "%.2f s" % (level.jade_best_ms * 0.001))
+		if level.used_jade_shortcut:
+			_caption(column, level.words("Jade helmet shortcut", "Atajo del cuervo de jade"), 23, BODY)
+		_action(column, "Replay", level.words("Race again", "Volver a correr"), level.replay)
+		_action(column, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
+		return
 	if race and complete:
 		_race_result(column)
 		return
 	var last: bool = level.next_scene.is_empty()
 	var title: String = _race_title(level.delivery_index) if race else level.stage_title
+	if level.auto_run: title = level.words("Jade Run", "Carrera de jade")
 	if complete:
 		title = "¡Viva Xochi!" if last else "¡Llegaste, Xochi!"
 	var heading_label := _caption(column, title, 48, TITLE)
@@ -453,7 +471,9 @@ func show_card(complete: bool) -> void:
 		if not last:
 			_action(column, "NextStage", level.campaign.STAGES[level.stage_index + 1] + "   ›", level.open_next_stage)
 	else:
-		if race:
+		if level.auto_run:
+			_caption(column, level.words("Xochi runs forward on her own.", "Xochi corre sola."), 25, BODY)
+		elif race:
 			_caption(column, level.words("%s left   ·   %s delivered", "Quedan %s   ·   %s entregas") % [race.remaining.text, race.delivered.text], 24, BODY)
 			_caption(column, _boatman_time(), 23, BODY).add_theme_color_override("font_color", HONEY)
 		else:
@@ -505,6 +525,9 @@ func show_stage_picker() -> void:
 	for i in level.campaign.DELIVERY_ORDER:
 		var button := _action(deliveries, ids[i], _race_title(i), level.open_delivery.bind(i))
 		button.custom_minimum_size.y = 58
+	var jade := _action(deliveries, "JadeRun", level.words("Jade Run · Auto-run", "Carrera de jade · Autocarrera"),
+			level._open_route.bind("res://jade_run.tscn"))
+	jade.custom_minimum_size.y = 58
 	for index in level.campaign.STAGES.size():
 		var caption: String = "%d   %s" % [index + 1, level.campaign.STAGES[index]]
 		var button := _action(classics, "Stage_%d" % index, caption, level.open_stage.bind(index))

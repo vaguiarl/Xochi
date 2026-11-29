@@ -22,6 +22,9 @@ var loop_song := true
 var stage_index := 0
 var flower_delivery := false
 var mixed_delivery := false
+var auto_run := false
+var auto_run_started: bool:
+	get: return is_instance_valid(player) and player.auto_run_started
 var uses_side_view: bool:
 	get: return not flower_delivery or mixed_delivery
 var _view_dissolve: Tween
@@ -109,6 +112,7 @@ func _ready() -> void:
 	world.add_child(flyers)
 	_build_course()
 	player = Player.new()
+	player.auto_run = auto_run
 	player.draws_side_pose = uses_side_view
 	player.name = "Xochi"
 	player.z_index = 3
@@ -132,6 +136,10 @@ func _ready() -> void:
 	add_child(ensemble)
 	ensemble.build(self)
 	music.play(song_start)
+
+func start_auto_run() -> void:
+	if auto_run and not menu_open and not retrying and not finished and not _opening_route:
+		player.auto_run_started = true
 
 func toggle_canal_view() -> void:
 	if depth == null or flower_delivery or menu_open or finished or retrying: return
@@ -276,7 +284,7 @@ func _touch_flyer(foe: FlyingFoe, previous_feet: Vector2, kind: StringName) -> b
 		FlyingFoe.Contact.STOMP:
 			foe.defeat()
 			ensemble.salute(player.position)
-			player.bounce_from_foe()
+			player.bounce_from_foe(auto_run and foe is Crow and foe.shortcut)
 			_play_effect(AIR, -23)
 		FlyingFoe.Contact.HIT:
 			if kind == &"crow": crow_catches += 1
@@ -395,6 +403,9 @@ func _miss(kind: StringName = &"water") -> void:
 	_splash_at = Vector2(player.position.x, minf(player.position.y, WATER_LINE))
 	player.active = false
 	player.clear_input()
+	if auto_run:
+		player.auto_run_started = false
+		hud.clear_touches()
 	player.hide()
 	match kind:
 		&"crow":
@@ -562,9 +573,13 @@ func _route_failed(path: String) -> void:
 	hud.show_route_failure()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+	if not event is InputEventKey or not event.pressed or event.echo: return
+	if event.keycode == KEY_ESCAPE:
 		toggle_menu()
 		get_viewport().set_input_as_handled()
+	elif auto_run and not auto_run_started and not player._keyboard_blocked:
+		if event.physical_keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_A, KEY_D, KEY_W, KEY_S, KEY_X, KEY_Z]:
+			start_auto_run()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
