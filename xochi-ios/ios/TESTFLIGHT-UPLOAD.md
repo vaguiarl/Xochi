@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 19 · 29 November 2026
+## Latest successful upload — build 20 · 29 November 2026
+
+Apple accepted Xochi 0.1.0 (20) for `com.vaguiarl.xochi.songhome` at 16:50 MST and reported the package was processing. The gold crow reads and commits to an intercept, and the jade crow offers a stompable helmet. The iPhone 12 mini simulator delivered the dahlias in 25.07 s. The distribution-signed package matched the tested game pack at SHA-256 `2b17a03c0f67a25b9550672d94cb759659f6502cf8be21248525b7047f524a34`. [Apple upload receipt](build/crows-20/final/upload.log) · [Signed package](build/crows-20/final/verified-package.txt) · [Playtest results](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 19 · 29 November 2026
 
 Apple accepted Xochi 0.1.0 (19) for `com.vaguiarl.xochi.songhome` at 16:14 MST and reported that the package was processing. Side view now has playable near, middle and far trajineras. On the iPhone 12 mini simulator, Xochi collected the near-boat marigolds and completed a separate Jade Run in 25.72 s. The tested game pack matched the archive and distribution-signed IPA at SHA-256 `c2f138743978920e1fb9e038132e9570c2430ec458f8abd1a9ddc5eca303fdd0`. [Apple upload receipt](build/rows-19/final/upload.log) · [Verified package](build/rows-19/final/verified-package.txt) · [Playtest results](../TEST-RESULTS.md)
 

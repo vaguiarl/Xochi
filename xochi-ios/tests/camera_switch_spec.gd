@@ -21,7 +21,9 @@ func enter(scene_path: String) -> void:
 func state() -> Array:
 	var support: Node = level.depth.standing_surface()
 	var foes: Array = []
-	for crow in level.crows: foes.append([crow.position, crow.state, crow.defeated])
+	for crow in level.crows:
+		foes.append([crow.position, crow.state, crow.defeated, crow.pose, crow.target_lane,
+				level.depth.lane_at(crow), crow.tactic])
 	return [player.position, player.velocity, level.depth.lateral, level.depth.lateral_velocity,
 			support.name if support else &"", player._air_jump_available, player.hyper_charges,
 			player._jump_buffer, player.jade_boost_fraction, level.checkpoint, level.misses,

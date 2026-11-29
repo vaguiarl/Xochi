@@ -135,18 +135,25 @@ final class FirstJumpTests: XCTestCase {
         camera.tap()
         // Carry momentum across Lucero toward the right-hand pair of boats.
         try waitForRaceTime(14.4)
+        // Read the clock once on the long crossing. Keep screenshot OCR out
+        // of the narrower final jump window and schedule both gestures from it.
+        let lucero = ProcessInfo.processInfo.systemUptime
+        func afterLucero(_ seconds: Double) {
+            let remaining = lucero + seconds - ProcessInfo.processInfo.systemUptime
+            if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
+        }
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 35, dy: 0)),
                     withVelocity: .fast, thenHoldForDuration: 0.55)
-        // Sample the clock on the approach. Reading the last cue via OCR
-        // at the lip would spend the jump window in the test runner.
-        Thread.sleep(forTimeInterval: 3.3)
-        try waitForRaceTime(23.48)
+        // Leave the right-side boats and line up with the family on the broad
+        // Embarcadero. The receiving basket sits toward the middle of the quay.
+        afterLucero(20.45 - 14.4)
+        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: -28, dy: 0)),
+                    withVelocity: .fast, thenHoldForDuration: 0.16)
+        afterLucero(23.53 - 14.4)
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -56)),
                     withVelocity: .fast, thenHoldForDuration: 0)
-        // A second native flick also verifies the optional finishing air jump.
-        Thread.sleep(forTimeInterval: 0.14)
-        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -56)),
-                    withVelocity: .fast, thenHoldForDuration: 0)
+        // Let this jump land. XCTest's wait-for-idle after a flick can last
+        // long enough for a second command to start a new jump at the basket.
         let replay = try findCaption("race again")
         attach("Dahlias delivered and the fiesta still visible")
         game.coordinate(withNormalizedOffset: replay).tap()

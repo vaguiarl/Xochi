@@ -163,10 +163,27 @@ func _cutout(points: Array, pivot: Vector2, surface: Array = []) -> Polygon2D:
 	return part
 
 
-func set_pose(motion: StringName, facing: float) -> void:
+# The helmet stays centered over its contact surface. The crow cocks its
+# neck to study Xochi, bows twice to bait her, and flares back if outwitted.
+# Both the live side rig and the baked canal sprite perform the same beats.
+static func lean_degrees(motion: StringName, age: float) -> float:
+	match motion:
+		&"watch":
+			return 19.0 * smoothstep(0.0, .12, age) - 7.0 * smoothstep(.22, .32, age)
+		&"bait":
+			var bow := .5 - .5 * cos(minf(age, .48) * TAU / .24)
+			return -12.0 + 40.0 * bow
+		&"fooled":
+			var recoil := smoothstep(0.0, .065, age) * (1.0 - smoothstep(.09, .35, age))
+			return -28.0 * recoil + 6.0 * sin(15.0 * age) * exp(-2.5 * age)
+	return 0.0
+
+
+func set_pose(motion: StringName, facing: float, pose_time := -1.0) -> void:
 	if motion != _motion:
 		_motion = motion
 		_age = 0.0
+	if pose_time >= 0.0: _age = pose_time
 	if not is_zero_approx(facing):
 		_facing = signf(facing)
 	if is_node_ready():
@@ -190,6 +207,21 @@ func _pose() -> void:
 	var body_bob := beat * 1.25
 	var far_lift := 0.90
 	match _motion:
+		&"watch":
+			wing_angle = lerpf(-42.0, 16.0, lift)
+			sword_angle = 16.0
+			body_angle = lean_degrees(_motion, _age)
+			body_bob *= .45
+		&"bait":
+			body_angle = lean_degrees(_motion, _age)
+			wing_angle = -60.0 + body_angle
+			sword_angle = 30.0 + body_angle
+			far_lift = .95
+		&"fooled":
+			body_angle = lean_degrees(_motion, _age)
+			wing_angle = lerpf(-78.0, 26.0, lift)
+			sword_angle = 30.0
+			span = 1.05
 		&"warning":
 			var brake := smoothstep(0.0, 0.13, _age)
 			wing_angle = lerpf(wing_angle, 26.0 + sin(_age * 15.0) * 2.0, brake)

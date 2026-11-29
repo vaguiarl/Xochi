@@ -3,6 +3,7 @@ extends Node2D
 ## Only the canvas items are mounted in these rows. The collision bodies,
 ## their children and the canonical transforms used by the rear view stay put.
 const Boat := preload("res://scripts/salta_boat.gd")
+const Crow := preload("res://scripts/salta_crow.gd")
 const Nameboard := preload("res://scripts/salta_boat_name.gd")
 const Performer := preload("res://scripts/canal_performer.gd")
 const Papel := preload("res://scripts/salta_papel.gd")
@@ -15,6 +16,7 @@ var _lane_sources: Dictionary[Node2D, Node2D] = {}
 var _offsets: Dictionary[Node2D, float] = {}
 var _along: Dictionary[Node2D, float] = {}
 var _tops: Array[DeckTop] = []
+var _warnings: Array[CrowWarning] = []
 var shadow := FootShadow.new()
 var splash := WaterMiss.new()
 var occluding_material := ShaderMaterial.new()
@@ -56,6 +58,12 @@ func build(game) -> void:
 	for boat: Boat in game.boats.values(): _surface(boat)
 	for quay in game.quays: _surface(quay)
 	for foe in game.flyers.get_children(): _mount(foe, foe)
+	for crow in game.crows:
+		var warning := CrowWarning.new()
+		warning.crow = crow
+		crow.project_warning = true
+		add_child(warning)
+		_warnings.append(warning)
 	_mount(game.player, game.player)
 	for item in game.world.get_children():
 		if item is Papel:
@@ -152,6 +160,15 @@ func sync() -> void:
 		mount.z_index = sort_order(lane)
 		if _can_occlude.has(source):
 			source.material = occluding_material if lane < across - 3.0 else null
+	# The ink lies in the committed row while the bird is still banking into it.
+	for warning in _warnings:
+		var crow := warning.crow
+		warning.visible = not crow.defeated and crow.pose == &"warning"
+		if warning.visible:
+			warning.position = project_point(crow.global_position, crow.target_lane)
+			warning.scale = Vector2.ONE * scale_at(crow.target_lane)
+			warning.z_index = sort_order(crow.target_lane) + 1
+			warning.queue_redraw()
 	var half_screen := get_viewport_rect().size.x * .5
 	for top in _tops:
 		var lane: float = level.depth.lane_at(top.body)
@@ -178,6 +195,12 @@ func sync() -> void:
 		splash.scale = Vector2.ONE * scale_at(level._splash_lane)
 		splash.z_index = sort_order(level._splash_lane) + 2
 		splash.queue_redraw()
+
+class CrowWarning extends Node2D:
+	var crow: Crow
+
+	func _draw() -> void:
+		crow.draw_warning(self)
 
 class WaterMiss extends Node2D:
 	var level

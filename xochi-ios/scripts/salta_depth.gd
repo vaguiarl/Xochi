@@ -2,6 +2,7 @@ extends RefCounted
 ## Salta's longitudinal track and jump remain in its existing 2D physics world.
 ## This second horizontal axis controls which of those painted surfaces can
 ## actually support Xochi. Camera changes never reload or reposition her body.
+const Crow := preload("res://scripts/salta_crow.gd")
 const CANOPY_WIDTH := .78
 const FOOT_EDGE := 5.0
 const BANK := 235.0
@@ -37,8 +38,8 @@ func build(level) -> void:
 		_surface_lanes[boat] = level.canal_lanes.get(id, boat_plan.get(id, Vector2(0,55)))
 		_boat_roofs[boat] = boat.get_node("Canopy")
 		if boat.cross_drift != 0.0: _has_cross_traffic = true
-	for i in level.crows.size():
-		_foe_lanes[level.crows[i]] = Vector2(-52 if i == 0 else 42, 38)
+	for crow in level.crows:
+		_foe_lanes[crow] = Vector2(crow.home_lane, 38)
 	for i in level.moths.size():
 		_foe_lanes[level.moths[i]] = Vector2(45 if i == 0 else -22, 47)
 	for flier in level.kites:
@@ -58,7 +59,11 @@ func _lane(body: Node, seconds_ahead := 0.0) -> Vector2:
 			if _has_cross_traffic and _boat_roofs.has(body) and body.cross_drift != 0.0:
 				lane.x += body.cross_offset_at(body.clock + seconds_ahead)
 			return lane
-		if _foe_lanes.has(body): return _foe_lanes[body]
+		if _foe_lanes.has(body):
+			var lane: Vector2 = _foe_lanes[body]
+			if body is Crow:
+				lane.x += body.lane_offset
+			return lane
 		body = body.get_parent()
 	return Vector2(0, 45)
 

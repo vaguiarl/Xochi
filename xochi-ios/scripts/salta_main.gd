@@ -268,6 +268,7 @@ func _pennants(at: Vector2) -> void:
 
 func _crow(left: float, right: float, y: float, phase: float, reverse := false) -> void:
 	var crow := Crow.new()
+	crow.home_lane = -52.0 if crows.is_empty() else 42.0
 	crow.draws_side_pose = uses_side_view
 	crow.configure(left, right, y, phase, reverse)
 	flyers.add_child(crow)
@@ -346,7 +347,13 @@ func _play_effect(clip: AudioStream, volume: float) -> void:
 func _physics_process(delta: float) -> void:
 	if menu_open or finished: return
 	if depth and not retrying: depth.before_physics(delta)
-	for foe in flyers.get_children(): foe.advance(delta)
+	for crow in crows:
+		if not retrying:
+			crow.observe(delta, player.position.x, depth.lateral if depth else crow.home_lane,
+					depth.lateral_velocity if depth else 0.0, player.velocity.x, not player.is_on_floor())
+		crow.advance(delta)
+	for moth in moths: moth.advance(delta)
+	for kite in kites: kite.advance(delta)
 	var previous_feet := _previous_feet
 	_previous_feet = player.position
 	if _splash_left > 0:
@@ -540,7 +547,8 @@ func _can_finish() -> bool:
 	return true
 
 func _after_retry() -> void:
-	pass
+	for crow in crows:
+		if not crow.defeated: crow.reset_flight()
 
 func _on_course_replay() -> void:
 	pass

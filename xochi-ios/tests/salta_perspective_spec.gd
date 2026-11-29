@@ -115,8 +115,8 @@ func check_canal_cues() -> bool:
 	var feet := player.position
 	var states: Array[StringName] = []
 	for crow in level.crows:
-		states.append(crow.state)
-		crow.state = &"warning"
+		states.append(crow.pose)
+		crow.pose = &"warning"
 	player.position.x = 0
 	canal._update_telegraphs()
 	var all_visible := batch.visible_instance_count
@@ -124,7 +124,7 @@ func check_canal_cues() -> bool:
 	canal._update_telegraphs()
 	var all_hidden := batch.visible_instance_count == 0
 	player.position = feet
-	for i in level.crows.size(): level.crows[i].state = states[i]
+	for i in level.crows.size(): level.crows[i].pose = states[i]
 	canal._update_telegraphs()
 	return check(all_visible == 25 and all_hidden and batch == canal._cues and batch.mesh == quad
 			and batch.visible_instance_count >= 9 and batch.instance_count == all_visible,

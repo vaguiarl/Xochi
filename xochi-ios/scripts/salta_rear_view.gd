@@ -3,6 +3,7 @@ extends Node2D
 ## meshes only. The side world's collision, audio and checkpoint state stay live.
 
 const Crow := preload("res://scripts/salta_crow.gd")
+const CrowArt := preload("res://scripts/salta_crow_art.gd")
 const Moth := preload("res://scripts/salta_moth.gd")
 const Kite := preload("res://scripts/salta_kite.gd")
 const Performer := preload("res://scripts/canal_performer.gd")
@@ -186,6 +187,8 @@ func build(game) -> void:
 			art.vframes = 3
 		_creatures[foe] = art
 		if foe is Crow:
+			# Fixed-Y billboarding discards the in-plane head tilt.
+			art.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 			foe.shortcut_changed.connect(_set_crow_livery.bind(art))
 			if foe.shortcut: _set_crow_livery(true, art)
 		if foe is Moth:
@@ -600,12 +603,18 @@ func _update_cast(forward: float) -> void:
 		sprite.visible = fade > .03 and relative < 2000
 		sprite.modulate = Color(1,1,1,fade)
 		if foe is Crow:
-			var tick := floori(foe.phase*10.0)
-			match foe.state:
-				&"warning": sprite.frame = 4+tick%2
+			var age: float = foe.pose_time
+			var tick := floori(age * 10.0)
+			match foe.pose:
+				&"watch": sprite.frame = 1 if age < .27 else 2
+				&"bait": sprite.frame = 0 if fmod(age, .24) < .12 else 2
+				&"warning": sprite.frame = 4 + tick % 2
 				&"dive": sprite.frame = 6
-				&"recover": sprite.frame = 7+tick%3
-				_: sprite.frame = tick%4
+				&"fooled": sprite.frame = 8 if age < .24 else 7 + tick % 3
+				&"recover": sprite.frame = 7 + tick % 3
+				_: sprite.frame = tick % 4
+			sprite.rotation.y = camera3.rotation.y
+			sprite.rotation.z = -deg_to_rad(CrowArt.lean_degrees(foe.pose, age)) * foe.facing
 			sprite.flip_h = foe.facing < 0
 		elif foe is Moth:
 			sprite.frame = 10+floori(foe.phase/.07)%4 if foe.state!=&"gather" else 14+clampi(floori(foe._gather*4),0,3)
@@ -687,8 +696,8 @@ func _cue_strip(index: int, a: Vector3, b: Vector3, width: float, color: Color) 
 func _update_telegraphs() -> void:
 	var used := 0
 	for crow in level.crows:
-		if crow.defeated or crow.state != &"warning" or crow.position.x < level.player.position.x-60: continue
-		var lane := float(level.depth.lane_at(crow))
+		if crow.defeated or crow.pose != &"warning" or crow.position.x < level.player.position.x-60: continue
+		var lane: float = crow.target_lane
 		for i in CROW_DASHES:
 			var t := (i + 1.0) / (CROW_DASHES + 1.0)
 			var a: Vector2 = crow._dive_point(t-.012)
