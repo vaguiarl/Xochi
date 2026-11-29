@@ -67,7 +67,7 @@ func set_active(enabled: bool) -> void:
 	lateral_velocity = 0
 	_player.set_pad_direction(0)
 	if enabled:
-		var support := _standing_surface()
+		var support := standing_surface()
 		if support != null:
 			var standing_width := half_width(support)
 			if _boat_roofs.has(support) and support.on_roof(_player.position):
@@ -81,7 +81,7 @@ func set_active(enabled: bool) -> void:
 			_roof_original[roof] = roof.disabled
 		_update_colliders(true)
 	else:
-		_previous_support = _standing_surface()
+		_previous_support = standing_surface()
 		_previous_exit_x = _player.position.x
 		active = false
 		for body: PhysicsBody2D in _excluded:
@@ -171,7 +171,7 @@ func _longitudinal_span(body: PhysicsBody2D) -> Vector2:
 	var left: float = body.position.x - body.width * .5 if _boat_roofs.has(body) else body.position.x
 	return Vector2(left, left + body.width)
 
-func _standing_surface() -> PhysicsBody2D:
+func standing_surface() -> PhysicsBody2D:
 	if not _player.is_on_floor(): return null
 	for i in _player.get_slide_collision_count():
 		var hit := _player.get_slide_collision(i)

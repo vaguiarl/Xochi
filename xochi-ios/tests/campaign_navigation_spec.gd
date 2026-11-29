@@ -174,7 +174,7 @@ func read_saved_game(highest: int, listen := false) -> bool:
 
 func run() -> void:
 	root.size = Vector2i(1560, 720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280, 720)
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://salta.tscn")
 	await scene_changed
 	bind_game()
 	for i in 8: await step()

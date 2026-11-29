@@ -16,6 +16,7 @@ var song: AudioStreamOggVorbis = SONG
 var song_start := 34.0
 var loop_song := true
 var stage_index := 0
+var flower_delivery := false
 var stage_title := "Salta"
 var hint_en := "Hold › to run. Tap Salta again in the air."
 var hint_es := "Mantén › para correr. Toca Salta otra vez en el aire."
@@ -124,10 +125,13 @@ func _ready() -> void:
 	music.play(song_start)
 
 func toggle_canal_view() -> void:
-	if depth == null or menu_open or finished or retrying: return
+	if depth == null or flower_delivery or menu_open or finished or retrying: return
+	_set_canal_view(not depth.active)
+
+func _set_canal_view(enabled: bool) -> void:
 	hud.clear_touches()
 	player.clear_input()
-	depth.set_active(not depth.active)
+	depth.set_active(enabled)
 	player.canal_controls = depth.active
 	if rear_layer == null:
 		rear_layer = CanvasLayer.new()
@@ -320,7 +324,7 @@ func _physics_process(delta: float) -> void:
 						hud.announce(words("Farolilla’s pollen gives you a push.", "El polen de Farolilla te empuja."), 2.4)
 					"amor":
 						hud.announce(words("Papalote Pícaro! Bounce off his back.", "¡Papalote Pícaro! Rebota en su lomo."), 2.4)
-		elif checkpoint_quays.get(surface, 0) > checkpoint:
+		elif checkpoint_quays.get(surface, 0) > checkpoint and _can_claim_checkpoint():
 			checkpoint = checkpoint_quays[surface]
 			ensemble.salute(player.position)
 			hud.default_hint = ""
@@ -393,8 +397,14 @@ func _finish() -> void:
 	player.facing = 1.0
 	reunion.greet()
 	if stage_index != 4: ensemble.salute(reunion.global_position)
-	campaign.complete(stage_index)
+	_save_clear()
 	hud.show_card(true)
+
+func _save_clear() -> void:
+	campaign.complete(stage_index)
+
+func _can_claim_checkpoint() -> bool:
+	return true
 
 func toggle_menu() -> void:
 	if finished: return
@@ -445,6 +455,9 @@ func _after_retry() -> void:
 
 func _on_course_replay() -> void:
 	pass
+
+func open_flower_run() -> void:
+	get_tree().change_scene_to_file("res://flower_run.tscn")
 
 func open_next_stage() -> void:
 	if finished and not next_scene.is_empty():

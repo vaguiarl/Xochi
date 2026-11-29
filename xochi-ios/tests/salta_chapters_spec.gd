@@ -35,7 +35,7 @@ func run() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	await settle()
-	if not at_scene("res://salta.tscn"): return
+	if not at_scene("res://flower_run.tscn"): return
 	if not await tap(current_scene.find_child("Menu", true, false)): return
 	if not await tap(current_scene.find_child("Chapters", true, false)): return
 	if not at_scene("res://companion.tscn"): return
@@ -50,7 +50,7 @@ func run() -> void:
 	if not at_scene("res://companion.tscn"): return
 	if not await tap(current_scene.find_child("PlaySalta", true, false)): return
 	if not at_scene("res://salta.tscn"): return
-	print("[SaltaChapters] PASS: Salta → Rescue → Moonwake → Rescue → Salta.")
+	print("[SaltaChapters] PASS: Flower run → Rescue → Moonwake → Rescue → Salta.")
 	current_scene.music.stop()
 	current_scene.queue_free()
 	for i in 15:

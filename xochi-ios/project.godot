@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Xochi: The Song Home"
-run/main_scene="res://salta.tscn"
+run/main_scene="res://flower_run.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/description="Double-jump across the trajineras of Xochimilco to Xochi’s original songs."
 config/version="0.1.0"

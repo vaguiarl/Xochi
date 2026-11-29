@@ -137,7 +137,7 @@ func lateral_miss(mooring: Node2D) -> void:
 func run() -> void:
 	movie = "--film" in OS.get_cmdline_user_args()
 	root.size = Vector2i(1560,720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280,720)
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file("res://salta.tscn")
 	await scene_changed
 	level = current_scene
 	player = level.player

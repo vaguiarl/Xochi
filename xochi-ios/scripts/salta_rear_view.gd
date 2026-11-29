@@ -5,6 +5,7 @@ extends Node2D
 const Crow := preload("res://scripts/salta_crow.gd")
 const Moth := preload("res://scripts/salta_moth.gd")
 const Kite := preload("res://scripts/salta_kite.gd")
+const Performer := preload("res://scripts/canal_performer.gd")
 const Craft := preload("res://scripts/salta_rear_craft.gd")
 const PLATE := preload("res://assets/canal-pov.webp")
 const HERO := preload("res://assets/xochi-rear.webp")
@@ -44,6 +45,7 @@ var _was_visible := false
 var _clock := 0.0
 var _travel := 0.0
 var _last_hero := Vector2.ZERO
+var _delivery_art
 
 
 func build(game) -> void:
@@ -129,6 +131,10 @@ func build(game) -> void:
 	hero.hframes = 4
 	hero.centered = false
 	hero.offset = Vector2(-128,-5)
+	if level.flower_delivery:
+		_delivery_art = load("res://scripts/flower_run_art.gd").new()
+		stage.add_child(_delivery_art)
+		_delivery_art.build(level, _surfaces, hero)
 	contact = _shadow()
 	_landing_ring = _ring_mesh()
 	_splash_ring = _ring_mesh()
@@ -312,6 +318,8 @@ func _sync(delta: float) -> void:
 	var running := absf(level.player.velocity.x) + absf(level.depth.lateral_velocity)
 	hero.frame = 3 if not level.player.is_on_floor() else (1+posmod(floori(_travel/28),2) if running>16 else 0)
 	hero.rotation.z = clampf(-level.depth.lateral_velocity*.00034,-.1,.1)
+	if _delivery_art:
+		_delivery_art.pose(level.delivery_leg, _clock, _travel)
 	var ground := float(level.depth.ground_y_at(feet.x,lateral,feet.y))
 	var height := maxf(ground-feet.y,0)
 	contact.visible = hero.visible
@@ -376,11 +384,18 @@ func _update_cast(forward: float) -> void:
 		var support = person.get_parent()
 		var sign_edge := -1.0 if person.role in [0,3] else 1.0
 		var edge := float(level.depth.lane_at(support)) + sign_edge*float(level.depth.half_width(support))*.73
-		sprite.position = _map3(person.global_position.x,edge,person.global_position.y+person.portrait.position.y)
+		var along := float(person.global_position.x)
+		var receiving: bool = _delivery_art != null and person.role in [Performer.Role.FLORIST, Performer.Role.DANCER]
+		if receiving:
+			# The receiver stands beside the basket, with the approach lane open.
+			var stop := 0 if person.role == Performer.Role.FLORIST else 1
+			along = _delivery_art.QUAY_POSITIONS[stop] + 22.0
+			edge = float(level.depth.lane_at(support)) + 78.0
+		sprite.position = _map3(along,edge,person.global_position.y+person.portrait.position.y)
 		sprite.frame = person.portrait.frame
-		sprite.flip_h = person.portrait.scale.x < 0
+		sprite.flip_h = receiving or person.portrait.scale.x < 0
 		sprite.rotation.z = person.portrait.rotation
-		var relative := float(person.global_position.x)-forward
+		var relative := along-forward
 		# Neighbors cheer from the edge. When camera, performer and Xochi align,
 		# keep the agency and landing of the playable character visible.
 		var screen_gap := absf(edge-float(level.depth.lateral)) + maxf(relative,0)*.75

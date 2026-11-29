@@ -6,6 +6,7 @@ const TITLE := preload("res://assets/title.ttf")
 const CREAM := Color("fff2d6")
 const JADE := Color("12494b")
 const HONEY := Color("ffda8f")
+const FlowerRunHud := preload("res://scripts/flower_run_hud.gd")
 
 var level
 var left: Panel
@@ -16,6 +17,7 @@ var heading: Label
 var shade: TextureRect
 var menu: Button
 var view_button: Button
+var race: FlowerRunHud
 const CanalStick := preload("res://scripts/canal_stick.gd")
 var stick: CanalStick
 var stick_finger := -1
@@ -27,6 +29,7 @@ var default_hint := ""
 
 func build(game) -> void:
 	level = game
+	if level.flower_delivery: race = FlowerRunHud.new()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var gradient := Gradient.new()
@@ -57,21 +60,33 @@ func build(game) -> void:
 	if level.depth:
 		view_button = _button(level.words("Canal view", "Vista del canal"), level.toggle_canal_view)
 		view_button.name = "CanalView"
+		view_button.visible = not level.flower_delivery
 		add_child(view_button)
 		stick = CanalStick.new()
 		stick.name = "CanalStick"
 		stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(stick)
 		stick.hide()
+	if level.flower_delivery:
+		race.name = "FlowerRunHUD"
+		add_child(race)
+		race.build(game)
+		shade.hide()
+		heading.hide()
+		hint.hide()
 	resized.connect(_layout)
 	_layout()
 	show_instruction()
+
+func _hud_font(font: Font) -> Font:
+	if race: return race.title_font if font == TITLE else race.body_font
+	return font
 
 func _label(caption: String, font_size: int, font: Font) -> Label:
 	var label := Label.new()
 	label.text = caption
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", font)
+	label.add_theme_font_override("font", _hud_font(font))
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", CREAM)
 	add_child(label)
@@ -97,7 +112,7 @@ func _pad(id: String, caption: String, font_size: int, primary: bool) -> Panel:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", BODY)
+	label.add_theme_font_override("font", _hud_font(BODY))
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", HONEY if primary else CREAM)
 	add_child(pad)
@@ -110,7 +125,7 @@ func _button(caption: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_override("font", BODY)
+	button.add_theme_font_override("font", _hud_font(BODY))
 	button.add_theme_font_size_override("font_size", 25)
 	button.add_theme_color_override("font_color", CREAM)
 	button.add_theme_stylebox_override("normal", _style(Color("123d3fec"), Color("d4c49f"), 20))
@@ -147,8 +162,12 @@ func _layout() -> void:
 		stick.position = Vector2(x, bottom - stick.size.y)
 		view_button.size = Vector2(maxf(170, view_button.get_combined_minimum_size().x),66)
 		view_button.position = Vector2(menu.position.x - view_button.size.x - 12, menu.position.y)
+	if race: race.place(Vector2(x, top + 4), safe)
 
 func show_instruction() -> void:
+	if race:
+		race.refresh()
+		return
 	default_hint = level.words(level.hint_en, level.hint_es)
 	if level.depth and level.depth.active:
 		default_hint = level.words("Push up to run. Steer toward a deck. Tap Salta twice.", "Empuja hacia arriba, apunta a la cubierta y toca Salta dos veces.")
@@ -156,10 +175,12 @@ func show_instruction() -> void:
 	status_time = 0
 
 func announce(message: String, duration := 2.0) -> void:
+	if race: return
 	hint.text = message
 	status_time = duration
 
 func _process(delta: float) -> void:
+	if race and race.visible: race.refresh()
 	if status_time > 0 and not is_instance_valid(overlay):
 		status_time -= delta
 		if status_time <= 0:
@@ -171,6 +192,7 @@ func show_perspective() -> void:
 	left.visible = not rear
 	right.visible = not rear
 	view_button.text = level.words("Side view", "Vista lateral") if rear else level.words("Canal view", "Vista del canal")
+	view_button.visible = not level.flower_delivery
 	_layout()
 	show_instruction()
 
@@ -253,15 +275,18 @@ func _card_column(complete: bool) -> VBoxContainer:
 	shade.hide()
 	heading.hide()
 	hint.hide()
+	if race:
+		race.refresh()
+		race.hide()
 	overlay = ColorRect.new()
 	overlay.name = "Card"
-	overlay.color = Color.TRANSPARENT if complete else Color("0a2824b5")
+	overlay.color = Color.TRANSPARENT if complete and not race else Color("0a2824b5")
 	add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
 	overlay.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if complete:
+	if complete and not race:
 		# Keep the friends, pennants and Xochi's feet in view at the quay.
 		center.anchor_bottom = 0.47
 	var panel := PanelContainer.new()
@@ -290,10 +315,55 @@ func _action(parent: Control, id: String, caption: String, callback: Callable) -
 	parent.add_child(button)
 	return button
 
+func _race_title() -> String:
+	return level.words("Flower Run", "Reparto de flores")
+
+func _boatman_time() -> String:
+	return level.words("Boatman’s time   %.2f s", "Tiempo del trajinero   %.2f s") % level.delivery_express_seconds
+
+func _finish_stat(parent: Control, caption: String, value: String) -> void:
+	var stack := VBoxContainer.new()
+	stack.custom_minimum_size.x = 175
+	stack.add_theme_constant_override("separation", -4)
+	parent.add_child(stack)
+	var label := _caption(stack, caption, 20, BODY)
+	label.add_theme_color_override("font_color", Color("c6d3c6"))
+	_caption(stack, value, 37, BODY)
+
+func _race_result(column: VBoxContainer) -> void:
+	var won: bool = not level.delivery_timed_out
+	var title: String = level.words("Both bouquets delivered!", "¡Entregaste las flores!") if won else level.words("Time’s up!", "¡Se acabó el tiempo!")
+	_caption(column, title, 46, TITLE)
+	if won:
+		var stats := HBoxContainer.new()
+		stats.alignment = BoxContainer.ALIGNMENT_CENTER
+		stats.add_theme_constant_override("separation", 22)
+		column.add_child(stats)
+		_finish_stat(stats, level.words("FINISH TIME", "TU TIEMPO"), "%.2f s" % level.delivery_elapsed)
+		var best := "%.2f s" % (level.delivery_best_ms * .001) if level.delivery_best_ms > 0 else "—"
+		_finish_stat(stats, level.words("LOCAL BEST", "MEJOR TIEMPO"), best)
+		var express := roundi(level.delivery_elapsed * 1000.0) < roundi(level.delivery_express_seconds * 1000.0)
+		var benchmark := _boatman_time()
+		if express: benchmark = level.words("Express delivery", "Entrega exprés") + "   ·   " + benchmark
+		_caption(column, benchmark, 23, BODY).add_theme_color_override("font_color", HONEY)
+	else:
+		_caption(column, level.words("Bouquets delivered   %d / 2", "Flores entregadas   %d / 2") % (int(level.delivery_leg) >> 1), 26, BODY)
+	var retry := _action(column, "Replay", level.words("Race again", "Volver a correr"), level.replay)
+	for state in ["normal", "hover", "pressed"]:
+		var fill := HONEY if state == "normal" else CREAM
+		retry.add_theme_stylebox_override(state, _style(fill, CREAM, 20))
+		retry.add_theme_color_override("font_color" if state == "normal" else "font_%s_color" % state, JADE)
+	if won:
+		_action(column, "NextStage", level.campaign.STAGES[level.stage_index + 1] + "   ›", level.open_next_stage)
+	_action(column, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
+
 func show_card(complete: bool) -> void:
 	var column := _card_column(complete)
+	if race and complete:
+		_race_result(column)
+		return
 	var last: bool = level.next_scene.is_empty()
-	var title: String = level.stage_title
+	var title: String = _race_title() if race else level.stage_title
 	if complete:
 		title = "¡Viva Xochi!" if last else "¡Llegaste, Xochi!"
 	var heading_label := _caption(column, title, 48, TITLE)
@@ -304,7 +374,11 @@ func show_card(complete: bool) -> void:
 		if not last:
 			_action(column, "NextStage", level.campaign.STAGES[level.stage_index + 1] + "   ›", level.open_next_stage)
 	else:
-		_caption(column, level.words("Decks and roofs are safe.", "Las cubiertas y los techos son seguros."), 23, BODY)
+		if race:
+			_caption(column, level.words("%s left   ·   %s delivered", "Quedan %s   ·   %s entregas") % [race.remaining.text, race.delivered.text], 24, BODY)
+			_caption(column, _boatman_time(), 23, BODY).add_theme_color_override("font_color", HONEY)
+		else:
+			_caption(column, level.words("Decks and roofs are safe.", "Las cubiertas y los techos son seguros."), 23, BODY)
 		_action(column, "Resume", level.words("Keep playing", "Seguir jugando"), level.toggle_menu)
 	var actions: BoxContainer = HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -318,6 +392,8 @@ func show_card(complete: bool) -> void:
 func show_stage_picker() -> void:
 	var column := _card_column(false)
 	_caption(column, level.words("Canal stages", "Etapas del canal"), 45, TITLE)
+	var flower_stage := _action(column, "FlowerRun", _race_title(), level.open_flower_run)
+	flower_stage.custom_minimum_size.y = 55
 	for index in level.campaign.STAGES.size():
 		var caption: String = "%d   %s" % [index + 1, level.campaign.STAGES[index]]
 		var button := _action(column, "Stage_%d" % index, caption, level.open_stage.bind(index))
@@ -350,8 +426,11 @@ func close_card() -> void:
 		stick.visible = level.depth.active
 		left.visible = not level.depth.active
 		right.visible = not level.depth.active
-		view_button.show()
+		view_button.visible = not level.flower_delivery
 	menu.show()
-	shade.show()
-	heading.show()
-	hint.show()
+	shade.visible = not level.flower_delivery
+	heading.visible = not level.flower_delivery
+	hint.visible = not level.flower_delivery
+	if race:
+		race.show()
+		race.refresh()

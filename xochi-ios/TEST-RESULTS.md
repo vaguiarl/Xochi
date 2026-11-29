@@ -1,3 +1,15 @@
+# Flower Run · Reparto de flores (local iOS build, 2026-11-28)
+
+The app opens at the start of the 32-second delivery. Two-thumb runs at 1280 × 720 and 1560 × 720 picked up the marigolds on La Fiesta, filled the florist’s basket, boarded Amor for dahlias, and handed them over at the fiesta. The 14.883-second clean run earned Express. The wide run took 16.017 seconds with a detour and a fall. All seven jumps in each route were ordinary jumps, including double jumps.
+
+- Steering past a basket outside its lane left the flowers on Xochi. Skipping La Fiesta and reaching the far quay empty-handed let the clock expire. The failed attempt left Corrientes locked.
+- A splash cost 17 physics ticks (0.28 seconds) on the clock and preserved the bouquet order. Pausing held the countdown. Replay reset both pickups and the checkpoint while the song kept advancing.
+- A slower 21.050-second finish preserved the 14.883-second best across a relaunch. A previously cleared five-stage save picked up its first timed result and kept every stage unlocked.
+
+The [16-second gameplay clip](tests/captures/salta/Xochi-flower-run.mp4) shows both handoffs and a recovered fall on a 14.00-second express run. Its stereo audio matches the Salta master at the same 34.099-second offset on both sides of the splash.
+
+The [iPhone 12 mini simulator](tests/captures/salta/Xochi-flower-run-iPhone.png) opened directly on the launch quay. Native UIKit gestures started the clock, paused and resumed play, and tapped **Race again** at timeout. The returned clock held at 32.0 seconds. The simulator presented 432 changing frames in an eight-second sample at the launch quay. The unsigned arm64 iPhone release and installed simulator app contained identical game packs. Physical iPhone play remains unmeasured.
+
 # Salta from behind Xochi (local iOS build, 2026-11-28)
 
 - Two-finger touch runs at 1280 × 720 and 1560 × 720 switched cameras during a jump and aboard La Fiesta. Both runs crossed all four trajineras, reached the reunion and entered Las corrientes. The camera switches preserved position, velocity, flowers, checkpoint and the same audio playback.
