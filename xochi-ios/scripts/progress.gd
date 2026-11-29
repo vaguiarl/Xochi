@@ -36,16 +36,19 @@ func read_save() -> void:
 		return
 
 func write_save() -> bool:
+	return write_atomic_json(save_path, data)
+
+static func write_atomic_json(path: String, value: Dictionary) -> bool:
 	# Keep room for the temporary save and backup before starting an atomic write.
-	var folder = DirAccess.open(save_path.get_base_dir())
+	var folder = DirAccess.open(path.get_base_dir())
 	if folder == null or folder.get_space_left() < 8192:
 		return false
-	var temp = FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
+	var temp = FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if temp == null: return false
-	temp.store_string(JSON.stringify(data))
+	temp.store_string(JSON.stringify(value))
 	temp.flush()
 	temp.close()
-	var absolute = ProjectSettings.globalize_path(save_path)
-	if FileAccess.file_exists(save_path):
+	var absolute = ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(path):
 		DirAccess.copy_absolute(absolute, absolute + ".bak")
 	return DirAccess.rename_absolute(absolute + ".tmp", absolute) == OK

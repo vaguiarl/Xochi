@@ -1,8 +1,18 @@
-# Xochi — Salta
+# Xochi — the Xochimilco canal campaign
 
-The app opens on a mooring in Xochimilco. Hold a direction to run and tap **Salta** to jump. A second tap in the air gives Xochi one more lift. Cross four painted trajineras and reach the far quay. The lower decks offer a series of short jumps. Experienced players can cut directly from the launch to El Sol’s roof and collect two canopy flowers along the upper route.
+Hold an arrow to run. Tap **Salta** once to jump and again in the air for a second lift. Salta opens on the dawn canal with four painted trajineras. Short deck jumps teach the crossing, and a direct double jump to El Sol’s roof starts an optional two-flower route.
 
-The original [Salta recording](../design/soundtrack/README.md) starts at 0:34. A fall returns Xochi to her last mooring with a splash and a shake. The boats and song keep moving. The pause and finish screens offer another run or **Other adventures**, which opens the earlier Spanish-guided chapters.
+At the far quay, tap the next stage’s name to continue. **Pause → Canal stages** reopens any stage you have reached, including after relaunching the app. Within a stage, a miss brings Xochi back to the last stone mooring in about 0.28 seconds. The song keeps its place. The painted decks and canopies are safe places to watch the next move.
+
+| Stage | What to do | Sung recording |
+| --- | --- | --- |
+| **Salta** | Cross the four trajineras. Try the boatman’s push for a shortcut on a second run. | *Salta*, from 0:34 |
+| **Las corrientes** | Run along the first stone mooring. Carry your speed into the wide channel and use the second jump to catch the drifting bow. Read the Crowquistador’s dive before the final pair of boats. | *Xochi la Oaxalota*, from 0:36 |
+| **Los faroles altos** | Follow warm lamps up the stone terraces. Delay the second tap until near the top of the first arc to gain the height for the mirador. Descend through Papalote’s patrol, then climb again. | *Noche*, from 0:14 |
+| **El espejo** | Watch Dark Xochi sweep and dive from the safety of a deck. When the golden flower opens above the canal, land on it from above. Three flowers loosen three knots and open the mirror gate. Earned knots stay untied through a retry. | *Xochi, guerrera azteca*, from 0:39 |
+| **Fiesta de Xochi** | Cross the festival boats and join the baby, Rabbitbrije and the freed reflection for the last dance. Stay through the end of the recording or tap **Finish fiesta**. | *Fiesta de Xochi*, from the beginning |
+
+The [soundtrack guide](../design/soundtrack/README.md) identifies the original Suno masters and vocal passages. **Pause → Other adventures** opens the earlier Spanish-guided chapters.
 
 **The boatman’s shortcut.** On the first trajinera, La Fiesta, watch the boatman at the stern. Jump right immediately to reach El Sol. Let him plant his pole, then jump into the push to sail over El Sol to the middle mooring. The ordinary air jump is yours to spend on a correction. Across the canal, a baby and Rabbitbrije wait beneath the papel picado. Reach them and the three dance to the playing recording.
 
@@ -12,7 +22,7 @@ The earlier adventures include [The Trajinera Rescue](COMPANION-ENCOUNTER.md) an
 
 This is a standalone Godot 4.7 project in the existing Xochi repository. It uses native rendering and physics with a narrow Swift bridge for on-device speech recognition and authored Spanish speech examples. Common directions use deterministic parsing. On compatible devices, optional Apple Intelligence interprets a natural Spanish or English direction into the same bounded actions. The original `xochi-godot` campaign and earlier iOS traversal chapter remain available in source.
 
-From this directory, run `godot --headless --fixed-fps 60 --path . --script res://tests/salta_route_spec.gd` for the Salta crossing. Add `-- --wide` for a wider landscape viewport. The same command with `res://tests/salta_pole_spec.gd` compares the two landings from La Fiesta. Run `./tests/run_rescue_checks.sh` for the two companion chapters.
+From this directory, run `godot --headless --fixed-fps 60 --path . --script res://tests/campaign_navigation_spec.gd` for a full five-stage touch run with an isolated save profile. Add `-- --full-song` to exercise the natural ending in real time. Run the same command with `res://tests/canal_stage_spec.gd` for the two double-jump gates, `res://tests/espejo_route_spec.gd` for the duel and `res://tests/salta_route_spec.gd` for the original Salta crossing. Add `-- --wide` for a wider landscape viewport. The same command with `res://tests/salta_pole_spec.gd` compares the two landings from La Fiesta. Run `./tests/run_rescue_checks.sh` for the two companion chapters.
 
 ## Play
 

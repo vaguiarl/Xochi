@@ -9,8 +9,35 @@ var held := ""
 var jumps := 0
 var hyper_jumps := 0
 
+var test_profile := ""
+var owns_profile := false
+var _profile_path := ""
+var _original_custom := false
+var _original_name := ""
+
+func open_test_profile(name_: String, owns: bool) -> void:
+	# Scene transitions construct fresh save objects. Isolate the whole user://
+	# root so no title, ending or replay can touch a developer's actual progress.
+	test_profile = name_
+	owns_profile = owns
+	_original_custom = ProjectSettings.get_setting("application/config/use_custom_user_dir", false)
+	_original_name = ProjectSettings.get_setting("application/config/custom_user_dir_name", "")
+	ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+	ProjectSettings.set_setting("application/config/custom_user_dir_name", test_profile)
+	_profile_path = ProjectSettings.globalize_path("user://").trim_suffix("/")
+	DirAccess.make_dir_recursive_absolute(_profile_path)
+
 func _initialize() -> void:
+	open_test_profile("Xochi-QA-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()], true)
 	run.call_deferred()
+
+func _finalize() -> void:
+	ProjectSettings.set_setting("application/config/use_custom_user_dir", _original_custom)
+	ProjectSettings.set_setting("application/config/custom_user_dir_name", _original_name)
+	if not owns_profile or _profile_path.get_file() != test_profile or not test_profile.begins_with("Xochi-QA-"): return
+	for filename in DirAccess.get_files_at(_profile_path):
+		DirAccess.remove_absolute(_profile_path.path_join(filename))
+	DirAccess.remove_absolute(_profile_path)
 
 func step() -> void:
 	await physics_frame

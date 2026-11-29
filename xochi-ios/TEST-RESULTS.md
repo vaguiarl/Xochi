@@ -1,3 +1,17 @@
+# Local five-stage canal campaign (2026-11-28)
+
+| Check | Observed result |
+| --- | --- |
+| Campaign progression | Dispatched screen touches cleared Salta, Las corrientes, Los faroles altos, El espejo and Fiesta de Xochi in order. Each far-quay button entered the next scene with its matching vocal master. Locked picks stayed locked. A separate Godot process reopened earned stages and the saved victory. English and Spanish runs passed across two landscape viewport widths. |
+| Las corrientes | A full-speed single jump using nine airborne grace ticks reached x=2020 at deck height. Bugambilia’s bow comes no closer than x=2091. The ordinary double jump caught the moving boat and cleared the remainder with the flyers active. |
+| Los faroles altos | A single jump peaked at y=338.4, leaving Xochi 63.4 px below the y=275 mirador. A delayed second tap reached the high ledge. A clean run cleared the whole stage without spending a hyper jump. |
+| El espejo | Touch inputs brought back all three marigolds, including the last double jump with a 200 ms reaction delay. A real shadow collision and a fall returned Xochi to shelter while Guerrera continued. The earlier knot stayed untied. A deliberate stage replay restored all three. |
+| Recovery and finale | A fall in each of the two crossing stages returned control in 17 ticks at 60 Hz with the same advancing audio playback. Fiesta’s finish button and its natural end both reached the victory card. The full-song run listened through the real 145.76 s recording. |
+| Existing adventures | The original deck, pole, crow and kite touch routes and navigation from Salta to Rescue and Moonwake still passed. |
+| Native export | Xcode built the unsigned arm64 simulator app. The app launched in landscape on the iPhone 12 mini simulator running iOS 26.5. The installed pack matched the exported game pack. All five scenes and their recordings loaded from the pack with the loose project files unavailable. |
+
+The routes use Godot’s actual on-screen controls and physics. The native launch check covered the intro. Difficulty and comfort on a physical iPhone still need human play. The 44-second gameplay reel is saved locally in `tests/captures/campaign/Xochi-the-canal-campaign.mp4`.
+
 # Local Salta prototype after build 7 (2026-11-28)
 
 Five flyers were active in the local touch regressions. `salta_crow_spec.gd` exercised a committed dive over water, a safe wait across a full pass on both deck and canopy, a double-jump escape and uninterrupted playback during the retry. `salta_flyer_spec.gd` reached Farolilla’s pollen ring through normal play, recovered to the mooring, caught Papalote’s side ribbon on a later jump, and returned to bounce off his top onto the last trajinera. The original deck, flower and pole routes still complete. The local 20-second capture shows the pollen nudge, spar bounce, and arrival at the reunion in one continuous run.

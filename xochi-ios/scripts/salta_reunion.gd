@@ -4,8 +4,8 @@ extends Node2D
 
 const BABY_ATLAS := preload("res://assets/xochi-salta.png")
 const RABBIT_ART := preload("res://assets/companion/rabbitbrije.png")
-const BEAT := 60.0 / 102.5
-const SONG_ACCENT := 40.38
+var beat_seconds := 60.0 / 102.5
+var song_accent := 40.38
 const BABY_X := -28.0
 const RABBIT_X := 35.0
 const BABY_SCALE := 0.224
@@ -58,7 +58,7 @@ func reset_greeting() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_pose()
-	if _greeting and _clock < BEAT * 2.0:
+	if _greeting and _clock < beat_seconds * 2.0:
 		queue_redraw()
 
 
@@ -74,11 +74,11 @@ func _pose() -> void:
 		_rabbit.scale = Vector2(-1.0, 1.0 - breath) * RABBIT_SCALE
 		return
 
-	var elapsed_beats := _clock / BEAT
+	var elapsed_beats := _clock / beat_seconds
 	var beats := elapsed_beats
 	if is_instance_valid(music) and music.playing:
 		var audible := music.get_playback_position() + AudioServer.get_time_since_last_mix() - _output_latency
-		beats = (audible - SONG_ACCENT) / BEAT
+		beats = (audible - song_accent) / beat_seconds
 	dance_phase = fposmod(beats, 2.0)
 	# First the baby runs two little steps toward Xochi, then reaches up.
 	var approach := clampf(elapsed_beats, 0.0, 1.0)

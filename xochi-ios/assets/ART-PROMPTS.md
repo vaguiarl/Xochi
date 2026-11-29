@@ -41,3 +41,15 @@ Reference: production xochi.png. Export tools provide Apple's required icon size
 Generated with the built-in image-generation tool as a new landscape background; no existing asset was replaced. Original output: `~/.codex/generated_images/01a0815c-0016-7d63-8f22-917365abb900/exec-1b283ca6-aefc-4427-94d6-6475a0f2fb88.png`. Copied without raster edits into `assets/canal-moonwake.png` and visually inspected.
 
 Prompt: A rich widescreen prerendered Xochimilco night canal, indigo sky and luminous moon, colonial garden walls, jacaranda and willow silhouettes, marigold islands and distant lantern-lit trajineras. Soft cinematic 3D/painterly environmental detail, welcoming rather than frightening. Open water across the bottom 30 percent for gameplay; no characters, text, UI or close platforms. Quiet foreground contrast for pink Xochi sprites, layered depth and warm reflections.
+
+## Canal campaign plates (2026-11-28)
+
+Three new plates use the same side-on framing as the dawn and moonlit canals. The lower water is open for the moving trajineras. Each plate is drawn behind the collision geometry with its original aspect ratio and a slow camera pan. Runtime copies use WebP with mipmaps.
+
+| Asset | ImageGen direction | Source filename |
+| --- | --- | --- |
+| `canal-mercado.webp` | A sunlit Xochimilco flower market, warm ochre buildings and stalls along the far bank, bright flowers and green canal water. | `exec-17c14215-92b2-459e-a737-0d288bd5b24c.png` |
+| `canal-espejo.webp` | A moonlit volcanic grotto, obsidian columns, mineral reflections and an opening onto the canal in the distance. | `exec-69e31cec-da75-4458-9f25-3b352fa0629a.png` |
+| `canal-fiesta.webp` | A violet Xochimilco evening with strings of bulbs and papel picado, marigolds, a band in a lit arch and amber reflections. | `exec-8699a338-35ea-4b58-8258-abdcd46e2d4b.png` |
+
+The source PNGs are in the same local generated-images directory as the Moonwake plate above.

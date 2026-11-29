@@ -12,4 +12,5 @@ xcuserdata/
 .DS_Store
 export_credentials.cfg
 !assets/*.png.import
+!assets/*.webp.import
 !assets/companion/*.png.import

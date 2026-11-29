@@ -37,7 +37,7 @@ func build(game) -> void:
 	shade.texture = sky_shade
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
-	heading = _label("Salta", 58, TITLE)
+	heading = _label(level.stage_title, 58, TITLE)
 	heading.add_theme_constant_override("outline_size", 2)
 	heading.add_theme_color_override("font_outline_color", Color("163d39cc"))
 	hint = _label("", 23, BODY)
@@ -131,7 +131,7 @@ func _layout() -> void:
 	menu.size = Vector2(76, 66)
 
 func show_instruction() -> void:
-	default_hint = level.words("Hold › to run. Tap Salta again in the air.", "Mantén › para correr. Toca Salta otra vez en el aire.")
+	default_hint = level.words(level.hint_en, level.hint_es)
 	hint.text = default_hint
 	status_time = 0
 
@@ -183,8 +183,10 @@ func clear_touches() -> void:
 	held.clear()
 	refresh_direction()
 
-func show_card(complete: bool) -> void:
-	if is_instance_valid(overlay): return
+func _card_column(complete: bool) -> VBoxContainer:
+	if is_instance_valid(overlay):
+		remove_child(overlay)
+		overlay.queue_free()
 	clear_touches()
 	for pad in pads: pad.hide()
 	menu.hide()
@@ -214,33 +216,66 @@ func show_card(complete: bool) -> void:
 	column.add_theme_constant_override("separation", 12)
 	column.custom_minimum_size.x = 420
 	panel.add_child(column)
-	var title := _label("¡Llegaste, Xochi!" if complete else "Salta", 48, TITLE)
-	title.reparent(column)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return column
+
+func _caption(column: Control, caption: String, font_size: int, font: Font) -> Label:
+	var label := _label(caption, font_size, font)
+	label.reparent(column)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return label
+
+func _action(parent: Control, id: String, caption: String, callback: Callable) -> Button:
+	var button := _button(caption, callback)
+	button.name = id
+	parent.add_child(button)
+	return button
+
+func show_card(complete: bool) -> void:
+	var column := _card_column(complete)
+	var last: bool = level.next_scene.is_empty()
+	var title: String = level.stage_title
 	if complete:
-		var flower_count: int = level.roof_flowers.size()
-		var tally := _label(level.words("Canopy flowers   %d / 2", "Flores del techo   %d / 2") % flower_count, 25, BODY)
-		tally.reparent(column)
-		tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title = "¡Viva Xochi!" if last else "¡Llegaste, Xochi!"
+	var heading_label := _caption(column, title, 48, TITLE)
+	if complete and last: heading_label.name = "CampaignComplete"
+	if complete:
+		if level.flower_total > 0:
+			_caption(column, level.words("Canopy flowers   %d / %d", "Flores del techo   %d / %d") % [level.roof_flowers.size(), level.flower_total], 25, BODY)
+		if not last:
+			_action(column, "NextStage", level.campaign.STAGES[level.stage_index + 1] + "   ›", level.open_next_stage)
 	else:
-		var refuge := _label(level.words("Decks and roofs are safe.", "Las cubiertas y los techos son seguros."), 23, BODY)
-		refuge.reparent(column)
-		refuge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var resume := _button(level.words("Keep playing", "Seguir jugando"), level.toggle_menu)
-		resume.name = "Resume"
-		column.add_child(resume)
-	var actions: BoxContainer = column
-	if complete:
-		actions = HBoxContainer.new()
-		actions.alignment = BoxContainer.ALIGNMENT_CENTER
-		actions.add_theme_constant_override("separation", 14)
-		column.add_child(actions)
-	var replay := _button(level.words("Run it again", "Volver a correr"), level.replay)
-	replay.name = "Replay"
-	actions.add_child(replay)
-	var chapters := _button(level.words("Other adventures", "Otras aventuras"), level.open_chapters)
-	chapters.name = "Chapters"
-	actions.add_child(chapters)
+		_caption(column, level.words("Decks and roofs are safe.", "Las cubiertas y los techos son seguros."), 23, BODY)
+		_action(column, "Resume", level.words("Keep playing", "Seguir jugando"), level.toggle_menu)
+	var actions: BoxContainer = HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 14)
+	column.add_child(actions)
+	_action(actions, "Replay", level.words("Play again", "Jugar de nuevo"), level.replay)
+	_action(actions, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
+	if not complete:
+		_action(column, "Chapters", level.words("Other adventures", "Otras aventuras"), level.open_chapters)
+
+func show_stage_picker() -> void:
+	var column := _card_column(false)
+	_caption(column, level.words("Canal stages", "Etapas del canal"), 45, TITLE)
+	for index in level.campaign.STAGES.size():
+		var caption: String = "%d   %s" % [index + 1, level.campaign.STAGES[index]]
+		var button := _action(column, "Stage_%d" % index, caption, level.open_stage.bind(index))
+		button.disabled = index > level.campaign.highest_unlocked
+		button.custom_minimum_size.y = 55
+		if button.disabled: button.modulate = Color("a4b6b5")
+	_action(column, "StageBack", level.words("Back", "Volver"), show_card.bind(level.finished))
+
+func show_fiesta_dance() -> void:
+	clear_touches()
+	for pad in pads: pad.hide()
+	menu.hide()
+	announce(level.words("Rabbitbrije saved you a dance.", "Rabbitbrije te guardó un baile."), 999)
+	var finish := _action(self, "FinishFiesta", level.words("Finish fiesta", "Terminar la fiesta"), level.finish_fiesta)
+	finish.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	finish.anchor_left = 0.76
+	finish.anchor_right = 0.76
+	finish.position.y = heading.position.y + 10
 
 func close_card() -> void:
 	if is_instance_valid(overlay):

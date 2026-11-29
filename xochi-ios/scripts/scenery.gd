@@ -4,6 +4,7 @@ var time := 0.0
 var completed := false
 var texture: Texture2D
 var corner_foliage := true
+var preserve_plate_aspect := false
 
 func _ready() -> void:
 	if ResourceLoader.exists("res://assets/canal-dawn.png"):
@@ -18,7 +19,12 @@ func _draw() -> void:
 	if texture:
 		var h = maxf(size.y,720)
 		var w = maxf(h * texture.get_width()/texture.get_height(), size.x+750)
-		draw_texture_rect(texture,Rect2(-scroll*.16,0,w,h),false)
+		if preserve_plate_aspect:
+			var plate_height := maxf(h, w * texture.get_height() / texture.get_width())
+			var plate_width := plate_height * texture.get_width() / texture.get_height()
+			draw_texture_rect(texture, Rect2(-minf(scroll * .16, plate_width - size.x), (h - plate_height) * .47, plate_width, plate_height), false)
+		else:
+			draw_texture_rect(texture,Rect2(-scroll*.16,0,w,h),false)
 	else:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("668e83"))
 	# The water remains alive through every retry; layered glints are inexpensive.

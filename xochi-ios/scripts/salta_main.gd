@@ -12,12 +12,25 @@ const SONG := preload("res://assets/audio/music/music_upscroller.ogg")
 const JUMP := preload("res://assets/audio/sfx/jump_small.ogg")
 const AIR := preload("res://assets/audio/sfx/jump_super.ogg")
 const FLOWER := preload("res://assets/audio/sfx/flower.ogg")
-const SONG_START := 34.0
+var song: AudioStreamOggVorbis = SONG
+var song_start := 34.0
+var loop_song := true
+var stage_index := 0
+var stage_title := "Salta"
+var hint_en := "Hold › to run. Tap Salta again in the air."
+var hint_es := "Mantén › para correr. Toca Salta otra vez en el aire."
+var next_scene := "res://corrientes.tscn"
+var campaign := preload("res://scripts/salta_campaign.gd").new()
+var flower_total := 0
+var checkpoint_quays := {}
+# Approximate dance pulse and anchor from the percussion of each Suno master.
+const REUNION_PULSE := [Vector2(102.5,40.38), Vector2(138.0,.025), Vector2(136.8,.15),
+		Vector2(134.0,.13), Vector2(129.4,.09)]
 const WATER_LINE := 621.0
-const RESPAWNS := [Vector2(160, 548), Vector2(1210, 548)]
+var respawns: Array[Vector2] = [Vector2(160, 548)]
 const RETRY_SECONDS := 0.27
-const FINISH_X := 2315.0
-const COURSE_WIDTH := 2670.0
+var finish_x := 2315.0
+var course_width := 2670.0
 
 var player: Player
 var music := AudioStreamPlayer.new()
@@ -31,7 +44,8 @@ var boats := {}
 var quays: Array[Quay] = []
 var crows: Array[Crow] = []
 var moths: Array[Moth] = []
-var kite := Kite.new()
+var kite: Kite
+var kites: Array[Kite] = []
 var flyers := Node2D.new()
 var crow_catches := 0
 var _tips_seen := {}
@@ -52,6 +66,8 @@ func words(en: String, es: String) -> String:
 	return es if locale == "es" else en
 
 func _ready() -> void:
+	_configure_course()
+	campaign.read_save()
 	var preferences := preload("res://scripts/progress.gd").new()
 	preferences.read_save()
 	locale = preferences.data.locale
@@ -61,9 +77,13 @@ func _ready() -> void:
 	add_child(back)
 	scenery.corner_foliage = false
 	back.add_child(scenery)
+	var plates := ["", "res://assets/canal-mercado.webp", "res://assets/canal-moonwake.png", "res://assets/canal-espejo.webp", "res://assets/canal-fiesta.webp"]
+	if stage_index > 0:
+		scenery.texture = load(plates[stage_index])
+		scenery.preserve_plate_aspect = true
 	music.name = "SaltaSong"
-	var recording := SONG.duplicate() as AudioStreamOggVorbis
-	recording.loop = true
+	var recording := song.duplicate() as AudioStreamOggVorbis
+	recording.loop = loop_song
 	music.stream = recording
 	music.volume_db = -6 if preferences.data.music else -80
 	add_child(music)
@@ -71,29 +91,16 @@ func _ready() -> void:
 	add_child(effect)
 	world.name = "World"
 	add_child(world)
-	_quay("Launch", 0, 550, 375)
-	_quay("Mooring", 1145, 550, 215)
-	_quay("Arrival", 2200, 510, COURSE_WIDTH - 2200)
-	reunion.name = "FriendsAtTheQuay"
-	reunion.position = Vector2(2420, 510)
-	reunion.music = music
-	world.add_child(reunion)
-	_boat("fiesta", "La Fiesta", Vector2(580,558), Vector2(31,5), 222, 1, 0.0, false)
-	_boat("sol", "El Sol", Vector2(850,520), Vector2(40,5), 278, 2, PI, true)
-	_boat("amor", "Amor", Vector2(1615,530), Vector2(38,7), 188, 3, 1.2, false)
-	_boat("luna", "La Fiesta", Vector2(1925,548), Vector2(48,6), 204, 1, 3.9, true)
-	_place_flyers()
-	for mooring in [Vector2(1240,550), Vector2(2390,510)]:
-		var pennants = preload("res://scripts/salta_papel.gd").new()
-		pennants.position = mooring
-		pennants.music = music
-		world.add_child(pennants)
+	flyers.name = "OverTheCanal"
+	flyers.z_index = 2
+	world.add_child(flyers)
+	_build_course()
 	player = Player.new()
 	player.name = "Xochi"
 	player.z_index = 3
 	world.add_child(player)
 	player.jumped.connect(_jump_sound)
-	player.reset_at(RESPAWNS[0])
+	player.reset_at(respawns[0])
 	_previous_feet = player.position
 	camera.name = "Camera"
 	camera.enabled = true
@@ -105,7 +112,7 @@ func _ready() -> void:
 	hud.name = "HUD"
 	front.add_child(hud)
 	hud.build(self)
-	music.play(SONG_START)
+	music.play(song_start)
 
 func _quay(id: String, x: float, y: float, width: float) -> void:
 	var quay := Quay.new()
@@ -120,25 +127,66 @@ func _boat(id: String, title: String, center: Vector2, drift: Vector2, width: fl
 	boat.prepare(id, title, center, drift, width, art, phase, flower)
 	world.add_child(boat)
 	boats[id] = boat
+	if flower: flower_total += 1
 
-func _place_flyers() -> void:
-	flyers.name = "OverTheCanal"
-	flyers.z_index = 2
-	world.add_child(flyers)
-	var first := Crow.new()
-	first.configure(389, 516, 440, 1.6)
-	var second := Crow.new()
-	second.configure(1374, 1505, 446, 0.4, true)
-	crows.assign([first, second])
-	for crow in crows: flyers.add_child(crow)
-	var garden_moth := Moth.new()
-	garden_moth.configure(Vector2(1065, 365), 2.6)
-	var quay_moth := Moth.new()
-	quay_moth.configure(Vector2(2130, 411), 0.7)
-	moths.assign([garden_moth, quay_moth])
-	for moth in moths: flyers.add_child(moth)
-	kite.configure(1733, 1811, 447, 2.6)
-	flyers.add_child(kite)
+func _configure_course() -> void:
+	pass
+
+func _build_course() -> void:
+	_quay("Launch", 0, 550, 375)
+	_checkpoint_quay(1145, 550, 215, 1210)
+	_quay("Arrival", 2200, 510, course_width - 2200)
+	_place_reunion(Vector2(2420, 510))
+	_boat("fiesta", "La Fiesta", Vector2(580,558), Vector2(31,5), 222, 1, 0.0, false)
+	_boat("sol", "El Sol", Vector2(850,520), Vector2(40,5), 278, 2, PI, true)
+	_boat("amor", "Amor", Vector2(1615,530), Vector2(38,7), 188, 3, 1.2, false)
+	_boat("luna", "La Fiesta", Vector2(1925,548), Vector2(48,6), 204, 1, 3.9, true)
+	_crow(389, 516, 440, 1.6)
+	_crow(1374, 1505, 446, 0.4, true)
+	_moth(Vector2(1065, 365), 2.6)
+	_moth(Vector2(2130, 411), 0.7)
+	_kite(1733, 1811, 447, 2.6)
+	_pennants(Vector2(1240,550))
+	_pennants(Vector2(2390,510))
+
+func _checkpoint_quay(x: float, y: float, width: float, spawn_x: float) -> void:
+	var index := respawns.size()
+	_quay("Mooring" if index == 1 else "Mooring%d" % index, x, y, width)
+	checkpoint_quays[quays.back()] = index
+	respawns.append(Vector2(spawn_x, y - 2))
+
+func _place_reunion(at: Vector2) -> void:
+	reunion.name = "FriendsAtTheQuay"
+	reunion.position = at
+	reunion.music = music
+	reunion.beat_seconds = 60.0 / REUNION_PULSE[stage_index].x
+	reunion.song_accent = REUNION_PULSE[stage_index].y
+	world.add_child(reunion)
+
+func _pennants(at: Vector2) -> void:
+	var pennants := preload("res://scripts/salta_papel.gd").new()
+	pennants.position = at
+	if stage_index == 0: pennants.music = music
+	world.add_child(pennants)
+
+func _crow(left: float, right: float, y: float, phase: float, reverse := false) -> void:
+	var crow := Crow.new()
+	crow.configure(left, right, y, phase, reverse)
+	flyers.add_child(crow)
+	crows.append(crow)
+
+func _moth(center: Vector2, phase: float) -> void:
+	var moth := Moth.new()
+	moth.configure(center, phase)
+	flyers.add_child(moth)
+	moths.append(moth)
+
+func _kite(left: float, right: float, y: float, phase: float) -> void:
+	var flier := Kite.new()
+	flier.configure(left, right, y, phase)
+	flyers.add_child(flier)
+	kites.append(flier)
+	if kite == null: kite = flier
 
 func _over_open_water(x: float) -> bool:
 	# Shelter follows the painted hull, including its lip and canopy. A boat
@@ -157,14 +205,15 @@ func _air_encounter(previous_feet: Vector2) -> void:
 			crow_catches += 1
 			_miss(&"crow")
 			return
-	if player.velocity.y > 0 and kite.can_bounce(previous_feet, feet):
-		kite.bounced()
-		player.bounce_from_kite()
-		_play_effect(AIR, -23)
-		return
-	if kite.threatens(feet):
-		_miss(&"kite")
-		return
+	for flier in kites:
+		if player.velocity.y > 0 and flier.can_bounce(previous_feet, feet):
+			flier.bounced()
+			player.bounce_from_kite()
+			_play_effect(AIR, -23)
+			return
+		if flier.threatens(feet):
+			_miss(&"kite")
+			return
 	for moth in moths:
 		if moth.puff_reaches(feet):
 			player.brush_pollen(moth.brush(feet))
@@ -190,13 +239,16 @@ func _physics_process(delta: float) -> void:
 		_retry_left -= delta
 		if _retry_left <= 0:
 			retrying = false
-			player.reset_at(RESPAWNS[checkpoint])
+			player.reset_at(respawns[checkpoint])
+			_after_retry()
 			_previous_feet = player.position
 			player.show()
 			if _miss_kind == &"water": player.shake_off_water()
 			hud.refresh_direction()
 			_move_camera(0.0, true)
 		return
+	_course_tick(delta)
+	if retrying or finished: return
 	if player.position.y >= WATER_LINE or player.position.x < -14:
 		_miss()
 		return
@@ -221,7 +273,7 @@ func _physics_process(delta: float) -> void:
 				roof_flowers[surface.boat_id] = true
 				_tips_seen[surface.boat_id] = true
 				_play_effect(FLOWER, -17)
-				hud.announce(words("Canopy flower", "Flor del techo") + "   %d / 2" % roof_flowers.size())
+				hud.announce(words("Canopy flower", "Flor del techo") + "   %d / %d" % [roof_flowers.size(), flower_total])
 			elif not _tips_seen.has(surface.boat_id):
 				_tips_seen[surface.boat_id] = true
 				match surface.boat_id:
@@ -229,17 +281,17 @@ func _physics_process(delta: float) -> void:
 						hud.announce(words("Farolilla’s pollen gives you a push.", "El polen de Farolilla te empuja."), 2.4)
 					"amor":
 						hud.announce(words("Papalote Pícaro! Bounce off his back.", "¡Papalote Pícaro! Rebota en su lomo."), 2.4)
-		elif surface.name == &"Mooring" and checkpoint == 0:
-			checkpoint = 1
+		elif checkpoint_quays.get(surface, 0) > checkpoint:
+			checkpoint = checkpoint_quays[surface]
 			hud.default_hint = ""
 			hud.announce(words("Mooring reached", "Llegaste al embarcadero"))
-		elif surface.name == &"Arrival" and player.position.x >= FINISH_X:
+		elif surface.name == &"Arrival" and player.position.x >= finish_x and _can_finish():
 			_finish()
 
 func _miss(kind: StringName = &"water") -> void:
 	misses += 1
 	_miss_kind = kind
-	boats["fiesta"].reset_stroke()
+	if boats.has("fiesta"): boats["fiesta"].reset_stroke()
 	retrying = true
 	_retry_left = RETRY_SECONDS
 	_splash_left = 0.49
@@ -250,6 +302,8 @@ func _miss(kind: StringName = &"water") -> void:
 	match kind:
 		&"crow":
 			hud.announce(words("Crowquistador! Jump after the dive.", "¡Crowquistador! Salta después de la picada."))
+		&"shadow":
+			hud.announce(words("Wait on the quay. Jump when the flower opens.", "Espera en el muelle. Salta cuando se abra la flor."))
 		&"kite":
 			hud.announce(words("Papalote Pícaro! Try landing on top.", "¡Papalote Pícaro! Cae sobre su lomo."))
 		_:
@@ -263,8 +317,8 @@ func _process(delta: float) -> void:
 
 func _move_camera(delta: float, snap: bool) -> void:
 	var screen := get_viewport_rect().size
-	var half_width := minf(screen.x / 2, COURSE_WIDTH / 2)
-	var target := clampf(player.position.x + screen.x * .15, half_width, COURSE_WIDTH - half_width)
+	var half_width := minf(screen.x / 2, course_width / 2)
+	var target := clampf(player.position.x + screen.x * .15, half_width, course_width - half_width)
 	camera.position.x = target if snap else lerpf(camera.position.x, target, 1.0 - exp(-delta * 7))
 	camera.position.y = 360.0
 	scenery.scroll = maxf(0, camera.position.x - screen.x / 2)
@@ -276,6 +330,7 @@ func _draw() -> void:
 	if _miss_kind != &"water":
 		# An airborne catch scatters feathers or scraps of paper at the contact.
 		var tint := Color("#f5c065") if _miss_kind == &"crow" else Color("#66eddb")
+		if _miss_kind == &"shadow": tint = Color("#d7baff")
 		tint.a = _splash_left / .49
 		for i in 9:
 			var direction := Vector2.from_angle(TAU * i / 9)
@@ -297,6 +352,7 @@ func _finish() -> void:
 	player.velocity = Vector2.ZERO
 	player.facing = 1.0
 	reunion.greet()
+	campaign.complete(stage_index)
 	hud.show_card(true)
 
 func toggle_menu() -> void:
@@ -321,11 +377,12 @@ func replay() -> void:
 	for foe in flyers.get_children(): foe.reset_flight()
 	roof_flowers.clear()
 	reunion.reset_greeting()
-	boats["fiesta"].reset_stroke()
+	_on_course_replay()
+	if boats.has("fiesta"): boats["fiesta"].reset_stroke()
 	for boat in boats.values():
 		boat.frozen = false
 		boat.flower_taken = false
-	player.reset_at(RESPAWNS[0])
+	player.reset_at(respawns[0])
 	_previous_feet = player.position
 	player.show()
 	hud.clear_touches()
@@ -333,6 +390,26 @@ func replay() -> void:
 	hud.show_instruction()
 	_move_camera(0, true)
 	queue_redraw()
+
+func _course_tick(_delta: float) -> void:
+	pass
+
+func _can_finish() -> bool:
+	return true
+
+func _after_retry() -> void:
+	pass
+
+func _on_course_replay() -> void:
+	pass
+
+func open_next_stage() -> void:
+	if finished and not next_scene.is_empty():
+		get_tree().change_scene_to_file(next_scene)
+
+func open_stage(index: int) -> void:
+	if index >= 0 and index <= campaign.highest_unlocked and index < campaign.SCENES.size():
+		get_tree().change_scene_to_file(campaign.SCENES[index])
 
 func open_chapters() -> void:
 	get_tree().change_scene_to_file("res://companion.tscn")
