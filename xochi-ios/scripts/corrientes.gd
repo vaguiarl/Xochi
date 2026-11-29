@@ -9,7 +9,7 @@ func _configure_course() -> void:
 	course_width = 4750
 	finish_x = 4420
 	next_scene = "res://faroles.tscn"
-	hint_en = "Run with the boats. Save the second tap for the wide channel."
+	hint_en = "Run with the boats. Save the second jump for the wide channel."
 	hint_es = "Corre con las trajineras. Guarda el segundo salto para el canal ancho."
 
 func _build_course() -> void:

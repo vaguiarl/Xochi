@@ -99,7 +99,8 @@ func steer(lateral_axis: float, forward_axis: float) -> void:
 
 func before_physics(delta: float) -> void:
 	if not active or not _player.active or _level.retrying: return
-	var axis := _stick.x
+	var steering: Vector2 = _player.canal_gesture_axis if _player.one_hand_controls else _stick
+	var axis := steering.x
 	if is_zero_approx(axis) and not _player._keyboard_blocked:
 		var right := Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)
 		var left := Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A)
@@ -110,7 +111,7 @@ func before_physics(delta: float) -> void:
 	lateral = clampf(lateral + lateral_velocity * delta, -BANK, BANK)
 	if absf(lateral) >= BANK and signf(lateral_velocity) == signf(lateral):
 		lateral_velocity = 0
-	_player.set_pad_direction(_stick.y)
+	_player.set_pad_direction(steering.y)
 	_update_colliders(false)
 
 func reset_to_checkpoint() -> void:

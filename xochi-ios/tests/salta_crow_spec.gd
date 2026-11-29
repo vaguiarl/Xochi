@@ -35,8 +35,7 @@ func crossing() -> void:
 	var fiesta: Node2D = level.boats.fiesta
 	var launch := level.find_child("Launch", true, false)
 	await walk_to(325)
-	await next_cue(crow, &"warning")
-	for i in 55: await step()
+	await next_cue(crow, &"dive")
 	var sound: AudioStreamPlayback = level.music.get_stream_playback()
 	var last_audio: float = level.music.get_playback_position()
 	run_direction(1)
@@ -82,8 +81,7 @@ func crossing() -> void:
 	for i in 8: await step()
 	if not check(level.crow_catches == 0 and level.misses == 0 and standing_on(launch), "Replay must reset the encounter"): return
 	await walk_to(325)
-	await next_cue(crow, &"warning")
-	for i in 55: await step()
+	await next_cue(crow, &"dive")
 	await leap(fiesta, -55, true, 12)
 	if not check(level.crow_catches == 0 and level.misses == 0 and hyper_jumps == 0,
 			"A second ordinary tap should clear the same incoming dive"): return

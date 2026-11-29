@@ -28,7 +28,7 @@ final class FirstJumpTests: XCTestCase {
         add(image)
     }
 
-    func openingControls() throws -> CGVector {
+    func waitForStartingQuay() throws {
         let end = Date().addingTimeInterval(40)
         var observed = ""
         repeat {
@@ -38,15 +38,16 @@ final class FirstJumpTests: XCTestCase {
                 text.replacingOccurrences(of: " ", with: "").contains("lafiesta") &&
                     (0.19...0.64).contains(at.dy) && (0.2...0.7).contains(at.dx)
             }
-            if boat, let button = entries.first(where: { text, at in
-                text == "salta" && at.dx > 0.75 && at.dy > 0.65
-            }) {
-                return button.1
+            if boat {
+                XCTAssertFalse(entries.contains { text, at in
+                    text == "salta" && at.dx > 0.75 && at.dy > 0.65
+                }, "A fresh install should open in one-hand mode")
+                return
             }
             Thread.sleep(forTimeInterval: 0.15)
         } while Date() < end
         throw NSError(domain: "XochiFirstJump", code: 1, userInfo: [NSLocalizedDescriptionKey:
-            "Expected a named boat in the canal and the jump button, saw " + observed])
+            "Expected La Fiesta's nameboard in the canal, saw " + observed])
     }
 
     func clockSeconds() throws -> Double? {
@@ -68,20 +69,27 @@ final class FirstJumpTests: XCTestCase {
         let game = XCUIApplication(bundleIdentifier: bundle)
         print("XOCHI_OS launching at", Date().timeIntervalSince1970)
         game.launch()
-        let jump = try openingControls()
+        try waitForStartingQuay()
         XCTAssertEqual(try clockSeconds(), 32.0)
         attach("Before native jump")
-        let control = game.coordinate(withNormalizedOffset: jump)
-        print("XOCHI_OS tap Salta at", Date().timeIntervalSince1970, "position", jump)
-        control.tap()
-        // The external video catches the whole arc during the XCTest tap and settling.
+        let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.68))
+        print("XOCHI_OS open-water upward flick at", Date().timeIntervalSince1970)
+        thumb.press(forDuration: 0.035, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -65)),
+                    withVelocity: .fast, thenHoldForDuration: 0)
+        // The video captures the full jump and landing independently of the input driver.
         Thread.sleep(forTimeInterval: 1.3)
         attach("Back on starting quay")
+
+        // Begin the steering check at rest even if the flick carried Xochi over the line.
+        game.terminate()
+        game.launch()
+        try waitForStartingQuay()
         XCTAssertEqual(try clockSeconds(), 32.0)
-        let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.138, dy: 0.81))
-        let forward = thumb.withOffset(CGVector(dx: -8, dy: -29))
-        print("XOCHI_OS steer at", Date().timeIntervalSince1970)
-        thumb.press(forDuration: 0.06, thenDragTo: forward, withVelocity: .fast, thenHoldForDuration: 0.40)
+        let steer = game.coordinate(withNormalizedOffset: CGVector(dx: 0.39, dy: 0.75))
+        let forward = steer.withOffset(CGVector(dx: -10, dy: -48))
+        print("XOCHI_OS one-thumb slow drag at", Date().timeIntervalSince1970)
+        steer.press(forDuration: 0.05, thenDragTo: forward, withVelocity: XCUIGestureVelocity(rawValue: 110),
+                    thenHoldForDuration: 0.4)
         let seconds = try XCTUnwrap(clockSeconds())
         XCTAssertGreaterThan(seconds, 0.0)
         XCTAssertLessThan(seconds, 32.0)

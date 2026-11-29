@@ -36,8 +36,9 @@ static func reach_final_berth(d, stage_index: int) -> void:
 		var fiesta: Node2D = stage.boats.bugambilia
 		await d.walk_to(1525)
 		await d.leap(fiesta, -64, true, 48)
-		await d.walk_to(fiesta.position.x + 45)
-		await d.leap(stage.quays[2], 70, true)
+		# Start from the stern to climb over the lantern before the checkpoint.
+		await d.walk_to(fiesta.position.x - 75)
+		await d.leap(stage.quays[2], 70, true, 14)
 	else:
 		var estrella: Node2D = stage.boats.estrella
 		await d.walk_to(1160)
@@ -46,8 +47,8 @@ static func reach_final_berth(d, stage_index: int) -> void:
 		d.check(stage.checkpoint == 2, "Reach the lower mirador with an ordinary double jump")
 		await d.walk_to(1705)
 		await d.leap(estrella, 30)
-		await d.walk_to(estrella.position.x + 50)
-		await d.leap(stage.quays[3], 45, true)
+		await d.walk_to(estrella.position.x + 20)
+		await d.leap(stage.quays[3], 45, true, 14)
 	await d.step()
 	d.check(stage.checkpoint == (2 if stage_index == 1 else 3), "Set the checkpoint before the final sequence")
 

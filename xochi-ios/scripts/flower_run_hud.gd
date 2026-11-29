@@ -32,6 +32,9 @@ var last_leg := -1
 var last_tenth := -1
 var guide_caption: Label
 var opening_tip := ""
+var route_tip := ""
+var contact_tip := ""
+var contact_tip_until := -1.0
 var guide_anchor := Vector2.ZERO
 var last_camera_leg := -1
 var turn_tip_until := 0.0
@@ -121,9 +124,21 @@ func build(game) -> void:
 
 	_panel(guide, Color("aec4a68c"), 18, 8)
 	guide.name = "StartGuide"
+	guide_caption = _label(guide, "", 23, IVORY)
+	guide_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	refresh_control_tip()
+	refresh()
+
+func refresh_control_tip() -> void:
+	var first_tip: String
+	if level.campaign.button_controls:
+		first_tip = level.words("Steer up and left to La Fiesta.\nTap Salta to jump. Tap again in the air.",
+				"Palanca arriba y a la izquierda, hacia La Fiesta.\nToca Salta para brincar y otra vez en el aire.")
+	else:
+		first_tip = level.words("Drag slowly up and left toward La Fiesta. Start anywhere.\nFlick up to jump. Flick again in the air.",
+				"Arrastra despacio hacia La Fiesta, arriba a la izquierda.\nDesliza rápido hacia arriba para saltar. Repite en el aire.")
 	var tips := [
-		level.words("Steer up and left to La Fiesta.\nTap Salta to jump. Tap again in the air.",
-				"Palanca arriba y a la izquierda, hacia La Fiesta.\nToca Salta para brincar y otra vez en el aire."),
+		first_tip,
 		level.words("Mercado flotante\nRide La Fiesta to the flower buoy before you jump.",
 				"Mercado flotante\nEspera en La Fiesta hasta la boya de flores para saltar."),
 		level.words("Noche de faroles\nFind the dahlias on Amor’s roof. Jump again near the top of your arc.",
@@ -132,8 +147,18 @@ func build(game) -> void:
 				"La trenza del canal\nVe a La Fiesta por el cempasúchil. Sigue los arcos de papel.")
 	]
 	opening_tip = tips[level.delivery_index]
-	guide_caption = _label(guide, opening_tip, 23, IVORY)
-	guide_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if level.delivery_index != 3 or level.camera_leg == 0:
+		route_tip = opening_tip
+		_set_guide_text(route_tip)
+
+func _set_guide_text(message: String) -> void:
+	if guide_caption.text != message:
+		guide_caption.text = message
+		_place_guide()
+
+func show_contact_tip(message: String) -> void:
+	contact_tip = message
+	contact_tip_until = level.delivery_elapsed + 1.65
 	refresh()
 
 func place(start: Vector2, safe: Rect2) -> void:
@@ -165,11 +190,9 @@ func _guide_for_turn() -> void:
 		last_camera_leg = section
 		turn_tip_until = level.delivery_elapsed + (2.6 if section > 0 else 0.0)
 		match section:
-			0: guide_caption.text = opening_tip
-			1: guide_caption.text = level.words("Run right along the boats  →", "Corre por los barcos hacia la derecha  →")
-			2: guide_caption.text = level.words("Steer up the canal  ↑", "Sigue el canal hacia adelante  ↑")
-		# The new caption is shorter than the opening card.
-		_place_guide()
+			0: route_tip = opening_tip
+			1: route_tip = level.words("Run right along the boats  →", "Corre por los barcos hacia la derecha  →")
+			2: route_tip = level.words("Steer up the canal  ↑", "Sigue el canal hacia adelante  ↑")
 	if section > 0: guide.visible = level.delivery_elapsed < turn_tip_until
 
 func refresh() -> void:
@@ -180,6 +203,12 @@ func refresh() -> void:
 		remaining.add_theme_color_override("font_color", ROSE if tenths <= 50 else IVORY)
 	guide.visible = not level.delivery_started or (level.delivery_elapsed < 2.0 and level.delivery_leg == 0)
 	if level.delivery_index == 3: _guide_for_turn()
+	if not level.delivery_started: contact_tip_until = -1.0
+	if level.delivery_elapsed < contact_tip_until:
+		guide.visible = true
+		_set_guide_text(contact_tip)
+	elif guide.visible:
+		_set_guide_text(route_tip)
 	var leg: int = level.delivery_leg
 	var passed := _passed_target(leg)
 	var cue: StringName = level.ferry_cue()
@@ -227,10 +256,10 @@ func refresh() -> void:
 		if leg % 2 == 0:
 			var target_name: String = level.boats[level.delivery_boat_ids[leg >> 1]].display_name
 			if level.depth.active:
-				instruction.text = level.words("Pull down toward %s", "Palanca abajo hacia %s") % target_name
+				instruction.text = level.words("Pull down toward %s", "Retrocede hacia %s") % target_name
 			else:
 				instruction.text = level.words("Go left toward %s", "Vuelve a la izquierda a %s") % target_name
 		elif cue == &"bridge_arch":
 			instruction.text = level.words("Go left to the paper arch", "Vuelve al arco de papel")
 		else:
-			instruction.text = level.words("Pull down toward the basket", "Palanca abajo hacia la canasta")
+			instruction.text = level.words("Pull down toward the basket", "Retrocede hacia la canasta")

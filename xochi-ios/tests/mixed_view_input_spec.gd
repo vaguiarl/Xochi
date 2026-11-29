@@ -73,7 +73,19 @@ func run() -> void:
 	if not check(level.depth.active and level.rear_layer.visible and not level.world.visible and player.position.x == level.respawns[0].x
 			and level.hud.stick_finger == -1 and level.music.get_stream_playback() == song,
 			"Replay cancels the dissolve and starts neutral on the original recording"): return
-	print("[MixedViewInput] PASS held up/right across both turns, live dissolve, two-finger double jump, reverse, pause and replay.")
+	for buttons in [false, true]:
+		tap("Menu", 2)
+		await step()
+		tap("ControlMode", 2)
+		await step()
+		if not check(level.menu_open and level.campaign.button_controls == buttons,
+				"The pause menu changes the layout without unpausing"): return
+		tap("Resume", 2)
+		await step()
+		if not check(level.hud.stick.visible == buttons and level.hud.jump.visible == buttons
+				and player.hyper_charges == 2 and level.music.get_stream_playback() == song,
+				"Changing controls preserves the song and spends no hyper-jump"): return
+	print("[MixedViewInput] PASS held turns, double jump, reverse, pause, replay and both control layouts.")
 	level.queue_free()
 	for i in 14:
 		OS.delay_msec(16)

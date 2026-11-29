@@ -35,8 +35,9 @@ func crossing() -> void:
 	await leap(sol, -75)
 	await walk_to(sol.position.x + 62)
 	await next_cue(level.moths[0], &"gather")
-	for i in 25: await step()
-	await leap(mooring, 70)
+	# Rise past the lantern and clip the expanding edge on the second jump.
+	for i in 48: await step()
+	await leap(mooring, 70, true, 10)
 	if not check(gusts == 1 and level.misses == 0, "Recover from Farolilla's gust onto the mooring"): return
 	await reach_amor()
 

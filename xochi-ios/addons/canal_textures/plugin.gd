@@ -14,11 +14,11 @@ class CanalTextureExport extends EditorExportPlugin:
 		"res://assets/trenza-pov.webp",
 	]
 
-	# A smaller block preserves the outlines of painted cutouts, including Xochi's feathers.
+	# The foe atlas and Farolilla's side portrait use their normal RGBA imports.
+	# A black card can hide both the wing outline and the stomp target on GL.
+	# A smaller ASTC block preserves the outlines of the remaining cutouts.
 	const CUTOUT_ART := [
-		"res://assets/canal-flight.webp",
 		"res://assets/chinampa-friends.webp",
-		"res://assets/companion/farolilla.png",
 		"res://assets/companion/papalote-picaro.png",
 		"res://assets/flower-run.webp",
 		"res://assets/garden-quay.png",

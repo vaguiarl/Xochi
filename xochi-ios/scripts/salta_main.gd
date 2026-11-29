@@ -5,6 +5,7 @@ const Boat := preload("res://scripts/salta_boat.gd")
 const Quay := preload("res://scripts/platform.gd")
 const Hud := preload("res://scripts/salta_hud.gd")
 const Background := preload("res://scripts/scenery.gd")
+const FlyingFoe := preload("res://scripts/salta_flying_foe.gd")
 const Crow := preload("res://scripts/salta_crow.gd")
 const Moth := preload("res://scripts/salta_moth.gd")
 const Kite := preload("res://scripts/salta_kite.gd")
@@ -150,7 +151,7 @@ func _set_canal_view(enabled: bool, dissolve := false) -> void:
 		hud.clear_touches()
 		player.clear_input()
 	depth.set_active(enabled)
-	player.canal_controls = depth.active
+	player.change_gesture_view(depth.active)
 	if rear_layer == null:
 		rear_layer = CanvasLayer.new()
 		rear_layer.name = "CanalCamera"
@@ -269,20 +270,35 @@ func _over_open_water(x: float) -> bool:
 		if _in_canal_lane(quay) and x >= quay.position.x - 14.0 and x <= quay.position.x + quay.width + 14.0: return false
 	return true
 
+func _touch_flyer(foe: FlyingFoe, previous_feet: Vector2, kind: StringName) -> bool:
+	if foe.defeated or not _in_canal_lane(foe): return false
+	match foe.contact(previous_feet, player.position, player.velocity.y > 0.0):
+		FlyingFoe.Contact.STOMP:
+			foe.defeat()
+			ensemble.salute(player.position)
+			player.bounce_from_foe()
+			_play_effect(AIR, -23)
+		FlyingFoe.Contact.HIT:
+			if kind == &"crow": crow_catches += 1
+			_miss(kind)
+		_:
+			return false
+	return true
+
 func _air_encounter(previous_feet: Vector2) -> void:
 	var feet := player.position
-	if player.invulnerable > 0.0 or not _over_open_water(feet.x): return
+	if player.invulnerable > 0.0: return
 	for crow in crows:
-		if _in_canal_lane(crow) and crow.threatens(feet):
-			crow_catches += 1
-			_miss(&"crow")
-			return
+		if _touch_flyer(crow, previous_feet, &"crow"): return
+	for moth in moths:
+		if _touch_flyer(moth, previous_feet, &"moth"): return
+	if not _over_open_water(feet.x): return
 	for flier in kites:
 		if not _in_canal_lane(flier): continue
 		if player.velocity.y > 0 and flier.can_bounce(previous_feet, feet):
 			flier.bounced()
 			ensemble.salute(feet)
-			player.bounce_from_kite()
+			player.bounce_from_foe()
 			_play_effect(AIR, -23)
 			return
 		if flier.threatens(feet):
@@ -382,7 +398,9 @@ func _miss(kind: StringName = &"water") -> void:
 	player.hide()
 	match kind:
 		&"crow":
-			hud.announce(words("Crowquistador! Jump after the dive.", "¡Crowquistador! Salta después de la picada."))
+			hud.show_contact_tip(words("Crowquistador! Land on his helmet.", "¡Crowquistador! Cae sobre su casco."))
+		&"moth":
+			hud.show_contact_tip(words("Farolilla! Land on her from above.", "¡Farolilla! Cae sobre ella desde arriba."))
 		&"shadow":
 			hud.announce(words("Wait on the quay. Jump when the flower opens.", "Espera en el muelle. Salta cuando se abra la flor."))
 		&"kite":

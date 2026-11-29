@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 12 · 29 November 2026
+## Latest successful upload — build 13 · 29 November 2026
+
+Apple accepted **Xochi: The Song Home 0.1.0 (13)** for `com.vaguiarl.xochi.songhome`. Xcode reported that the upload succeeded and that Apple had begun processing the package. Build 13 includes one-hand canal controls, stompable Crowquistadors and Farolillas, and the revised deck and water landing rings. The distribution-signed game pack has SHA-256 `ee875133180769b5077e44b5cc777c0ae9378ce5ab0a9c3865f60ebb6128b561`, matching the tested release pack. Visibility to the tester on a physical iPhone remains unconfirmed. [Upload receipt](build/canal-stomps-13/final/upload.log) · [Signed IPA](build/canal-stomps-13/final/verified-package.txt) · [Gameplay receipts](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 12 · 29 November 2026
 
 Apple accepted **Xochi: The Song Home 0.1.0 (12)** for bundle `com.vaguiarl.xochi.songhome`. Xcode reported `Upload succeeded` and `Uploaded package is processing`. Before upload, the exported IPA passed strict signature verification for the distribution team, and its game pack matched the tested build 12 SHA-256, `9ab90dff2fa1fc334f9428232e741724349cc65c880db96481c19b020da967e7`. This is the canal game with the build 12 splash fix. [Upload receipt](build/testflight-12.MwLlno/upload.log) · [Signed package verification](build/testflight-12.MwLlno/verified-package.txt)
 

@@ -12,6 +12,7 @@ var highest_unlocked := 0
 var cleared := false
 var flower_best_ms := 0
 var other_delivery_bests := {}
+var button_controls := false
 
 func next_delivery(index: int) -> int:
 	var slot := DELIVERY_ORDER.find(index)
@@ -32,6 +33,8 @@ func read_save() -> void:
 		var index = record.get("unlocked")
 		if not (index is int or index is float) or index != floor(index) or index < 0 or index >= SCENES.size(): continue
 		highest_unlocked = maxi(highest_unlocked, int(index))
+		var buttons = record.get("button_controls", false)
+		button_controls = buttons is bool and buttons
 		var completed = record.get("cleared")
 		cleared = cleared or (int(index) == SCENES.size() - 1 and completed is bool and completed)
 		var best = record.get("flower_best_ms", 0)
@@ -70,8 +73,14 @@ func complete_delivery(index: int, time_ms: int) -> void:
 	other_delivery_bests[DELIVERY_SCENES[index].get_file().get_basename()] = time_ms
 	_write_save()
 
+func set_button_controls(enabled: bool) -> void:
+	read_save()
+	button_controls = enabled
+	_write_save()
+
 func _write_save() -> void:
 	if not preload("res://scripts/progress.gd").write_atomic_json(save_path, {
 			"version": 1, "unlocked": highest_unlocked, "cleared": cleared,
-			"flower_best_ms": flower_best_ms, "delivery_bests": other_delivery_bests}):
+			"flower_best_ms": flower_best_ms, "delivery_bests": other_delivery_bests,
+			"button_controls": button_controls}):
 		push_warning("Could not save canal progress.")

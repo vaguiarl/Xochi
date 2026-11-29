@@ -72,13 +72,13 @@ func _on_duel_cue(id: StringName) -> void:
 
 
 func _on_echo_launched() -> void:
-	player.bounce_from_kite()
+	player.bounce_from_foe()
 	_play_effect(AIR, -22)
 	hud.announce(words("Catch her flower again before you land!", "¡Alcanza otra vez la flor antes de tocar tierra!"), 1.8)
 
 
 func _on_flower_released(count: int) -> void:
-	player.bounce_from_kite()
+	player.bounce_from_foe()
 	_play_effect(FLOWER, -15)
 	match count:
 		1: hud.announce(words("One knot lifted. Follow her past Luna.", "Un nudo menos. Síguela más allá de Luna."), 2.2)

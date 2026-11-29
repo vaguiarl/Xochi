@@ -13,7 +13,7 @@ FRAME_BYTES = WIDTH * HEIGHT * 3
 
 
 def hero_center(pixels):
-    # Xochi stays on the starting centerline until the later stick gesture.
+    # The first one-finger flick is straight up along the starting centerline.
     # Measure her contiguous pink silhouette against the stone and water.
     frame = np.frombuffer(pixels, dtype=np.uint8).reshape(HEIGHT, WIDTH, 3)
     x, y = round(WIDTH * .447), round(HEIGHT * .19)

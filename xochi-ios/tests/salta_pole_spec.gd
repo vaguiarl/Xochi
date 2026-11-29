@@ -30,6 +30,11 @@ func launch_after(wait_frames: int) -> Dictionary:
 	var fiesta: Node2D = level.boats.fiesta
 	var mooring := level.find_child("Mooring", true, false) as Node2D
 	await walk_to(320)
+	# Leave after the crow has crossed the middle of its advertised swoop.
+	var crow = level.crows[0]
+	await next_cue(crow, &"dive")
+	while crow.state_time < crow.DIVE_SECONDS * .52:
+		await step()
 	await leap(fiesta, -28)
 	run_direction(0)
 	for i in wait_frames: await step()

@@ -137,11 +137,11 @@ func play_intro() -> void:
 	await next_cue(level.crows[0], &"recover")
 	await leap(fiesta, -75)
 	await leap(sol, -75)
-	await walk_to(sol.position.x + 62)
+	await walk_to(sol.position.x)
 	var salutes_before: int = level.ensemble.salutes
 	var claps_before: int = level.ensemble.claps_played
 	var song: AudioStreamPlayback = level.music.get_stream_playback()
-	await leap(mooring, 70)
+	await leap(mooring, 70, true, 14)
 	run_direction(0)
 	# The crowd schedules a clap on the next actual song beat. The mixer uses
 	# wall time when the physics test is running with --fixed-fps.

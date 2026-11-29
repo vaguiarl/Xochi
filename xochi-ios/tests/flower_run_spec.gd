@@ -174,11 +174,8 @@ func deliver(wait_at_counter := 0) -> void:
 			"The nameboard should retire as soon as the marigolds are aboard"): return
 	await walk(fiesta.position.x+25, level.depth.lane_at(fiesta)+18)
 	await land(sol, -70)
-	await walk(sol.position.x+63, level.depth.lane_at(sol)-14)
-	if movie:
-		await land(mooring, 68)
-	else:
-		await land(mooring, 24)
+	await cross_moth_lane(sol, mooring, 68 if movie else 24)
+	if not movie:
 		await walk(1180, 115)
 		await walk(1220, 115)
 		if not await verify_leg(1, "Reaching the middle quay beyond the florist's lane must preserve the carried bouquet"): return

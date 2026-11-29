@@ -29,7 +29,13 @@ func open_test_profile(name_: String, owns: bool) -> void:
 
 func _initialize() -> void:
 	open_test_profile("Xochi-QA-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()], true)
+	use_test_buttons()
 	run.call_deferred()
+
+func use_test_buttons() -> void:
+	# This driver holds one on-screen button and taps another. Keep testing
+	# that optional layout while a fresh player starts with one-hand gestures.
+	preload("res://scripts/salta_campaign.gd").new().set_button_controls(true)
 
 func _finalize() -> void:
 	ProjectSettings.set_setting("application/config/use_custom_user_dir", _original_custom)
@@ -178,8 +184,9 @@ func crossing() -> void:
 	await leap(sol, -75)
 	if not check(not level.roof_flowers.has("sol"), "The lower line should reach Sol's deck"):
 		return
-	await walk_to(sol.position.x + 62)
-	await leap(mooring, 70)
+	# Start the air kick from mid-deck to get above the lantern before crossing it.
+	await walk_to(sol.position.x)
+	await leap(mooring, 70, true, 14)
 	await walk_to(1240)
 	if not check(level.checkpoint == 1 and level.misses == 0, "Clean lower route must reach the middle mooring"):
 		return
@@ -218,8 +225,8 @@ func crossing() -> void:
 	await leap(amor, -58)
 	await walk_to(amor.position.x + 38)
 	await leap(luna, -20)
-	await walk_to(luna.position.x + 52)
-	await leap(arrival, 72)
+	await walk_to(luna.position.x + 15)
+	await leap(arrival, 72, true, 12)
 	run_direction(1)
 	for frame in 150:
 		await step()

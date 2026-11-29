@@ -360,7 +360,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not event.pressed and event.index == _touch_index:
 			if not event.canceled and not _touch_used and _touch_elapsed < TAP_TIME and event.position.distance_to(_touch_origin) < TAP_DISTANCE:
 				jump_hyper()
-			_end_touch()
+			_end_touch(not event.canceled)
 		elif not event.pressed and event.index == _secondary_index:
 			if not event.canceled and not _secondary_used and _secondary_elapsed < TAP_TIME and event.position.distance_to(_secondary_origin) < TAP_DISTANCE:
 				jump_hyper()
@@ -369,6 +369,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag_touch(event.position)
 	elif event is InputEventScreenDrag and event.index == _secondary_index:
 		var displacement: Vector2 = event.position - _secondary_origin
+		if displacement.length() >= TAP_DISTANCE:
+			_secondary_used = true
+			_secondary_hold_next_at = INF
 		if displacement.length() >= SWIPE_DISTANCE and not _secondary_moved:
 			_secondary_used = true
 			_secondary_moved = true
@@ -393,6 +396,9 @@ func _begin_touch(index: int, pos: Vector2) -> void:
 func _drag_touch(pos: Vector2) -> void:
 	_touch_position = pos
 	var displacement := pos - _touch_origin
+	if displacement.length() >= TAP_DISTANCE:
+		_touch_used = true
+		_hold_next_at = INF
 	if displacement.length() < SWIPE_DISTANCE:
 		return
 	_touch_used = true
@@ -455,7 +461,7 @@ func _end_secondary() -> void:
 	_secondary_hold_next_at = HOLD_TIME
 
 
-func _end_touch() -> void:
+func _end_touch(_released_on_world := false) -> void:
 	_touch_generation += 1
 	_touch_index = -1
 	_touch_direction = 0.0

@@ -16,6 +16,10 @@ This adapts Victor’s research-model-router and Spotify Engineering’s bulk-re
 
 Victor’s reference is Pied Piper from HBO’s *Silicon Valley*. Aim for a much smaller game while keeping the sung performances, painted canal detail and immediate double jump. Measure the device bundle, peak and settled memory, frame intervals, and whether the song keeps playing through a missed boat.
 
+## Gamer playtest
+
+Use the project agent `xochi_gamer` when changing controls, hazard readability or the rhythm of a crossing. Give it the candidate and the player’s objective. Let it discover the controls from the game. Ask for a recording or frames from its own attempts, the furthest delivery it reached, what changed after a miss, and the first moment it wanted to try again or give up.
+
 ## Product review
 
 Ask the project agent `xochi_product_manager` to vet a candidate for a named audience, for example “Vet this build for broad iPhone release.” Give it the revision and the latest [iOS test receipts](xochi-ios/TEST-RESULTS.md). A HOLD records the player-facing problem and the evidence needed to reconsider it. Victor decides when to release.

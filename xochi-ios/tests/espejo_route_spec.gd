@@ -7,6 +7,7 @@ const Campaign := preload("res://scripts/salta_campaign.gd")
 func run() -> void:
 	root.size = Vector2i(1560,720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280,720)
 	Campaign.save_path = "user://espejo-proof-%d.json" % OS.get_process_id()
+	use_test_buttons()
 	level = load("res://espejo.tscn").instantiate()
 	root.add_child(level)
 	player = level.player

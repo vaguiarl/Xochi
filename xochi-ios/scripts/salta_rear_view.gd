@@ -37,7 +37,31 @@ const GLINT_SPACING := 83.0
 var _water_marks := MultiMeshInstance3D.new()
 var _glint_material := ShaderMaterial.new()
 var _first_glint := 0
+# Use the splash annulus for the landing mark too. Widen only the inner
+# edge of this instance; the dark outer lip reads on both paint and water.
+const LANDING_PAINT := """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform vec4 marigold : source_color = vec4(1.0, 0.875, 0.522, 1.0);
+uniform vec4 turquoise : source_color = vec4(0.643, 0.957, 0.933, 1.0);
+uniform vec4 edge : source_color = vec4(0.10, 0.19, 0.18, 1.0);
+uniform bool over_water = false;
+varying float inward;
+
+void vertex() {
+	inward = float(length(VERTEX.xz) < 0.99);
+	VERTEX.xz *= mix(1.0, 0.73, inward);
+}
+void fragment() {
+	float open_water = smoothstep(0.08, 0.17, fract(UV.x * 6.0));
+	vec3 rim = over_water ? turquoise.rgb : marigold.rgb;
+	ALBEDO = mix(edge.rgb, rim, smoothstep(0.30, 0.47, inward));
+	ALPHA = 0.94 * (over_water ? open_water : 1.0);
+}
+"""
 var _landing_ring: MeshInstance3D
+var _landing_paint := ShaderMaterial.new()
+var _landing_over_water := false
 var _splash_ring: MeshInstance3D
 const DROP_COUNT := 9
 var _spray := MultiMeshInstance3D.new()
@@ -170,7 +194,11 @@ func build(game) -> void:
 			add_child(sign)
 			_first_boat_sign = sign
 	contact = _shadow()
-	_landing_ring = _ring_mesh(water_ring)
+	var landing_shader := Shader.new()
+	landing_shader.code = LANDING_PAINT
+	_landing_paint.shader = landing_shader
+	_landing_ring = _ring_mesh(water_ring, _landing_paint)
+	_landing_ring.scale = Vector3(24, 1, 18)
 	_splash_ring = _ring_mesh(water_ring)
 	var drop := SphereMesh.new()
 	drop.radius = 1.45
@@ -276,14 +304,16 @@ func _shadow() -> MeshInstance3D:
 	return patch
 
 
-func _ring_mesh(geometry: Mesh) -> MeshInstance3D:
+func _ring_mesh(geometry: Mesh, paint: Material = null) -> MeshInstance3D:
 	var nodes := MeshInstance3D.new()
 	nodes.mesh = geometry
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.albedo_color = Color(1,.76,.28,.85)
-	nodes.material_override = glow
+	if paint == null:
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow.albedo_color = Color(1,.76,.28,.85)
+		paint = glow
+	nodes.material_override = paint
 	nodes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(nodes)
 	return nodes
@@ -390,10 +420,12 @@ func _sync(delta: float) -> void:
 	contact.visible = hero.visible
 	contact.position = _map3(feet.x,lateral,(WATER if ground >= level.WATER_LINE else ground)-.8)
 	contact.scale = Vector3(55+height*.065,1,34+height*.05)
-	_landing_ring.visible = hero.visible and height > 26.0
-	_landing_ring.position = contact.position + Vector3.UP*.35
-	_landing_ring.scale = Vector3(19,4,13)
-	_landing_ring.material_override.albedo_color = Color(.98,.83,.51,.78) if ground < level.WATER_LINE else Color(.64,.97,.92,.78)
+	_landing_ring.visible = hero.visible and height > 4.0
+	_landing_ring.position = contact.position + Vector3.UP * .75
+	var over_water: bool = ground >= level.WATER_LINE
+	if over_water != _landing_over_water:
+		_landing_over_water = over_water
+		_landing_paint.set_shader_parameter("over_water", over_water)
 	_update_splash(lateral)
 	_update_cast(feet.x)
 	_update_telegraphs()
@@ -427,6 +459,11 @@ func _place_glints(first: int) -> void:
 func _update_cast(forward: float) -> void:
 	for foe in _creatures:
 		var sprite: Sprite3D = _creatures[foe]
+		if (foe is Crow or foe is Moth) and foe.defeated:
+			sprite.hide()
+			if foe is Moth:
+				_rings[foe].hide()
+			continue
 		var lane := float(level.depth.lane_at(foe))
 		sprite.position = _map3(foe.position.x,lane,foe.position.y)
 		var relative := float(foe.position.x)-forward
@@ -521,7 +558,7 @@ func _cue_strip(index: int, a: Vector3, b: Vector3, width: float, color: Color) 
 func _update_telegraphs() -> void:
 	var used := 0
 	for crow in level.crows:
-		if crow.state != &"warning" or crow.position.x < level.player.position.x-60: continue
+		if crow.defeated or crow.state != &"warning" or crow.position.x < level.player.position.x-60: continue
 		var lane := float(level.depth.lane_at(crow))
 		for i in CROW_DASHES:
 			var t := (i + 1.0) / (CROW_DASHES + 1.0)

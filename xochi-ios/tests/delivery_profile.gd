@@ -29,6 +29,7 @@ func start_profile() -> void:
 	report_path = ProjectSettings.globalize_path("user://delivery-profile.json")
 	campaign_file = "user://perf-campaign-%d.json" % OS.get_process_id()
 	preload("res://scripts/salta_campaign.gd").save_path = campaign_file
+	use_test_buttons()
 
 func announce_entry(scene: String, stage: String, visit: int) -> void:
 	var line := "[DeliveryProfile] entering %s for %s, visit %d at %.3f" % [scene, stage, visit, Time.get_unix_time_from_system()]

@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/salta_flying_foe.gd"
 ## One committed pass across a fixed strip of canal. The level advances this
 ## clock with the boats and decides whether Xochi has safe footing.
 const PATROL_SECONDS := 2.30
@@ -10,8 +10,6 @@ const DIVE_AT := WARNING_AT + WARNING_SECONDS
 const RECOVER_AT := DIVE_AT + DIVE_SECONDS
 const CYCLE_SECONDS := RECOVER_AT + RECOVER_SECONDS
 const PATROL_HEIGHT := 132.0
-const HIT_RADII := Vector2(30, 23)
-const PLAYER_CENTER := Vector2(0, -25)
 
 var left_x := 0.0
 var right_x := 0.0
@@ -42,20 +40,13 @@ func _ready() -> void:
 func reset_flight() -> void:
 	phase = _start_phase
 	_update_flight()
+	super()
 
 func advance(delta: float) -> void:
+	if defeated: return
+	previous_position = position
 	phase = fposmod(phase + maxf(0.0, delta), CYCLE_SECONDS)
 	_update_flight()
-
-func threatens(feet: Vector2) -> bool:
-	if state != &"dive": return false
-	# Stay generous around feathers and sword. Only the central body can catch
-	# a player. Use local lane coordinates so the scene can move as a unit.
-	var local_feet := to_local(feet)
-	var lane_x := local_feet.x + position.x
-	if lane_x < left_x or lane_x > right_x: return false
-	var separation := (local_feet + PLAYER_CENTER) / HIT_RADII
-	return separation.length_squared() <= 1.0
 
 func _point(along: float, height: float) -> Vector2:
 	# Normalized lane runs from the far (right) end toward the near end.

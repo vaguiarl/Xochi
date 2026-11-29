@@ -1,6 +1,6 @@
-extends Node2D
+extends "res://scripts/salta_flying_foe.gd"
 ## Farolilla gathers pollen in her lantern belly, then releases one hollow ring.
-## Brushing the ring gives Xochi a nudge. Its center is safe.
+## Brushing the ring gives Xochi a nudge. The moth herself can be stomped from above.
 
 const GATHER_AT := 2.20
 const PUFF_AT := 3.10
@@ -35,8 +35,11 @@ func reset_flight() -> void:
 	phase = _start_phase
 	_puffed = false
 	_pose()
+	super()
 
 func advance(delta: float) -> void:
+	if defeated: return
+	previous_position = position
 	phase += delta
 	if phase >= CYCLE:
 		phase = fposmod(phase, CYCLE)
@@ -60,7 +63,7 @@ func _pose() -> void:
 		queue_redraw()
 
 func puff_reaches(feet: Vector2) -> bool:
-	if _puffed or state != &"puff": return false
+	if defeated or _puffed or state != &"puff": return false
 	var distance := global_position.distance_to(feet + Vector2(0, -25))
 	return absf(distance - ring_radius) <= 12.0
 

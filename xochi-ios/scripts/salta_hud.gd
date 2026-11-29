@@ -28,9 +28,12 @@ var held: Dictionary = {}
 var overlay: ColorRect
 var status_time := 0.0
 var default_hint := ""
+var _gesture_origin := Vector2.INF
+var _gesture_tip := Vector2.INF
 
 func build(game) -> void:
 	level = game
+	level.player.one_hand_controls = not level.campaign.button_controls
 	if level.flower_delivery: race = FlowerRunHud.new()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -80,6 +83,7 @@ func build(game) -> void:
 		hint.hide()
 	resized.connect(_layout)
 	_layout()
+	_show_play_controls()
 	show_instruction()
 
 func _hud_font(font: Font) -> Font:
@@ -179,9 +183,20 @@ func show_instruction() -> void:
 		return
 	default_hint = level.words(level.hint_en, level.hint_es)
 	if level.depth and level.depth.active:
-		default_hint = level.words("Push up to run. Steer toward a deck. Tap Salta twice.", "Empuja hacia arriba, apunta a la cubierta y toca Salta dos veces.")
+		if level.campaign.button_controls:
+			default_hint = level.words("Push up to run. Steer toward a deck. Tap Salta twice.", "Empuja hacia arriba, apunta a la cubierta y toca Salta dos veces.")
+		else:
+			default_hint = level.words("Drag anywhere to steer. Flick up to jump, then again in the air.",
+					"Arrastra para guiarte. Desliza rápido hacia arriba para saltar y repite en el aire.")
+	elif level.stage_index == 0 and not level.campaign.button_controls:
+		default_hint = level.words("Swipe sideways to move. Flick up to jump, then again in the air.",
+				"Desliza a los lados para avanzar. Desliza hacia arriba para saltar y repite en el aire.")
 	hint.text = default_hint
 	status_time = 0
+
+func show_contact_tip(message: String) -> void:
+	if race: race.show_contact_tip(message)
+	else: announce(message)
 
 func announce(message: String, duration := 2.0) -> void:
 	if race: return
@@ -190,22 +205,46 @@ func announce(message: String, duration := 2.0) -> void:
 
 func _process(delta: float) -> void:
 	if race and race.visible: race.refresh()
+	var origin := Vector2.INF
+	var tip := Vector2.INF
+	if is_instance_valid(level) and level.player.one_hand_controls and level.player.active and level.player._touch_index >= 0:
+		origin = level.player._touch_origin
+		tip = origin + (level.player._touch_position - origin).limit_length(48)
+	if origin != _gesture_origin or tip != _gesture_tip:
+		_gesture_origin = origin
+		_gesture_tip = tip
+		queue_redraw()
 	if status_time > 0 and not is_instance_valid(overlay):
 		status_time -= delta
 		if status_time <= 0:
 			hint.text = default_hint
 
+func _draw() -> void:
+	if _gesture_origin == Vector2.INF: return
+	if _gesture_origin.distance_squared_to(_gesture_tip) > 36.0:
+		draw_line(_gesture_origin, _gesture_tip, Color("fff2d682"), 2.5, true)
+	draw_circle(_gesture_origin, 5, Color("1746409e"), true, -1, true)
+	draw_circle(_gesture_origin, 3, Color("fff2d6c0"), true, -1, true)
+
 func show_perspective() -> void:
-	var rear: bool = level.depth.active
-	stick.visible = rear or level.mixed_delivery
-	stick.side_view = level.mixed_delivery and not rear
-	stick.queue_redraw()
-	left.visible = not stick.visible
-	right.visible = not stick.visible
-	view_button.text = level.words("Side view", "Vista lateral") if rear else level.words("Canal view", "Vista del canal")
-	view_button.visible = not level.flower_delivery
+	_show_play_controls()
 	_layout()
 	show_instruction()
+
+func _show_play_controls() -> void:
+	var buttons: bool = level.campaign.button_controls
+	jump.visible = buttons
+	left.visible = buttons
+	right.visible = buttons
+	if not stick: return
+	var rear: bool = level.depth.active
+	stick.visible = buttons and (rear or level.mixed_delivery)
+	stick.side_view = level.mixed_delivery and not rear
+	stick.queue_redraw()
+	left.visible = buttons and not stick.visible
+	right.visible = left.visible
+	view_button.text = level.words("Side view", "Vista lateral") if rear else level.words("Canal view", "Vista del canal")
+	view_button.visible = not level.flower_delivery
 
 func _pad_at(point: Vector2) -> Panel:
 	for pad in pads:
@@ -232,7 +271,7 @@ func _handle_stick(event: InputEvent) -> bool:
 	return true
 
 func _input(event: InputEvent) -> void:
-	if not is_instance_valid(level) or is_instance_valid(overlay): return
+	if not is_instance_valid(level) or is_instance_valid(overlay) or not level.campaign.button_controls: return
 	if _handle_stick(event):
 		refresh_direction()
 		get_viewport().set_input_as_handled()
@@ -276,6 +315,7 @@ func _stick_direction() -> Vector2:
 	return Vector2(0, _handoff_forward).lerp(direct, smoothstep(.12, .95, turn))
 
 func refresh_direction() -> void:
+	if not level.campaign.button_controls: return
 	var values := held.values()
 	if level.player.active:
 		if stick and (level.depth.active or level.mixed_delivery):
@@ -418,6 +458,9 @@ func show_card(complete: bool) -> void:
 			_caption(column, _boatman_time(), 23, BODY).add_theme_color_override("font_color", HONEY)
 		else:
 			_caption(column, level.words("Decks and roofs are safe.", "Las cubiertas y los techos son seguros."), 23, BODY)
+		if not level.campaign.button_controls:
+			_caption(column, level.words("Flick up to jump. Tap for a hyper-jump.",
+					"Desliza rápido hacia arriba para saltar. Toca para un hipersalto."), 23, BODY)
 		_action(column, "Resume", level.words("Keep playing", "Seguir jugando"), level.toggle_menu)
 	var actions: BoxContainer = HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -426,7 +469,21 @@ func show_card(complete: bool) -> void:
 	_action(actions, "Replay", level.words("Play again", "Jugar de nuevo"), level.replay)
 	_action(actions, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
 	if not complete:
+		_action(column, "ControlMode", _control_switch_label(), _switch_controls)
 		_action(column, "Chapters", level.words("Other adventures", "Otras aventuras"), level.open_chapters)
+
+func _control_switch_label() -> String:
+	if level.campaign.button_controls:
+		return level.words("Use one-hand gestures", "Usar gestos con una mano")
+	return level.words("Use on-screen buttons", "Usar botones en pantalla")
+
+func _switch_controls() -> void:
+	level.player.clear_input()
+	clear_touches()
+	level.campaign.set_button_controls(not level.campaign.button_controls)
+	level.player.one_hand_controls = not level.campaign.button_controls
+	if race: race.refresh_control_tip()
+	show_card(false)
 
 func show_route_loading() -> void:
 	_caption(_card_column(level.finished), level.words("Opening route…", "Abriendo ruta…"), 30, BODY)
@@ -483,12 +540,7 @@ func close_card() -> void:
 		overlay.hide()
 		overlay.queue_free()
 		overlay = null
-	for pad in pads: pad.show()
-	if stick:
-		stick.visible = level.depth.active or level.mixed_delivery
-		left.visible = not stick.visible
-		right.visible = not stick.visible
-		view_button.visible = not level.flower_delivery
+	_show_play_controls()
 	menu.show()
 	shade.visible = not level.flower_delivery
 	heading.visible = not level.flower_delivery
@@ -496,3 +548,5 @@ func close_card() -> void:
 	if race:
 		race.show()
 		race.refresh()
+	else:
+		show_instruction()

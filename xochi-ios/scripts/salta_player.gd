@@ -10,12 +10,23 @@ const TUCK := 9
 const REACH := 10
 const RIPPLE_POSE := 11
 const SHAKE_DURATION := 0.38
+const STEER_RADIUS := 70.0
+const STEER_DEADZONE := 8.0
+const FLICK_WINDOW := 0.11
+const REPLANT_TIME := 0.25
 
 var draws_side_pose := true
 var _pose: Sprite2D
 var _feathers: ShaderMaterial
 var _cycle := 0.0
 var _pad_axis := 0.0
+var one_hand_controls := true
+var canal_gesture_axis := Vector2.ZERO
+# One sample per physics tick. The time check also handles slower tick rates.
+var _stroke_samples := PackedVector3Array()
+var _sample_index := 0
+var _replant_axis := Vector2.ZERO
+var _lifted_at := -1.0
 var _shake_left := 0.0
 var _pollen_left := 0.0
 var _launch_age := 1.0
@@ -26,6 +37,7 @@ var dance_phase := -1.0
 
 func _ready() -> void:
 	super()
+	_stroke_samples.resize(ceili(FLICK_WINDOW * Engine.physics_ticks_per_second) + 1)
 	jumped.connect(_on_salta_jump)
 	if not draws_side_pose: return
 	_pose = Sprite2D.new()
@@ -49,7 +61,101 @@ func set_pad_direction(direction: float) -> void:
 
 func clear_input() -> void:
 	_pad_axis = 0.0
+	canal_gesture_axis = Vector2.ZERO
+	_replant_axis = Vector2.ZERO
+	_lifted_at = -1.0
 	super()
+
+
+func change_gesture_view(rear: bool) -> void:
+	if rear == canal_controls: return
+	var forward := canal_gesture_axis.y if canal_controls else _touch_direction
+	canal_controls = rear
+	canal_gesture_axis = Vector2.ZERO
+	_replant_axis = Vector2.ZERO
+	if not one_hand_controls or _touch_index == -1: return
+	# Rotate the gesture's origin with the course. A thumb that stays down
+	# keeps its current forward drive while the camera dissolves around it.
+	if rear:
+		canal_gesture_axis = Vector2(0, forward)
+		_touch_origin = _touch_position + Vector2.DOWN * forward * STEER_RADIUS
+		_touch_direction = 0
+		_reset_stroke_samples()
+	else:
+		_touch_direction = forward
+		_touch_running = not is_zero_approx(forward)
+		_touch_origin = _touch_position - Vector2.RIGHT * forward * STEER_RADIUS
+
+
+func _begin_touch(index: int, pos: Vector2) -> void:
+	super(index, pos)
+	canal_gesture_axis = Vector2.ZERO
+	_reset_stroke_samples()
+
+
+func _end_touch(released_on_world := false) -> void:
+	_replant_axis = canal_gesture_axis if released_on_world and canal_controls else Vector2.ZERO
+	_lifted_at = _clock if not _replant_axis.is_zero_approx() else -1.0
+	canal_gesture_axis = Vector2.ZERO
+	super(released_on_world)
+
+
+func _reset_stroke_samples() -> void:
+	_stroke_samples.fill(Vector3(_touch_position.x, _touch_position.y, _clock))
+	_sample_index = 0
+
+
+func _advance_touch(delta: float) -> void:
+	super(delta)
+	if one_hand_controls and canal_controls and _touch_index != -1:
+		_stroke_samples[_sample_index] = Vector3(_touch_position.x, _touch_position.y, _clock)
+		_sample_index = (_sample_index + 1) % _stroke_samples.size()
+
+
+func _steer_from(displacement: Vector2) -> Vector2:
+	var length := displacement.length()
+	if length <= STEER_DEADZONE: return Vector2.ZERO
+	var strength := minf(1.0, (length - STEER_DEADZONE) / (STEER_RADIUS - STEER_DEADZONE))
+	return Vector2(displacement.x, -displacement.y) * (strength / length)
+
+
+func _drag_touch(pos: Vector2) -> void:
+	if not one_hand_controls or not canal_controls:
+		var old_speed := velocity.x
+		var had_jump := _touch_jumped
+		super(pos)
+		if one_hand_controls and _touch_jumped and not had_jump and signf(old_speed) == _touch_direction and absf(old_speed) > absf(velocity.x):
+			# A short diagonal upstroke from a running deck must carry that speed.
+			velocity.x = old_speed
+			_touch_running = absf(old_speed) > WALK_SPEED
+		return
+	_touch_position = pos
+	var displacement := pos - _touch_origin
+	if displacement.length() >= TAP_DISTANCE:
+		_touch_used = true
+		_touch_swiped = true
+	canal_gesture_axis = _steer_from(displacement) if _touch_swiped else Vector2.ZERO
+	if _touch_jumped: return
+	# A slow upward drag runs down the canal. A brisk upward stroke can
+	# take off from rest or from the player's current steering position.
+	for i in _stroke_samples.size():
+		var sample := _stroke_samples[(_sample_index + i) % _stroke_samples.size()]
+		var from := Vector2(sample.x, sample.y)
+		var stroke := pos - from
+		if _clock - sample.z > FLICK_WINDOW or -stroke.y < SWIPE_DISTANCE or -stroke.y < absf(stroke.x) * 0.65:
+			continue
+		var aim := _steer_from(from - _touch_origin)
+		if aim.length() < 0.25 and _clock - _lifted_at <= REPLANT_TIME:
+			aim = _replant_axis
+		if aim.length() >= 0.25:
+			canal_gesture_axis = aim
+			var radius := lerpf(STEER_DEADZONE, STEER_RADIUS, aim.length())
+			_touch_origin = pos - Vector2(aim.x, -aim.y).normalized() * radius
+		_touch_used = true
+		_touch_swiped = true
+		_touch_jumped = true
+		jump_normal()
+		return
 
 
 func shake_off_water() -> void:
@@ -59,7 +165,7 @@ func shake_off_water() -> void:
 	queue_redraw()
 
 
-func bounce_from_kite() -> void:
+func bounce_from_foe() -> void:
 	velocity.y = JUMP_SPEED * 1.04
 	_air_jump_available = true
 	_jump_buffer = 0.0

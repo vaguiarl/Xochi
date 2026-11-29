@@ -62,10 +62,10 @@ func walk(x: float, lane: float) -> void:
 			return
 	check(false,"Could not settle at takeoff (%s, %s)" % [roundi(x), roundi(lane)])
 
-func land(body: Node2D, x_offset: float, twice := false) -> void:
+func land(body: Node2D, x_offset: float, twice := false, lane_offset := 0.0) -> void:
 	var initial := jumps
 	var misses: int = level.misses
-	var lane: float = level.depth.lane_at(body)
+	var lane: float = level.depth.lane_at(body) + lane_offset
 	aim(body.position.x + x_offset, lane)
 	jump()
 	for i in 180:
@@ -81,6 +81,11 @@ func land(body: Node2D, x_offset: float, twice := false) -> void:
 		if level.misses != misses: break
 		aim(body.position.x + x_offset, lane)
 	check(false,"Did not land on " + body.name)
+
+func cross_moth_lane(sol: Node2D, mooring: Node2D, landing_offset: float) -> void:
+	# Pass the lantern on the outer side of El Sol and land on that side of the quay.
+	await walk(sol.position.x + 63, level.depth.lane_at(sol) + 35)
+	await land(mooring, landing_offset, false, 95)
 
 func switch_view(expected: bool) -> void:
 	if stick_held: stick(0,0)
@@ -203,8 +208,7 @@ func run() -> void:
 	if not check(absf(level.depth.lateral-level.depth.lane_at(fiesta)) < 4.0 and standing_on(fiesta), "Reenter on the moving Fiesta deck"): return
 	await walk(fiesta.position.x+25,level.depth.lane_at(fiesta)+18)
 	await land(sol, -70)
-	await walk(sol.position.x+63,level.depth.lane_at(sol)-14)
-	await land(mooring, 68)
+	await cross_moth_lane(sol, mooring, 68)
 	await walk(mooring.position.x+89,level.depth.lane_at(mooring))
 	if not check(level.checkpoint==1 and level.misses==0,"Clean rear route reaches its middle checkpoint"): return
 	await lateral_miss(mooring)
