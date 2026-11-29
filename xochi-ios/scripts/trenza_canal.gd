@@ -23,7 +23,6 @@ func _configure_course() -> void:
 	mixed_delivery = true
 	delivery_index = 3
 	stage_title = "La trenza del canal"
-	song = load("res://assets/audio/music/fiesta_de_xochi.ogg")
 	song_start = 30.0
 	delivery_limit = 36.0
 	delivery_express_seconds = 20.0

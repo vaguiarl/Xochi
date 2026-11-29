@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/garden-quay.png-213e99d4f637a4a95ae38d89f53f7
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.96
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/chinampa-friends.webp-660d46036ce3b2fc2766368
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.96
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

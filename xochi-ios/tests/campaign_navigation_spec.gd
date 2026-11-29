@@ -35,12 +35,22 @@ func press(id: String) -> void:
 	if not check(is_instance_valid(button) and button.is_visible_in_tree(), "Missing visible " + id): return
 	var point := button.get_global_rect().get_center()
 	if not check(root.get_visible_rect().has_point(point), "Touch target outside the viewport: " + id): return
+	var changes_route := not button.disabled and (id == "NextStage" or id.begins_with("Stage_"))
+	var source := level.get_instance_id()
 	for down in [true, false]:
 		var event := InputEventScreenTouch.new()
 		event.position = point
 		event.pressed = down
 		root.push_input(event, true)
 		await step()
+	if changes_route:
+		var deadline := Time.get_ticks_msec() + 15000
+		while current_scene == null or current_scene.get_instance_id() == source:
+			if Time.get_ticks_msec() >= deadline:
+				push_error("Timed out opening route from " + id)
+				quit(1)
+				return
+			await step()
 	for i in 8: await step()
 	bind_game()
 

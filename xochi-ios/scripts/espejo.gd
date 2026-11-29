@@ -9,7 +9,6 @@ func _configure_course() -> void:
 	stage_index = 3
 	course_width = 2250.0
 	finish_x = 2040.0
-	song = load("res://assets/audio/music/music_boss.ogg")
 	song_start = 39.0
 	next_scene = "res://fiesta.tscn"
 	hint_en = "Dark Xochi guards the water. Land on her golden flower."

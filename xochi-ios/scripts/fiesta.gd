@@ -7,7 +7,6 @@ func _configure_course() -> void:
 	stage_index = 4
 	stage_title = "Fiesta de Xochi"
 	next_scene = ""
-	song = load("res://assets/audio/music/fiesta_de_xochi.ogg")
 	song_start = 0
 	loop_song = false
 	course_width = 2370

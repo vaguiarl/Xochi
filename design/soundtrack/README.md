@@ -36,7 +36,7 @@ I checked the full length of all ten masters with local Spanish speech recogniti
 | Fiesta de Xochi | `154a250c` | Jan 31 | finale and fiesta_de_xochi |
 | Xochi la oaxalotla_noche | `47903d84` | Jan 31 | night |
 
-For the sung finale, use `fiesta_de_xochi.ogg` or `music_finale.ogg`. The similar-looking `music_fiesta.ogg` carries the ID for Last Bloom of Oaxolotl.
+The iOS game ships `fiesta_de_xochi.ogg` for both the canal and the classic finale. The older `music_finale.ogg` is another encoding of the same 145.76-second stereo performance. The similar-looking `music_fiesta.ogg` carries the ID for Last Bloom of Oaxolotl.
 
 For a new export, read its tags first with `ffprobe -v error -show_entries format_tags=comment:stream_tags=comment -of json FILE`. When the ID exists here, reuse the entry. For a new master, check the audio for intelligible words and save one time cue. A Spanish speech-recognition pass on singing can mangle names and hallucinate phrases over instruments. This index uses coherent passages about Xochi, plus the source and version records. Treat exact wording as approximate until Victor supplies a lyric sheet. The searched project files and history yielded no lyric sheet or master titled “Guajolota.” Victor’s name for the songs remains useful, especially since the filenames use several spellings.
 

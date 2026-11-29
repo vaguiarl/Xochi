@@ -428,6 +428,14 @@ func show_card(complete: bool) -> void:
 	if not complete:
 		_action(column, "Chapters", level.words("Other adventures", "Otras aventuras"), level.open_chapters)
 
+func show_route_loading() -> void:
+	_caption(_card_column(level.finished), level.words("Opening route…", "Abriendo ruta…"), 30, BODY)
+
+func show_route_failure() -> void:
+	var column := _card_column(level.finished)
+	_caption(column, level.words("Couldn’t open this route.", "No se pudo abrir esta ruta."), 30, BODY)
+	_action(column, "StageBack", level.words("Back", "Volver"), show_card.bind(level.finished))
+
 func show_stage_picker() -> void:
 	var column := _card_column(false)
 	_caption(column, level.words("Canal stages", "Etapas del canal"), 45, TITLE)

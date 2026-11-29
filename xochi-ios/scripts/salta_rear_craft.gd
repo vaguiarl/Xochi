@@ -11,28 +11,49 @@ const OCEAN := Color("#225973")
 const RED := Color("#ba4042")
 const JADE := Color("#298879")
 
+# Every craft in the same canal view shares these immutable surface materials.
+class Materials:
+	var paint := painted()
+	var wood := painted(CEDAR)
+	var stone := painted(STONE)
+	var quay := painted(QUAY_FACE)
+	var wake := StandardMaterial3D.new()
+	var motifs: Dictionary[Texture2D, StandardMaterial3D] = {}
+
+	func _init() -> void:
+		wake.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		wake.vertex_color_use_as_albedo = true
+		wake.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wake.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	func motif(texture: Texture2D) -> StandardMaterial3D:
+		if not motifs.has(texture):
+			motifs[texture] = painted(texture)
+		return motifs[texture]
+
+	static func painted(texture: Texture2D = null) -> StandardMaterial3D:
+		var material := StandardMaterial3D.new()
+		material.albedo_texture = texture
+		material.roughness = .86
+		material.vertex_color_use_as_albedo = true
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		if texture == QUAY_FACE:
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			material.alpha_scissor_threshold = .42
+		return material
+
 var canopy: Node3D
 var arch: Sprite3D
 var flower: Sprite3D
 var wake: MeshInstance3D
-var _sections := {}
-var _styles := {}
+var _sections: Dictionary[Material, SurfaceTool] = {}
+var _materials: Materials
 var _holder: Node3D
 var _top := 0.0
 
-
-func _material(color: Color, tex: Texture2D = null) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.albedo_texture = tex
-	mat.roughness = .86
-	mat.vertex_color_use_as_albedo = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if tex == QUAY_FACE:
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = .42
-	return mat
+func _init(materials: Materials) -> void:
+	_materials = materials
 
 
 func _start(to: Node3D) -> void:
@@ -40,13 +61,14 @@ func _start(to: Node3D) -> void:
 	_sections.clear()
 
 
-func _face(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color, key := "paint", uv := Rect2(0,0,1,1)) -> void:
-	if not _sections.has(key):
+func _face(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color, material: Material = null, uv := Rect2(0,0,1,1)) -> void:
+	if material == null: material = _materials.paint
+	if not _sections.has(material):
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		surface.set_material(_styles[key])
-		_sections[key] = surface
-	var target: SurfaceTool = _sections[key]
+		surface.set_material(material)
+		_sections[material] = surface
+	var target: SurfaceTool = _sections[material]
 	var points := [a,b,c,d]
 	var uvs := [uv.position,Vector2(uv.end.x,uv.position.y),uv.end,Vector2(uv.position.x,uv.end.y)]
 	var normal := (b-a).cross(c-a).normalized()
@@ -68,40 +90,32 @@ func _finish() -> void:
 	_sections.clear()
 
 
-func _box(x1: float, x2: float, z1: float, z2: float, low: float, high: float, color: Color, key := "paint", uv := Rect2(0,0,1,1)) -> void:
+func _box(x1: float, x2: float, z1: float, z2: float, low: float, high: float, color: Color, material: Material = null, uv := Rect2(0,0,1,1)) -> void:
 	var a := Vector3(x1,high,z1)
 	var b := Vector3(x2,high,z1)
 	var c := Vector3(x2,high,z2)
 	var d := Vector3(x1,high,z2)
 	var drop := Vector3.DOWN*(high-low)
-	_face(a,b,c,d,color,key,uv)
-	_face(a+drop,b+drop,b,a,color.darkened(.12),key,uv)
-	_face(b+drop,c+drop,c,b,color.darkened(.11),key,uv)
-	_face(c+drop,d+drop,d,c,color.darkened(.18),key,uv)
-	_face(d+drop,a+drop,a,d,color.darkened(.04),key,uv)
-
-
-func _palette() -> void:
-	_styles["paint"] = _material(Color.WHITE)
-	_styles["wood"] = _material(Color.WHITE,CEDAR)
-	_styles["stone"] = _material(Color.WHITE,STONE)
-	_styles["quay"] = _material(Color.WHITE,QUAY_FACE)
+	_face(a,b,c,d,color,material,uv)
+	_face(a+drop,b+drop,b,a,color.darkened(.12),material,uv)
+	_face(b+drop,c+drop,c,b,color.darkened(.11),material,uv)
+	_face(c+drop,d+drop,d,c,color.darkened(.18),material,uv)
+	_face(d+drop,a+drop,a,d,color.darkened(.04),material,uv)
 
 
 func build_quay(width: float, length: float, water_depth := 65.0) -> void:
-	_palette()
 	_start(self)
 	var half := width
 	# The cap is level with the physics surface. Separate repeating UVs keep
 	# the paving's scale fixed on both long launch docks and short moorings.
-	_box(-half,half,0,-length,-19,0,Color.WHITE,"stone",Rect2(0,0,width*2/200.0,length/200.0))
+	_box(-half,half,0,-length,-19,0,Color.WHITE,_materials.stone,Rect2(0,0,width*2/200.0,length/200.0))
 	for edge in [-1.0,1.0]:
 		var x: float = half*edge
 		_face(Vector3(x,0,0),Vector3(x,0,-length),Vector3(x,-64,-length),Vector3(x,-64,0),
-			Color.WHITE,"quay",Rect2(.03,.13,.92,.83))
+			Color.WHITE,_materials.quay,Rect2(.03,.13,.92,.83))
 	for z: float in [0,-length]:
 		_face(Vector3(-half,0,z),Vector3(half,0,z),Vector3(half,-65,z),Vector3(-half,-65,z),
-			Color.WHITE,"quay",Rect2(.02,.125,.96,.855))
+			Color.WHITE,_materials.quay,Rect2(.02,.125,.96,.855))
 	# The lantern terrace stands on masonry piers, down to the waterline.
 	if water_depth > 92.0:
 		var spacing := 100.0
@@ -110,7 +124,7 @@ func build_quay(width: float, length: float, water_depth := 65.0) -> void:
 			var z := -lerpf(10.0, length - 10, float(i) / (piers - 1))
 			for side in [-1, 1]:
 				var x := float(side) * (half - 14.0)
-				_box(x-9,x+9,z+9,z-9,-water_depth-4,-53,Color("#947c69"),"stone",Rect2(0,0,.25,1.15))
+				_box(x-9,x+9,z+9,z-9,-water_depth-4,-53,Color("#947c69"),_materials.stone,Rect2(0,0,.25,1.15))
 				_box(x-13,x+13,z+12,z-12,-75,-58,Color("#dbc597"))
 	# Light end stones and turquoise glazed inserts give both moorings readable lips.
 	for z: float in [-3,-length+4]:
@@ -122,8 +136,7 @@ func build_quay(width: float, length: float, water_depth := 65.0) -> void:
 
 
 func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
-	_palette()
-	_styles["motif"] = _material(Color.WHITE,boat.texture)
+	var motif := _materials.motif(boat.texture)
 	_start(self)
 	var length := float(boat.width)
 	var paint := boat.texture as Texture2D
@@ -141,7 +154,7 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 		var z2: float = zrows[i+1]
 		var uv_length := (z1-z2)/138.0
 		_face(Vector3(-q1,0,z1),Vector3(q1,0,z1),Vector3(q2,0,z2),Vector3(-q2,0,z2),
-			Color("#e8c7a7"),"wood",Rect2(0,uv_start,1,uv_length))
+			Color("#e8c7a7"),_materials.wood,Rect2(0,uv_start,1,uv_length))
 		uv_start += uv_length
 		for side in [-1.0,1.0]:
 			var p := Vector3(q1*side,0,z1)
@@ -154,7 +167,7 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 	for z: float in [zrows[0],zrows[4]]:
 		var h := half*.91
 		_face(Vector3(-h,0,z),Vector3(h,0,z),Vector3(h-4,-23,z),Vector3(-h+4,-23,z),
-			Color.WHITE,"motif",Rect2(.30,.80,.58,.13))
+			Color.WHITE,motif,Rect2(.30,.80,.58,.13))
 		_box(-h,h,z+1,z-1,-3,.5,GOLD)
 	# Four marigolds and a rising ribbon on the painted stern. All decoration is
 	# flush with this one panel, leaving its width and edge unambiguous.
@@ -176,7 +189,7 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 		var x2 := maxf(inner,outer)
 		for z: float in [length*.21,-length*.19]:
 			_box(x1,x2,z+4,z-4,0,5.4,primary)
-		_box(x1-.5,x2+.5,length*.25,-length*.23,5.4,7.0,Color("#e2b77b"),"wood")
+		_box(x1-.5,x2+.5,length*.25,-length*.23,5.4,7.0,Color("#e2b77b"),_materials.wood)
 	# Painted longitudinal rails flank a continuous deck and leave the stern
 	# open. Fine cedar grain and the brass trim survive minification.
 	for side in [-1.0,1.0]:
@@ -191,7 +204,7 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 	var roof_half := half*.78
 	for x: float in [-roof_half+2,roof_half-2]:
 		for z: float in [near_z-2,far_z+2]:
-			_box(x-1.45,x+1.45,z+1.55,z-1.55,0,_top,Color("#8c4932"),"wood")
+			_box(x-1.45,x+1.45,z+1.55,z-1.55,0,_top,Color("#8c4932"),_materials.wood)
 			_box(x-1.65,x+1.65,z+1.65,z-1.65,5,8,GOLD)
 			_box(x-1.65,x+1.65,z+1.65,z-1.65,_top-10,_top-7,trim)
 	_finish()
@@ -212,7 +225,7 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 	var span := roof_half*.74
 	_face(Vector3(-span,_top+.36,near_z-3),Vector3(span,_top+.36,near_z-3),
 		Vector3(span,_top+.36,far_z+3),Vector3(-span,_top+.36,far_z+3),
-		Color.WHITE,"motif",Rect2(.48,.36,.28,.082))
+		Color.WHITE,motif,Rect2(.48,.36,.28,.082))
 	_box(-roof_half,roof_half,near_z+1.35,near_z-1,_top-3,_top+.65,GOLD)
 	_box(-roof_half,roof_half,far_z+1,far_z-1.35,_top-3,_top+.65,GOLD)
 	_finish()
@@ -233,14 +246,9 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 
 func _build_wake(half: float, length: float) -> void:
 	wake = MeshInstance3D.new()
-	var foam := StandardMaterial3D.new()
-	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	foam.vertex_color_use_as_albedo = true
-	foam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	foam.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var ripple := SurfaceTool.new()
 	ripple.begin(Mesh.PRIMITIVE_TRIANGLES)
-	ripple.set_material(foam)
+	ripple.set_material(_materials.wake)
 	for side in [-1.0,1.0]:
 		for band in 2:
 			var previous := Vector3.ZERO

@@ -3,51 +3,23 @@
 set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
 # Detect older archives when a simulator patch or build flag changes.
-recipe=$(cd "$project" && shasum -a 256 ios/build_simulator_engine.sh ios/patches/simulator-{angle,astc}.patch | shasum -a 256 | cut -d' ' -f1)
+recipe=$(cd "$project" && shasum -a 256 ios/build_simulator_engine.sh ios/engine_dependencies.sh ios/patches/simulator-{angle,astc}.patch | shasum -a 256 | cut -d' ' -f1)
 if [ "${1:-}" = --fingerprint ]; then
   printf '%s\n' "$recipe"
   exit 0
 fi
-source "$project/ios/simulator_dependencies.sh"
+source "$project/ios/engine_dependencies.sh"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 cache="$project/ios/build/simulator-gpu"
 stage="$cache/engine"
-commit=5b4e0cb0fd279832bbdd69fed5354d4e5ad26f88
 mkdir -p "$stage"
 touch "$project/ios/build/.gdignore"
 
-if [ -n "${GODOT_SOURCE:-}" ]; then
-  upstream=$(cd "$GODOT_SOURCE" && pwd)
-else
-  upstream="$cache/godot-$commit"
-  if [ ! -f "$upstream/SConstruct" ]; then
-    fetch_simulator_dependency "https://codeload.github.com/godotengine/godot/tar.gz/$commit" \
-      "$cache/godot-$commit.tar.gz" b3d705612228c09083d55a89ed3ea7381e6181387ecfdb74fd5cf9733b28eee6
-    unpack=$(mktemp -d "$cache/upstream.XXXXXX")
-    tar -xzf "$cache/godot-$commit.tar.gz" -C "$unpack"
-    mv "$unpack/godot-$commit" "$upstream"
-    rmdir "$unpack"
-  fi
-fi
-if [ ! -f "$upstream/SConstruct" ] || [ "$upstream" = "$stage" ]; then
-  echo "GODOT_SOURCE must identify an unmodified Godot 4.7-stable checkout." >&2
-  exit 1
-fi
-# A source checkout can have a multi-gigabyte native build. Keep that build and
-# its SCons state outside our simulator copy.
-rsync -a --exclude '/bin/' --exclude '/.git/' --exclude '.sconsign*' --exclude '__pycache__/' "$upstream/" "$stage/"
+prepare_godot_source "$cache" "$stage"
 rm -f "$stage/platform/ios/xochi_angle_layer.inc"
 patch -s -f -p1 -d "$stage" < "$project/ios/patches/simulator-angle.patch"
 patch -s -f -p1 -d "$stage" < "$project/ios/patches/simulator-astc.patch"
 
-if [ -z "${SCONS_BIN:-}" ]; then
-  SCONS_BIN="$cache/tooling/bin/scons"
-  if [ ! -x "$SCONS_BIN" ]; then
-    python3 -m venv "$cache/tooling"
-    printf '%s\n' 'scons==4.11.1 --hash=sha256:454cef364348053422696e3d2ecb4fa593c96a624f955842eaaea64f95c8d11d' | \
-      "$cache/tooling/bin/pip" install --disable-pip-version-check --only-binary=:all: --require-hashes -r /dev/stdin
-  fi
-fi
 cd "$stage"
 "$SCONS_BIN" \
   platform=ios target=template_debug arch=arm64 simulator=yes \

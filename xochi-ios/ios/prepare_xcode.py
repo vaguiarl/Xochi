@@ -1,12 +1,51 @@
 #!/usr/bin/env python3
 """Finalize generated project metadata; never applies a real signing identity."""
 from pathlib import Path
+import filecmp
+import json
 import plistlib
 import re
+import subprocess
 import sys
+from xml.etree import ElementTree
 
 project = Path(sys.argv[1])
 app = Path(sys.argv[2])
+export_mode = sys.argv[3] if len(sys.argv) > 3 else "debug"
+
+
+def compress_duplicate_launch_painting(app):
+    # One resolution-independent image serves the edge-to-edge landscape storyboard.
+    splash = app / 'Images.xcassets' / 'SplashImage.imageset'
+    double, triple = splash / 'splash@2x.png', splash / 'splash@3x.png'
+    if not double.is_file() or not triple.is_file() or not filecmp.cmp(double, triple, shallow=False):
+        return
+    storyboard = ElementTree.parse(app / 'Launch Screen.storyboard')
+    views = storyboard.findall(".//imageView[@image='SplashImage']")
+    if not views or any(view.get('contentMode') != 'scaleAspectFill' for view in views):
+        return
+    alpha = subprocess.check_output(['/usr/bin/sips', '-g', 'hasAlpha', str(triple)], text=True)
+    if 'hasAlpha: no' not in alpha:
+        return
+    catalog = splash / 'Contents.json'
+    contents = json.loads(catalog.read_text())
+    # Preserve catalogs with additional appearances or device-specific artwork.
+    if contents['images'] != [
+        {'idiom': 'universal', 'scale': '1x'},
+        {'idiom': 'universal', 'scale': '2x', 'filename': double.name},
+        {'idiom': 'universal', 'scale': '3x', 'filename': triple.name},
+    ]:
+        return
+    painting = splash / 'canal.jpg'
+    subprocess.run(['/usr/bin/sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '94',
+                    str(triple), '--out', str(painting)], check=True, stdout=subprocess.DEVNULL)
+    contents['images'] = [{'idiom': 'universal', 'filename': painting.name}]
+    catalog.write_text(json.dumps(contents, indent=2) + '\n')
+    double.unlink()
+    triple.unlink()
+
+
+compress_duplicate_launch_painting(app)
 pbx = project / 'project.pbxproj'
 text = pbx.read_text()
 text = re.sub(r'DEVELOPMENT_TEAM = "?(UNSIGNED|SIMULATOR)"?;', 'DEVELOPMENT_TEAM = "";', text)
@@ -15,6 +54,12 @@ text = text.replace('CODE_SIGN_IDENTITY = "Apple Distribution";', 'CODE_SIGN_IDE
 # Godot's recursive search expands DerivedData and old build products on a rebuild.
 # Dependencies are explicitly referenced in the Xcode project; a flat inherited path is sufficient.
 text = text.replace('"$(PROJECT_DIR)/**"', '"$(PROJECT_DIR)"')
+# Release exports replace only the device engine with a GLES build. The stock
+# simulator slice still needs the XCFramework's simulator library.
+if export_mode == 'release':
+    exclude = '"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]" = "$(inherited) MoltenVK.xcframework";'
+    if exclude not in text:
+        text = text.replace('SDKROOT = iphoneos;', exclude + '\n\t\t\t\tSDKROOT = iphoneos;')
 es_id = '58BC40A76FB64CE6A357018D'
 if es_id not in text:
     text = text.replace('/* End PBXFileReference section */', f'\t\t{es_id} /* es */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; }};\n/* End PBXFileReference section */')

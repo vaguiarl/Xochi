@@ -48,7 +48,7 @@ int main(int argc, char **argv) {
 def build_fixture(work, output, bundle_id, first_race, soak_seconds=0):
     project = work / "project"
     project.mkdir()
-    for name in ("assets", "scripts"):
+    for name in ("assets", "scripts", "addons"):
         shutil.copytree(ROOT / name, project / name)
     for scene in ROOT.glob("*.tscn"):
         shutil.copy2(scene, project)
@@ -56,9 +56,11 @@ def build_fixture(work, output, bundle_id, first_race, soak_seconds=0):
     for name in DRIVER:
         for file in (ROOT / "tests").glob(f"{name}.gd*"):
             shutil.copy2(file, project / "tests")
-    imported = ROOT / ".godot/imported"
-    if imported.is_dir():
-        shutil.copytree(imported, project / ".godot/imported")
+    # Hash-keyed editor textures can be reused between isolated fixture exports.
+    for cache in ("imported", "canal_astc8_v1"):
+        source = ROOT / ".godot" / cache
+        if source.is_dir():
+            shutil.copytree(source, project / ".godot" / cache)
 
     # Godot accepts repeated sections; later values override the production entry point.
     settings = (ROOT / "project.godot").read_text()

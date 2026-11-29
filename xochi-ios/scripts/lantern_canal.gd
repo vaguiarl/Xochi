@@ -7,7 +7,6 @@ func _configure_course() -> void:
 	delivery_index = 2
 	stage_index = 0
 	stage_title = "Noche de faroles"
-	song = load("res://assets/audio/music/music_night.ogg")
 	song_start = 14.0
 	delivery_limit = 30.0
 	delivery_express_seconds = 13.0

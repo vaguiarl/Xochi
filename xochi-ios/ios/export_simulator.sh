@@ -2,7 +2,7 @@
 # Export Salta with the arm64 simulator EGL/Metal layer and its matching GLES library.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source "$PWD/ios/simulator_dependencies.sh"
+source "$PWD/ios/engine_dependencies.sh"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 cache="$PWD/ios/build/simulator-gpu"
 library="${GODOT_SIMULATOR_ARM64_LIBRARY:-$cache/libgodot-angle-arm64.a}"
@@ -45,9 +45,9 @@ fi
 # Pin both the download and the source license included with the simulator app.
 angle_version=v2.1.28252
 angle_zip="$cache/angle-xcframeworks-$angle_version.zip"
-fetch_simulator_dependency "https://github.com/EdgeFirstAI/angle-package/releases/download/$angle_version/angle-xcframeworks-$angle_version.zip" \
+fetch_engine_dependency "https://github.com/EdgeFirstAI/angle-package/releases/download/$angle_version/angle-xcframeworks-$angle_version.zip" \
   "$angle_zip" 59e4b1f68956c92441cde4dca0e9eb1a835bbccd107cefdd1d3d3d60e27410be
-fetch_simulator_dependency "https://raw.githubusercontent.com/google/angle/c053bf85793b/LICENSE" \
+fetch_engine_dependency "https://raw.githubusercontent.com/google/angle/c053bf85793b/LICENSE" \
   "$cache/ANGLE-LICENSE.txt" bf4da21bd20bcfb5b60b7ecc67fa864a79be049e21d6178076887f178dd6c71a
 frameworks="$cache/Frameworks"
 mkdir -p "$frameworks"

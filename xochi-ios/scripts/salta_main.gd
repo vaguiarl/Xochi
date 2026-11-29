@@ -11,7 +11,11 @@ const Kite := preload("res://scripts/salta_kite.gd")
 const JUMP := preload("res://assets/audio/sfx/jump_small.ogg")
 const AIR := preload("res://assets/audio/sfx/jump_super.ogg")
 const FLOWER := preload("res://assets/audio/sfx/flower.ogg")
-var song: AudioStreamOggVorbis
+# Bundle the chosen paintings and recording with the route's threaded scene load.
+@export var song: AudioStreamOggVorbis
+@export var side_painting: Texture2D
+@export var canal_painting: Texture2D
+var _opening_route := false
 var song_start := 34.0
 var loop_song := true
 var stage_index := 0
@@ -83,18 +87,11 @@ func _ready() -> void:
 	back.layer = -10
 	add_child(back)
 	scenery.corner_foliage = false
-	var plates := ["res://assets/canal-dawn.png", "res://assets/canal-mercado.webp", "res://assets/canal-moonwake.png", "res://assets/canal-espejo.webp", "res://assets/canal-fiesta.webp"]
-	if flower_delivery and not mixed_delivery:
-		# These routes always use the canal camera.
-		scenery.plate_path = ""
-	else:
-		var side_stage := 4 if mixed_delivery else stage_index
-		scenery.plate_path = plates[side_stage]
-		scenery.preserve_plate_aspect = side_stage > 0
+	scenery.plate_path = ""
+	scenery.texture = side_painting
+	scenery.preserve_plate_aspect = mixed_delivery or stage_index > 0
 	back.add_child(scenery)
 	music.name = "SaltaSong"
-	if song == null:
-		song = load("res://assets/audio/music/music_upscroller.ogg")
 	var recording := song.duplicate() as AudioStreamOggVorbis
 	recording.loop = loop_song
 	music.stream = recording
@@ -444,7 +441,7 @@ func _can_claim_checkpoint() -> bool:
 	return true
 
 func toggle_menu() -> void:
-	if finished: return
+	if finished or _opening_route: return
 	menu_open = not menu_open
 	player.clear_input()
 	player.active = not menu_open and not retrying
@@ -453,6 +450,7 @@ func toggle_menu() -> void:
 	else: hud.close_card()
 
 func replay() -> void:
+	if _opening_route: return
 	menu_open = false
 	retrying = false
 	finished = false
@@ -495,18 +493,52 @@ func _on_course_replay() -> void:
 
 func open_delivery(index: int) -> void:
 	if index >= 0 and index < campaign.DELIVERY_SCENES.size():
-		get_tree().change_scene_to_file(campaign.DELIVERY_SCENES[index])
+		_open_route(campaign.DELIVERY_SCENES[index])
 
 func open_next_stage() -> void:
 	if finished and not next_scene.is_empty():
-		get_tree().change_scene_to_file(next_scene)
+		_open_route(next_scene)
 
 func open_stage(index: int) -> void:
 	if index >= 0 and index <= campaign.highest_unlocked and index < campaign.SCENES.size():
-		get_tree().change_scene_to_file(campaign.SCENES[index])
+		_open_route(campaign.SCENES[index])
 
 func open_chapters() -> void:
-	get_tree().change_scene_to_file("res://companion.tscn")
+	_open_route("res://companion.tscn")
+
+func _open_route(path: String) -> void:
+	if _opening_route: return
+	_opening_route = true
+	var error := ResourceLoader.load_threaded_request(path, "PackedScene")
+	if error != OK:
+		_route_failed(path)
+		return
+	if is_instance_valid(hud.overlay):
+		hud.overlay.process_mode = Node.PROCESS_MODE_DISABLED
+	_finish_route_request(get_tree(), weakref(self), path)
+
+# The initiating scene may disappear while a read is in progress. Consume the
+# request exactly once even then, so Godot can release its cached result.
+static func _finish_route_request(tree: SceneTree, source: WeakRef, path: String) -> void:
+	var show_status_at := Time.get_ticks_msec() + 180
+	var showed_status := false
+	await tree.process_frame
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		var previous = source.get_ref()
+		if not showed_status and Time.get_ticks_msec() >= show_status_at and previous != null and previous == tree.current_scene:
+			previous.hud.show_route_loading()
+			showed_status = true
+		await tree.process_frame
+	var route := ResourceLoader.load_threaded_get(path) as PackedScene
+	var previous = source.get_ref()
+	if previous == null or previous != tree.current_scene: return
+	if route == null or tree.change_scene_to_packed(route) != OK:
+		previous._route_failed(path)
+
+func _route_failed(path: String) -> void:
+	push_error("Could not open route: " + path)
+	_opening_route = false
+	hud.show_route_failure()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:

@@ -374,7 +374,7 @@ func _on_win() -> void:
 	boss.active = false
 	if voice: voice.stop()
 	scenery.completed = true
-	_crossfade_music("music_finale")
+	_crossfade_music("fiesta_de_xochi")
 	save.data.completed = true
 	_update_hud()
 	_persist()

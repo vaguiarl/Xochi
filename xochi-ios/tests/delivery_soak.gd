@@ -24,7 +24,7 @@ func run() -> void:
 		level = null
 		player = null
 		playback = null
-		await visit_quays(round_number)
+		await visit_quays(round_number, true)
 		held = ""
 		stick_held = false
 		strafe_speed = 0

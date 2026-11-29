@@ -1,6 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/salta_main.gd" id="1"]
+[ext_resource type="AudioStreamOggVorbis" path="res://assets/audio/music/music_upscroller.ogg" id="song"]
+[ext_resource type="Texture2D" path="res://assets/canal-dawn.png" id="side_painting"]
 
 [node name="Salta" type="Node2D"]
 script = ExtResource("1")
+song = ExtResource("song")
+side_painting = ExtResource("side_painting")

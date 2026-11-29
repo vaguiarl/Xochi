@@ -7,7 +7,6 @@ func _configure_course() -> void:
 	delivery_index = 1
 	stage_index = 0
 	stage_title = "Mercado flotante"
-	song = load("res://assets/audio/music/music_world3.ogg")
 	song_start = 36.0
 	delivery_limit = 37.0
 	delivery_express_seconds = 17.0

@@ -103,6 +103,28 @@ func switch_view(expected: bool) -> void:
 			and level.music.get_playback_position() + .002 >= playhead, "Changing the camera must preserve this exact jump, world and playing song"): return
 	mark("canal view" if expected else "side view")
 
+func check_canal_cues() -> bool:
+	var canal = level.rear_layer.get_child(0)
+	var batch: MultiMesh = canal._cues
+	var quad := batch.mesh
+	var feet := player.position
+	var states: Array[StringName] = []
+	for crow in level.crows:
+		states.append(crow.state)
+		crow.state = &"warning"
+	player.position.x = 0
+	canal._update_telegraphs()
+	var all_visible := batch.visible_instance_count
+	player.position.x = level.quays.back().position.x + level.quays.back().width
+	canal._update_telegraphs()
+	var all_hidden := batch.visible_instance_count == 0
+	player.position = feet
+	for i in level.crows.size(): level.crows[i].state = states[i]
+	canal._update_telegraphs()
+	return check(all_visible == 25 and all_hidden and batch == canal._cues and batch.mesh == quad
+			and batch.visible_instance_count >= 9 and batch.instance_count == all_visible,
+			"Reuse the same canal cue batch as the two crow warnings and kite ribbon enter and leave view")
+
 func lateral_miss(mooring: Node2D, expected_checkpoint := 1) -> void:
 	var original: AudioStreamPlayback = level.music.get_stream_playback()
 	var previous: float = level.music.get_playback_position()
@@ -148,6 +170,7 @@ func run() -> void:
 	if not check(level.stage_index==0 and not level.depth.active and level.music.playing, "Start at the normal side-view Salta entry"): return
 	switch_view(true)
 	if not movie:
+		if not check_canal_cues(): return
 		var start_x := player.position.x
 		stick(0,-1)
 		for i in 16: await step()

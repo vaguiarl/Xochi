@@ -5,7 +5,6 @@ const BUOY_X := 3270.0
 func _configure_course() -> void:
 	stage_index = 1
 	stage_title = "Las corrientes"
-	song = load("res://assets/audio/music/music_world3.ogg")
 	song_start = 36.0
 	course_width = 4750
 	finish_x = 4420

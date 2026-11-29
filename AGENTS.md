@@ -12,6 +12,10 @@ Start a music or platformer design task with the [vocal soundtrack index](design
 
 This adapts Victor’s research-model-router and Spotify Engineering’s bulk-reader / scoped-writer approach. Its local named roles request Luna for bounded reading and writing. Fresh contexts and short receipts keep the catalog and entire conversation out of repeated prompts. For a cost comparison, record total usage including workers and retries when the client exposes it. Report unknown when it does not.
 
+## iOS compression
+
+Victor’s reference is Pied Piper from HBO’s *Silicon Valley*. Aim for a much smaller game while keeping the sung performances, painted canal detail and immediate double jump. Measure the device bundle, peak and settled memory, frame intervals, and whether the song keeps playing through a missed boat.
+
 ## Product review
 
 Ask the project agent `xochi_product_manager` to vet a candidate for a named audience, for example “Vet this build for broad iPhone release.” Give it the revision and the latest [iOS test receipts](xochi-ios/TEST-RESULTS.md). A HOLD records the player-facing problem and the evidence needed to reconsider it. Victor decides when to release.

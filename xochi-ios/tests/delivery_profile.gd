@@ -40,11 +40,19 @@ func announce_entry(scene: String, stage: String, visit: int) -> void:
 		log_file.store_line(line)
 		log_file.flush()
 
-func visit_quays(visit: int) -> void:
-	for scene: String in preload("res://scripts/salta_campaign.gd").DELIVERY_SCENES:
+func visit_quays(visit: int, use_route_picker := false) -> void:
+	var routes := preload("res://scripts/salta_campaign.gd").DELIVERY_SCENES
+	for index in routes.size():
+		var scene: String = routes[index]
 		announce_entry(scene, "quay", visit)
 		var opened := Time.get_ticks_usec()
-		change_scene_to_file(scene)
+		if use_route_picker and current_scene and current_scene.has_method("open_delivery"):
+			if not current_scene.finished:
+				current_scene.toggle_menu()
+			current_scene.hud.show_stage_picker()
+			current_scene.open_delivery(index)
+		else:
+			change_scene_to_file(scene)
 		await scene_changed
 		# Allow previous-scene GPU frees and HUD/font uploads to settle.
 		var first_pair_ms := 0.0

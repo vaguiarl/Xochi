@@ -23,5 +23,8 @@ s=open(p).read().replace('application/app_store_team_id=""', 'application/app_st
 open(p,'w').write(s)
 PY
 "${GODOT_BIN:-/opt/homebrew/bin/godot}" --headless --path . "--export-$mode" iOS "$output.zip"
-python3 ios/prepare_xcode.py "$output.xcodeproj" "$output"
+if [ "$mode" = release ]; then
+  ./ios/build_device_engine.sh "$output.xcframework/ios-arm64/libgodot.a"
+fi
+python3 ios/prepare_xcode.py "$output.xcodeproj" "$output" "$mode"
 printf 'Exported %s project: %s.xcodeproj\n' "$mode" "$output"

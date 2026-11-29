@@ -1,3 +1,28 @@
+# iOS build 0.1.0 (9) · compact iPhone build
+
+| Unsigned arm64 iPhone archive, bytes | Build 8 | Build 9 | Reduction |
+| --- | ---: | ---: | ---: |
+| All app files | 143,850,447 | 81,730,875 | 43.2% |
+| Native executable | 62,495,264 | 34,630,424 | 44.6% |
+| Game pack | 69,625,392 | 39,505,700 | 43.3% |
+| Apple asset catalog | 11,607,976 | 7,472,936 | 35.6% |
+
+Both measurements sum the app files from unsigned arm64 Release archives before Apple thinning. Build 9 compiles the device engine for size with ThinLTO and omits unused modules. The iPhone target also drops the unused MoltenVK static library. Its final executable still links OpenGLES, Speech and Foundation Models. [Local unsigned archive](ios/build/compact-9/Xochi-0.1.0-9.xcarchive) · [Godot engine build options](https://docs.godotengine.org/en/stable/engine_details/development/compiling/optimizing_for_size.html)
+
+The ordinary simulator app and the unsigned device archive carry the same 39,505,700-byte game pack. Seven distinct Suno recordings match build 8 byte for byte. The classic ending now uses the same higher-quality Fiesta file as the canal. The removed file was a second encode of that 145.76-second performance.
+
+Nine opaque paintings and surfaces use native ASTC 8×8 with their original dimensions and mipmaps. The 23 other optimized textures retain every source alpha value. Together these 32 assets occupy 10,992,090 bytes, down from 32,096,898. The more compact painting format slightly softens distant fine detail. In the exported Trenza scene, the decorated boat, orange flowers and mariachi remain distinct. All 16 native icon renditions matched their earlier pixels. [Trenza at 1280 × 720](ios/build/product-review/build9-measurements/trenza-desktop.png)
+
+The menu loads the selected stage’s painting and recording with Godot’s threaded resource API. In three fresh desktop runs per build, the median Flower Run → Trenza button callback took 0.14 ms, down from 96.45 ms. Time until the new scene was playable was 229 ms versus 298 ms. The previous song kept playing while the next route loaded. Double-taps and abandoned requests passed. At Trenza’s ten boats and quays, 48 mesh surfaces now share eight materials including all three distinct painted boat motifs. The same surfaces previously used 36. Geometry, texture assignments and shading matched. The crow and kite now reuse one batch of 25 quad instances in Salta. Their two warning renders matched the originals pixel for pixel. All four deliveries, both held-thumb camera turns, the intentional miss and retry, the five-stage campaign and the older garden finale passed their gameplay checks.
+
+On the iPhone 12 mini simulator running iOS 26.5, the fresh Flower Run HUD appeared in 15.81–16.51 seconds. Relaunch took 2.78–3.57 seconds. A native tap produced a visible jump of 23.8% of screen height, and a native thumb drag started the 32-second timer. During a first run under concurrent Xcode linker load, the automated drag left the timer at 32.0 seconds. The quiet rerun used identical game and executable hashes. [Native jump frames](ios/build/product-review/native-jump-quiet-9/native-jump.jpg)
+
+On the matched four-quay benchmark and clean Trenza race, build 9 measured 18.25 ms at p95 and 28.15 ms at p99, versus 17.48 and 28.80 ms on build 8. Both completed without an active frame interval over 100 ms. Third-visit Trenza process footprint was 82.2 MiB versus 78.8 MiB, with the same reported texture allocation. ANGLE decodes the pack’s ASTC textures on this simulator. Native GPU compression and the slimmer device executable need physical-iPhone memory measurements.
+
+In the 604.4-second simulator endurance test, the driver used the route picker to revisit all four quays 18 times and finished 18 mixed-view Trenza races. All 36 deliberate falls kept the original playback. All 18 races met p95 ≤20 ms and p99 ≤33.3 ms, with zero active intervals over 100 ms. The worst single interval was 82.6 ms, and the slowest race’s p95 was 19.7 ms. The process peaked at 170.6 MiB. Settled Trenza footprint reached 140.2 MiB on the last visit versus 132.3 MiB at the end of build 8’s earlier direct-load endurance run. Every measured quay reported zero orphan nodes. [Ten-minute run](ios/build/product-review/soak-build-9/result.json) · [Matched clean race](ios/build/product-review/matched-build-9/result.json)
+
+The independent product review passed build 9 for local playtesting. Broad release still needs a signed lower-end iPhone run through both perspectives with audio, memory, launch timing and touch measured on the device. The first-boat test also needs unaided English- and Spanish-speaking players. The paired iPhone was unavailable to this Mac. The compact archive is local and unsigned. Apple’s per-device App Thinning report or App Store Connect will report download size. [Apple app-size measurement](https://developer.apple.com/documentation/xcode/reducing-your-app-s-size)
+
 # iOS build 0.1.0 (8) · launch qualification
 
 The iPhone archive and the ordinary installed simulator app contain the same 69,625,392-byte game pack (previously 82,520,488 bytes). Nine opaque paintings and surfaces use native ASTC on iPhone. Fifteen textures with cutouts or irregular dimensions use high-quality WebP, including Xochi, the flying cast and the decorated boats. An authoring comparison found zero changed alpha values across these fifteen images at original resolution. The eight packaged recordings matched the earlier iOS pack byte for byte. The jump physics and painting dimensions are unchanged. The tools report game-pack bytes before App Store processing.

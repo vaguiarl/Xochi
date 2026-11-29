@@ -8,9 +8,6 @@ const Kite := preload("res://scripts/salta_kite.gd")
 const Performer := preload("res://scripts/canal_performer.gd")
 const Craft := preload("res://scripts/salta_rear_craft.gd")
 const PLATE := "res://assets/canal-pov.webp"
-const MARKET_PLATE := "res://assets/mercado-pov.webp"
-const NIGHT_PLATE := "res://assets/faroles-pov.webp"
-const FIESTA_PLATE := "res://assets/trenza-pov.webp"
 const HERO := preload("res://assets/xochi-rear.webp")
 const ARCHES := preload("res://assets/trajinera-arches.webp")
 const FAUNA := preload("res://assets/canal-flight.webp")
@@ -43,8 +40,9 @@ var _splash_ring: MeshInstance3D
 var _spray: Array[MeshInstance3D] = []
 var _last_splash := 0.0
 var _splash_lane := 0.0
-var _cues := ImmediateMesh.new()
-var _cue_material := StandardMaterial3D.new()
+const CROW_DASHES := 8
+const KITE_SEGMENTS := 9
+var _cues := MultiMesh.new()
 var _eye_height := 198.0
 var _was_visible := false
 var _clock := 0.0
@@ -58,14 +56,7 @@ var _lantern_night := false
 func build(game) -> void:
 	level = game
 	_lantern_night = level.flower_delivery and level.delivery_index == 2
-	var plate_path := PLATE
-	if _lantern_night:
-		plate_path = NIGHT_PLATE
-	elif level.flower_delivery and level.delivery_index == 1:
-		plate_path = MARKET_PLATE
-	elif level.mixed_delivery:
-		plate_path = FIESTA_PLATE
-	backdrop.texture = load(plate_path)
+	backdrop.texture = level.canal_painting if level.flower_delivery else load(PLATE)
 	_waterline.shader = preload("res://scripts/canal_waterline.gdshader")
 	backdrop.material = _waterline
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -105,13 +96,14 @@ func build(game) -> void:
 	camera3.current = true
 	_wet_tex = _radial_ink()
 	_flower_tex = _marigold()
+	var craft_materials := Craft.Materials.new()
 	for quay in level.quays:
-		var model := Craft.new()
+		var model := Craft.new(craft_materials)
 		stage.add_child(model)
 		model.build_quay(level.depth.half_width(quay), quay.width, WATER - quay.position.y)
 		_surfaces[quay] = model
 	for boat in level.boats.values():
-		var model := Craft.new()
+		var model := Craft.new(craft_materials)
 		stage.add_child(model)
 		model.build_boat(boat,level.depth.half_width(boat),ARCHES)
 		if boat.can_stroke:
@@ -178,11 +170,20 @@ func build(game) -> void:
 		bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stage.add_child(bead)
 		_spray.append(bead)
-	var cue_model := MeshInstance3D.new()
-	cue_model.mesh = _cues
-	_cue_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_cue_material.vertex_color_use_as_albedo = true
-	_cue_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var cue_material := StandardMaterial3D.new()
+	cue_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cue_material.vertex_color_use_as_albedo = true
+	cue_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var cue_quad := QuadMesh.new()
+	cue_quad.size = Vector2.ONE
+	cue_quad.material = cue_material
+	_cues.transform_format = MultiMesh.TRANSFORM_3D
+	_cues.use_colors = true
+	_cues.mesh = cue_quad
+	_cues.instance_count = level.crows.size() * CROW_DASHES + level.kites.size() * KITE_SEGMENTS
+	_cues.visible_instance_count = 0
+	var cue_model := MultiMeshInstance3D.new()
+	cue_model.multimesh = _cues
 	cue_model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(cue_model)
 	var glint_plane := PlaneMesh.new()
@@ -486,39 +487,37 @@ func _update_splash(lane: float) -> void:
 		_spray[i].position = center+Vector3(ray.x*radius,maxf(0,t*(120+(i*47)%96)-340*t*t),ray.y*radius)
 
 
-func _cue_strip(a: Vector3, b: Vector3, width: float, color: Color) -> void:
-	var side := (b-a).cross(camera3.global_position-a).normalized()*width*.5
-	_cues.surface_set_color(color)
-	for v in [a-side,a+side,b+side,a-side,b+side,b-side]: _cues.surface_add_vertex(v)
+func _cue_strip(index: int, a: Vector3, b: Vector3, width: float, color: Color) -> void:
+	var along := b - a
+	var across := along.cross(camera3.global_position - a).normalized() * width
+	# The unit quad's local Y spans the segment and local X faces its painted width toward the camera.
+	var basis := Basis(across, along, across.cross(along).normalized())
+	_cues.set_instance_transform(index, Transform3D(basis, (a + b) * .5))
+	_cues.set_instance_color(index, color)
 
 
 func _update_telegraphs() -> void:
-	_cues.clear_surfaces()
-	var drawing := false
+	var used := 0
 	for crow in level.crows:
 		if crow.state != &"warning" or crow.position.x < level.player.position.x-60: continue
-		if not drawing:
-			_cues.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_cue_material)
-			drawing = true
 		var lane := float(level.depth.lane_at(crow))
-		for i in 8:
-			var t := (i+1)/9.0
+		for i in CROW_DASHES:
+			var t := (i + 1.0) / (CROW_DASHES + 1.0)
 			var a: Vector2 = crow._dive_point(t-.012)
 			var b: Vector2 = crow._dive_point(t+.012)
-			_cue_strip(_map3(a.x,lane,a.y),_map3(b.x,lane,b.y),3.4,Color("#ffe295"))
+			_cue_strip(used, _map3(a.x,lane,a.y), _map3(b.x,lane,b.y), 3.4, Color("#ffe295"))
+			used += 1
 	for kite in level.kites:
 		if kite.position.x < level.player.position.x-60: continue
-		if not drawing:
-			_cues.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_cue_material)
-			drawing = true
 		var lane := float(level.depth.lane_at(kite))
 		var last_point: Vector2 = kite.position+kite._ribbon_point(0)
-		for i in range(1,10):
-			var point: Vector2 = kite.position+kite._ribbon_point(i/9.0)
-			_cue_strip(_map3(last_point.x,lane,last_point.y),_map3(point.x,lane,point.y),
-				5.8 if kite.state == &"snare" else 3.2,Color("#e988a0"))
+		for i in range(1, KITE_SEGMENTS + 1):
+			var point: Vector2 = kite.position+kite._ribbon_point(float(i)/KITE_SEGMENTS)
+			_cue_strip(used, _map3(last_point.x,lane,last_point.y), _map3(point.x,lane,point.y),
+				5.8 if kite.state == &"snare" else 3.2, Color("#e988a0"))
+			used += 1
 			last_point = point
-	if drawing: _cues.surface_end()
+	_cues.visible_instance_count = used
 
 
 func _draw() -> void:
