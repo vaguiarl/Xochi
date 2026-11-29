@@ -187,6 +187,12 @@ func _passed_target(leg: int) -> bool:
 	return false
 
 func _guide_for_turn() -> void:
+	if level.manual_view:
+		if last_camera_leg != -2:
+			last_camera_leg = -2
+			route_tip = opening_tip
+			_set_guide_text(route_tip)
+		return
 	var section: int = level.camera_leg
 	if section != last_camera_leg:
 		last_camera_leg = section
@@ -257,11 +263,11 @@ func refresh() -> void:
 	if passed:
 		if leg % 2 == 0:
 			var target_name: String = level.boats[level.delivery_boat_ids[leg >> 1]].display_name
-			if level.depth.active:
+			if level.player.canal_controls:
 				instruction.text = level.words("Pull down toward %s", "Retrocede hacia %s") % target_name
 			else:
 				instruction.text = level.words("Go left toward %s", "Vuelve a la izquierda a %s") % target_name
 		elif cue == &"bridge_arch":
-			instruction.text = level.words("Go left to the paper arch", "Vuelve al arco de papel")
+			instruction.text = level.words("Pull down toward the paper arch", "Retrocede hacia el arco de papel") if level.player.canal_controls else level.words("Go left to the paper arch", "Vuelve al arco de papel")
 		else:
 			instruction.text = level.words("Pull down toward the basket", "Retrocede hacia la canasta")

@@ -22,6 +22,7 @@ var cross_drift := 0.0
 var cross_frequency := 0.0
 var cross_phase := 0.0
 var roof_y := 0.0
+var painted_roof_y := 0.0
 var roof_span := Vector2.ZERO
 var has_flower := false
 var flower_taken := false
@@ -63,7 +64,8 @@ func prepare(id: String, title: String, center: Vector2, drift: Vector2, span: f
 	roof.shape = RectangleShape2D.new()
 	roof.one_way_collision = true
 	add_child(roof)
-	set_canopy(Vector2(-0.042, 0.255) * painted_size.x, 305.0 * scale_factor)
+	painted_roof_y = -305.0 * scale_factor
+	set_canopy(Vector2(-0.042, 0.255) * painted_size.x, -painted_roof_y)
 	position = at_time(0)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if can_stroke:
@@ -131,6 +133,24 @@ func on_roof(feet: Vector2) -> bool:
 	var local := to_local(feet)
 	return absf(local.y - roof_y) < 6 and local.x >= roof_span.x - 14 and local.x <= roof_span.y + 14
 
+func _draw_raised_canopy() -> void:
+	# For Amor's custom roof, keep the original hull at water level and hang
+	# the painted brocade and arch at the actual height of the one-way ledge.
+	var full := texture.get_size()
+	var hull := Rect2(0, .67, 1, .33)
+	draw_texture_rect_region(texture, Rect2(painted_origin + hull.position * painted_size, hull.size * painted_size),
+			Rect2(hull.position * full, hull.size * full))
+	for x: float in [roof_span.x + 6, roof_span.y - 6]:
+		draw_line(Vector2(x, roof_y + 7), Vector2(x, 0), Color("#794037"), 6, true)
+		draw_line(Vector2(x - 1, roof_y + 7), Vector2(x - 1, 0), Color("#dcaa6a"), 2, true)
+	var cloth := Rect2(.43, .277, .38, .22)
+	draw_texture_rect_region(texture, Rect2(roof_span.x, roof_y, roof_span.y - roof_span.x, painted_size.y * cloth.size.y),
+			Rect2(cloth.position * full, cloth.size * full))
+	var arch := Rect2(.215, 0, .214, .655)
+	var arch_at := painted_origin + arch.position * painted_size + Vector2(0, roof_y - painted_roof_y)
+	draw_texture_rect_region(texture, Rect2(arch_at, arch.size * painted_size),
+			Rect2(arch.position * full, arch.size * full))
+
 func _draw() -> void:
 	if not texture: return
 	var water_y := painted_origin.y + painted_size.y - 2
@@ -143,7 +163,10 @@ func _draw() -> void:
 		Color(.62, .84, .83, .22))
 	draw_set_transform(Vector2.ZERO)
 	# The open sky between canopy and deck keeps passengers visible.
-	draw_texture_rect(texture, Rect2(painted_origin, painted_size), false)
+	if is_equal_approx(roof_y, painted_roof_y):
+		draw_texture_rect(texture, Rect2(painted_origin, painted_size), false)
+	else:
+		_draw_raised_canopy()
 	draw_line(Vector2(-width * .49, 0), Vector2(width * .49, 0), Color("ffe0a0"), 3, true)
 	draw_line(Vector2(roof_span.x, roof_y), Vector2(roof_span.y, roof_y), Color("fff0b6"), 3, true)
 	for i in 3:

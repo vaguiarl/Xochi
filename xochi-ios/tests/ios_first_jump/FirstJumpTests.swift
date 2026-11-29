@@ -99,7 +99,11 @@ final class FirstJumpTests: XCTestCase {
         game.coordinate(withNormalizedOffset: try findCaption("jade run")).tap()
         _ = try findCaption("amor")
         XCTAssertEqual(try clockSeconds(), 0.0)
-        attach("Jade Run waits for the player")
+        let camera = game.coordinate(withNormalizedOffset: try findCaption("side view"))
+        camera.tap()
+        _ = try findCaption("canal view")
+        XCTAssertEqual(try clockSeconds(), 0.0, "Choosing a view keeps the florist clock at zero")
+        attach("Jade Run side view before launch")
         let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.72))
         let launch = ProcessInfo.processInfo.systemUptime
         func atLaunchTime(_ seconds: Double) {
@@ -110,18 +114,25 @@ final class FirstJumpTests: XCTestCase {
         // and reset the race clock by the time this deck reaches the rider.
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 47, dy: 0)),
                     withVelocity: .fast, thenHoldForDuration: 0.40)
-        // Leave the opening input sequence uninterrupted. Screen capture and
-        // OCR can each take longer than the physical window on El Sol.
+        // Tap while Xochi crosses to the first boat. Keep slow screen capture
+        // and OCR outside the short window for a physical takeoff on El Sol.
+        atLaunchTime(1.38)
+        camera.tap()
         atLaunchTime(2.98)
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: -26, dy: -54)),
                     withVelocity: .fast, thenHoldForDuration: 0.37)
+        atLaunchTime(4.25)
+        camera.tap()
         // Carry the roof landing left across Mercado before the bank ends.
         atLaunchTime(5.30)
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: -36, dy: 0)),
                     withVelocity: .fast, thenHoldForDuration: 0.25)
         let carrying = XCUIScreen.main.screenshot()
-        XCTAssertTrue(try words(carrying).contains { $0.0.contains("carry the dahlias") })
-        attach("Carrying Amor’s dahlias past the former finish", snapshot: carrying)
+        let carryingWords = try words(carrying).map(\.0)
+        XCTAssertTrue(carryingWords.contains { $0.contains("carry the dahlias") })
+        XCTAssertTrue(carryingWords.contains { $0.contains("canal view") }, "The flower pickup survived the side view")
+        attach("Dahlias carried through Mercado in side view", snapshot: carrying)
+        camera.tap()
         // Carry momentum across Lucero toward the right-hand pair of boats.
         try waitForRaceTime(14.4)
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 35, dy: 0)),
@@ -153,6 +164,13 @@ final class FirstJumpTests: XCTestCase {
         game.launch()
         try waitForStartingQuay()
         XCTAssertEqual(try clockSeconds(), 32.0)
+        let camera = game.coordinate(withNormalizedOffset: try findCaption("side view"))
+        camera.tap()
+        _ = try findCaption("canal view")
+        XCTAssertEqual(try clockSeconds(), 32.0, "Changing the view must leave the waiting delivery alone")
+        attach("Flower Run side view at the quay")
+        camera.tap()
+        _ = try findCaption("side view")
         attach("Before native jump")
         let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.68))
         print("XOCHI_OS open-water upward flick at", Date().timeIntervalSince1970)

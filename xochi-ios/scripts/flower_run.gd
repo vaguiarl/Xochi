@@ -2,6 +2,12 @@ extends "res://scripts/salta_main.gd"
 ## Deliver two bouquets on the live Salta crossing. Each exchange needs both
 ## firm footing on the right vessel/quay and the correct package in sequence.
 
+# Loading a PackedScene on the route loader's thread also loads the three
+# hull paintings. The first camera touch must never open a texture file.
+const HULL_PAINTINGS: Array[Texture2D] = [
+	preload("res://assets/companion/trajinera_1.png"),
+	preload("res://assets/companion/trajinera_2.png"),
+	preload("res://assets/companion/trajinera_3.png")]
 const START_LINE := 176.0
 var delivery_index := 0
 var delivery_boat_ids: Array[String] = ["fiesta", "amor"]
@@ -37,7 +43,33 @@ func _place_reunion(at: Vector2) -> void:
 
 func _ready() -> void:
 	super()
+	_use_canal_controls(true)
 	_set_canal_view(true)
+	_prepare_side_art()
+	if DisplayServer.get_name() == "headless": return
+	# Draw one real side frame behind the opaque canal on the starting quay.
+	# Control is live throughout, including before frame_post_draw.
+	world.show()
+	scenery.show()
+	RenderingServer.frame_post_draw.connect(_finish_side_warmup, CONNECT_ONE_SHOT)
+
+func _finish_side_warmup() -> void:
+	if depth.active and _view_dissolve == null:
+		world.hide()
+		scenery.hide()
+
+func _prepare_side_art() -> void:
+	if not mixed_delivery:
+		for boat: Boat in boats.values():
+			boat.texture = HULL_PAINTINGS[boat.arch_frame]
+			if auto_run and preload("res://scripts/salta_boat_name.gd").LIVERIES.has(boat.boat_id):
+				var plate := preload("res://scripts/salta_boat_name.gd").new()
+				plate.build(boat)
+				boat.add_child(plate)
+		player.ensure_side_pose()
+		for crow in crows: crow.ensure_side_pose()
+		for moth in moths: moth.ensure_side_pose()
+	_ensure_side_marks()
 
 func _physics_process(delta: float) -> void:
 	if finished or menu_open: return

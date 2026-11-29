@@ -25,10 +25,13 @@ func configure(center: Vector2, phase_seconds: float) -> void:
 	reset_flight()
 
 func _ready() -> void:
-	if draws_side_pose:
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		_art = load("res://scripts/salta_moth_art.gd").new()
-		add_child(_art)
+	if draws_side_pose: ensure_side_pose()
+
+func ensure_side_pose() -> void:
+	if _art != null: return
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_art = load("res://scripts/salta_moth_art.gd").new()
+	add_child(_art)
 	_pose()
 
 func reset_flight() -> void:

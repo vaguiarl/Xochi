@@ -52,10 +52,9 @@ func build(game, models: Dictionary, hero: Sprite3D) -> void:
 		landmarks = preload("res://scripts/delivery_landmarks.gd").new()
 		add_child(landmarks)
 		landmarks.build(game, models)
-	if game.mixed_delivery:
-		var side := preload("res://scripts/trenza_flowers.gd").new()
-		game.world.add_child(side)
-		side.build(game, pickups, baskets)
+	var side := preload("res://scripts/trenza_flowers.gd").new()
+	game.world.add_child(side)
+	side.build(game, pickups, baskets)
 	carried = _prop(hero, 0, 37)
 	carried.position = CARRIED
 	sash = MeshInstance3D.new()

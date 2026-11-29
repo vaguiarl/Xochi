@@ -17,6 +17,9 @@ var heading: Label
 var shade: TextureRect
 var menu: Button
 var view_button: Button
+var lane_key: Label
+var lane_key_left := 4.0
+var _camera_touches: Dictionary[int, bool] = {}
 var race: FlowerRunHud
 const CanalStick := preload("res://scripts/canal_stick.gd")
 var stick: CanalStick
@@ -68,8 +71,11 @@ func build(game) -> void:
 	if level.depth:
 		view_button = _button(level.words("Canal view", "Vista del canal"), level.toggle_canal_view)
 		view_button.name = "CanalView"
-		view_button.visible = not level.flower_delivery
 		add_child(view_button)
+		lane_key = _label("", 21, BODY)
+		lane_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		lane_key.add_theme_stylebox_override("normal", _style(Color("123d3fe8"), Color("698f85"), 12))
+		lane_key.hide()
 		stick = CanalStick.new()
 		stick.name = "CanalStick"
 		stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -174,8 +180,12 @@ func _layout() -> void:
 	if stick:
 		stick.size = Vector2(156,156)
 		stick.position = Vector2(x, bottom - stick.size.y)
-		view_button.size = Vector2(maxf(170, view_button.get_combined_minimum_size().x),66)
-		view_button.position = Vector2(menu.position.x - view_button.size.x - 12, menu.position.y)
+		# Both destinations keep the same thumb target, including on a notched phone.
+		var width := 196.0 if level.locale == "es" else 174.0
+		view_button.size = Vector2(width, 88)
+		view_button.position = Vector2(menu.position.x - width - 12, top)
+		lane_key.reset_size()
+		lane_key.position = Vector2(menu.position.x + menu.size.x - lane_key.size.x, top + view_button.size.y + 6)
 	if race: race.place(Vector2(x, top + 4), safe)
 
 func show_instruction() -> void:
@@ -183,7 +193,7 @@ func show_instruction() -> void:
 		race.refresh()
 		return
 	default_hint = level.words(level.hint_en, level.hint_es)
-	if level.depth and level.depth.active:
+	if level.depth and level.player.canal_controls:
 		if level.campaign.button_controls:
 			default_hint = level.words("Push up to run. Steer toward a deck. Tap Salta twice.", "Empuja hacia arriba, apunta a la cubierta y toca Salta dos veces.")
 		else:
@@ -206,6 +216,9 @@ func announce(message: String, duration := 2.0) -> void:
 
 func _process(delta: float) -> void:
 	if race and race.visible: race.refresh()
+	if lane_key and lane_key.visible:
+		lane_key_left -= delta
+		if lane_key_left <= 0: lane_key.hide()
 	var origin := Vector2.INF
 	var tip := Vector2.INF
 	if is_instance_valid(level) and level.player.one_hand_controls and level.player.active and level.player._touch_index >= 0:
@@ -239,13 +252,16 @@ func _show_play_controls() -> void:
 	right.visible = buttons
 	if not stick: return
 	var rear: bool = level.depth.active
-	stick.visible = buttons and (rear or level.mixed_delivery)
-	stick.side_view = level.mixed_delivery and not rear
+	stick.visible = buttons and (level.player.canal_controls or level.mixed_delivery)
+	stick.side_view = level.mixed_delivery and not level.player.canal_controls
 	stick.queue_redraw()
 	left.visible = buttons and not stick.visible
 	right.visible = left.visible
 	view_button.text = level.words("Side view", "Vista lateral") if rear else level.words("Canal view", "Vista del canal")
-	view_button.visible = not level.flower_delivery
+	view_button.accessibility_name = level.words("Switch to side view", "Cambiar a vista lateral") if rear else level.words("Switch to canal view", "Cambiar a vista del canal")
+	view_button.show()
+	lane_key.text = level.words("Drag sideways to steer the gold dot\ninto the jade band.", "Arrastra de lado para llevar el punto\ndorado a la franja jade.")
+	lane_key.visible = level.manual_view and not rear and lane_key_left > 0
 
 func _pad_at(point: Vector2) -> Panel:
 	for pad in pads:
@@ -272,7 +288,36 @@ func _handle_stick(event: InputEvent) -> bool:
 		return false
 	return true
 
+# The camera owns a touch from down to up. An iOS cancellation or release
+# outside its bounds must not turn the camera or reach the jump recognizer.
+func _camera_input(event: InputEvent) -> bool:
+	if not view_button: return false
+	if event is InputEventScreenDrag:
+		if not _camera_touches.has(event.index): return false
+		if _camera_touches[event.index]:
+			view_button.modulate = HONEY if view_button.get_global_rect().has_point(event.position) else Color.WHITE
+		return true
+	if not event is InputEventScreenTouch: return false
+	var inside := view_button.is_visible_in_tree() and view_button.get_global_rect().has_point(event.position)
+	if event.pressed and not event.canceled:
+		if not inside or is_instance_valid(overlay): return false
+		# Mouse clicks already reach the Button through the GUI in desktop play.
+		var owns_camera: bool = not _camera_touches.values().has(true) and event.device != InputEvent.DEVICE_ID_EMULATION and not level.retrying and not level._opening_route
+		_camera_touches[event.index] = owns_camera
+		if owns_camera: view_button.modulate = HONEY
+		return true
+	if not _camera_touches.has(event.index): return false
+	var was_owner := bool(_camera_touches[event.index])
+	_camera_touches.erase(event.index)
+	if was_owner:
+		view_button.modulate = Color.WHITE
+		if inside and not event.canceled: view_button.pressed.emit()
+	return true
+
 func _input(event: InputEvent) -> void:
+	if _camera_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not is_instance_valid(level) or is_instance_valid(overlay) or not level.campaign.button_controls: return
 	if level.auto_run and not level.player.active: return
 	if _handle_stick(event):
@@ -292,6 +337,10 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and held.has(event.index):
 		# Slide between arrows with the same thumb, and neutralize off the pad.
 		if held[event.index] != jump:
+			var previous: Panel = held[event.index]
+			if previous and not previous.visible and previous.get_global_rect().has_point(event.position):
+				get_viewport().set_input_as_handled()
+				return
 			var pad := _pad_at(event.position)
 			held[event.index] = pad if pad == left or pad == right else null
 	else: return
@@ -306,7 +355,7 @@ func begin_perspective_handoff() -> void:
 func _stick_direction() -> Vector2:
 	# In course coordinates x is across the canal and y is down the route.
 	var direct := Vector2(stick.axis.x, -stick.axis.y)
-	if not level.depth.active:
+	if not level.player.canal_controls:
 		direct = Vector2(0, stick.axis.x)
 	if _handoff_axis == Vector2.INF: return direct
 	var turn := stick.axis.distance_to(_handoff_axis)
@@ -321,9 +370,12 @@ func refresh_direction() -> void:
 	if not level.campaign.button_controls: return
 	var values := held.values()
 	if level.player.active:
-		if stick and (level.depth.active or level.mixed_delivery):
+		if stick and (level.player.canal_controls or level.mixed_delivery):
 			var direction := _stick_direction()
-			if level.depth.active:
+			if stick_finger == -1 and (values.has(left) or values.has(right)):
+				# A classic Salta arrow can still be held when the canal stick appears.
+				direction.y = float(values.has(right)) - float(values.has(left))
+			if level.player.canal_controls:
 				level.depth.steer(direction.x, direction.y)
 			else:
 				level.player.set_pad_direction(direction.y)
@@ -333,12 +385,14 @@ func refresh_direction() -> void:
 		pad.modulate = Color("fff1bf") if values.has(pad) else Color.WHITE
 
 func clear_touches() -> void:
+	_camera_touches.clear()
+	if view_button: view_button.modulate = Color.WHITE
 	held.clear()
 	stick_finger = -1
 	_handoff_axis = Vector2.INF
 	if stick:
 		stick.neutral()
-		if level.depth.active: level.depth.steer(0.0,0.0)
+		if level.player.canal_controls: level.depth.steer(0.0,0.0)
 	refresh_direction()
 
 func _card_column(complete: bool, scenic_finish := false) -> VBoxContainer:
@@ -350,6 +404,7 @@ func _card_column(complete: bool, scenic_finish := false) -> VBoxContainer:
 	if stick:
 		stick.hide()
 		view_button.hide()
+		lane_key.hide()
 	menu.hide()
 	shade.hide()
 	heading.hide()
@@ -564,6 +619,7 @@ func show_fiesta_dance() -> void:
 	if stick:
 		stick.hide()
 		view_button.hide()
+		lane_key.hide()
 	menu.hide()
 	announce(level.words("Rabbitbrije saved you a dance.", "Rabbitbrije te guardó un baile."), 999)
 	var finish := _action(self, "FinishFiesta", level.words("Finish fiesta", "Terminar la fiesta"), level.finish_fiesta)

@@ -40,10 +40,13 @@ func configure(left: float, right: float, lowest_y: float, phase_seconds: float,
 	reset_flight()
 
 func _ready() -> void:
-	if draws_side_pose:
-		_art = load("res://scripts/salta_crow_art.gd").new()
-		_art.set_shortcut(shortcut)
-		add_child(_art)
+	if draws_side_pose: ensure_side_pose()
+
+func ensure_side_pose() -> void:
+	if _art != null: return
+	_art = load("res://scripts/salta_crow_art.gd").new()
+	_art.set_shortcut(shortcut)
+	add_child(_art)
 	_update_flight()
 
 func reset_flight() -> void:

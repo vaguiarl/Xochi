@@ -22,6 +22,8 @@ var loop_song := true
 var stage_index := 0
 var flower_delivery := false
 var mixed_delivery := false
+var manual_view := false
+var _side_marks_ready := false
 @export var near_deck_hops := false
 var auto_run := false
 var auto_run_started: bool:
@@ -96,7 +98,7 @@ func _ready() -> void:
 	scenery.corner_foliage = false
 	scenery.plate_path = ""
 	scenery.texture = side_painting
-	scenery.preserve_plate_aspect = mixed_delivery or stage_index > 0
+	scenery.preserve_plate_aspect = flower_delivery or stage_index > 0
 	back.add_child(scenery)
 	music.name = "SaltaSong"
 	var recording := song.duplicate() as AudioStreamOggVorbis
@@ -133,6 +135,7 @@ func _ready() -> void:
 	if stage_index == 0:
 		depth = CanalDepth.new()
 		depth.build(self)
+		depth.enable_lanes()
 	hud.build(self)
 	add_child(ensemble)
 	ensemble.build(self)
@@ -143,24 +146,34 @@ func start_auto_run() -> void:
 		player.auto_run_started = true
 
 func toggle_canal_view() -> void:
-	if depth == null or flower_delivery or menu_open or finished or retrying: return
+	if depth == null or menu_open or finished or retrying or _opening_route: return
+	manual_view = true
+	_use_canal_controls(true)
 	_set_canal_view(not depth.active)
 
 func change_delivery_view(enabled: bool, animate := true) -> void:
-	if not mixed_delivery or (depth.active == enabled and animate): return
+	if not mixed_delivery or manual_view or (depth.active == enabled and animate): return
+	_use_canal_controls(enabled)
 	_set_canal_view(enabled, animate)
+
+func _use_canal_controls(enabled: bool) -> void:
+	if player.canal_controls == enabled: return
+	hud.begin_perspective_handoff()
+	player.change_gesture_view(enabled)
+
+func _ensure_side_marks() -> void:
+	if _side_marks_ready: return
+	_side_marks_ready = true
+	var marks := preload("res://scripts/salta_side_lanes.gd").new()
+	marks.level = self
+	world.add_child(marks)
 
 func _set_canal_view(enabled: bool, dissolve := false) -> void:
 	if _view_dissolve:
 		_view_dissolve.kill()
 		_view_dissolve = null
-	if dissolve:
-		hud.begin_perspective_handoff()
-	else:
-		hud.clear_touches()
-		player.clear_input()
-	depth.set_active(enabled)
-	player.change_gesture_view(depth.active)
+	if not enabled: _ensure_side_marks()
+	depth.active = enabled
 	if rear_layer == null:
 		rear_layer = CanvasLayer.new()
 		rear_layer.name = "CanalCamera"
@@ -192,7 +205,7 @@ func _finish_view_change() -> void:
 	_view_dissolve = null
 
 func _in_canal_lane(body: Node2D) -> bool:
-	return depth == null or not depth.active or depth.on_lane(body)
+	return depth == null or depth.on_lane(body)
 
 func _quay(id: String, x: float, y: float, width: float) -> void:
 	var quay := Quay.new()
@@ -328,7 +341,7 @@ func _play_effect(clip: AudioStream, volume: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if menu_open or finished: return
-	if depth and depth.active and not retrying: depth.before_physics(delta)
+	if depth and not retrying: depth.before_physics(delta)
 	for foe in flyers.get_children(): foe.advance(delta)
 	var previous_feet := _previous_feet
 	_previous_feet = player.position
@@ -340,7 +353,7 @@ func _physics_process(delta: float) -> void:
 		if _retry_left <= 0:
 			retrying = false
 			player.reset_at(respawns[checkpoint])
-			if depth and depth.active: depth.reset_to_checkpoint()
+			if depth: depth.reset_to_checkpoint()
 			_after_retry()
 			_previous_feet = player.position
 			player.show()
@@ -503,7 +516,7 @@ func replay() -> void:
 		boat.frozen = false
 		boat.flower_taken = false
 	player.reset_at(respawns[0])
-	if depth and depth.active: depth.reset_to_checkpoint()
+	if depth: depth.reset_to_checkpoint()
 	_previous_feet = player.position
 	player.show()
 	hud.clear_touches()

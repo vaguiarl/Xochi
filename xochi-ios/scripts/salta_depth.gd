@@ -9,7 +9,8 @@ const STRAFE_SPEED := 235.0
 const STRAFE_ACCEL := 1300.0
 const STRAFE_BRAKE := 1550.0
 
-var active := false
+var active := false # Which view is on screen.
+var lanes_enabled := false # Shared by both views.
 var lateral := 0.0
 var lateral_velocity := 0.0
 var _stick := Vector2.ZERO
@@ -20,8 +21,6 @@ var _foe_lanes: Dictionary = {}
 var _boat_roofs: Dictionary = {}
 var _excluded: Dictionary = {}
 var _roof_original: Dictionary = {}
-var _previous_exit_x := INF
-var _previous_support: PhysicsBody2D
 var _has_cross_traffic := false
 
 func build(level) -> void:
@@ -64,43 +63,20 @@ func _lane(body: Node, seconds_ahead := 0.0) -> Vector2:
 	return Vector2(0, 45)
 
 func on_lane(body: Node) -> bool:
-	if not active: return true
+	if not lanes_enabled: return true
 	var section := _lane(body)
 	return absf(lateral - section.x) <= section.y + FOOT_EDGE
 
-func set_active(enabled: bool) -> void:
-	if enabled == active or not is_instance_valid(_player): return
-	_stick = Vector2.ZERO
-	lateral_velocity = 0
-	_player.set_pad_direction(0)
-	if enabled:
-		var support := standing_surface()
-		if support != null:
-			var standing_width := half_width(support)
-			if _boat_roofs.has(support) and support.on_roof(_player.position):
-				standing_width *= CANOPY_WIDTH
-			if support != _previous_support or absf(lateral - lane_at(support)) > standing_width:
-				lateral = lane_at(support)
-		elif absf(_player.position.x - _previous_exit_x) > 10:
-			lateral = _route_at(_player.position.x)
-		active = true
-		for roof: CollisionShape2D in _boat_roofs.values():
-			_roof_original[roof] = roof.disabled
-		_update_colliders(true)
-	else:
-		_previous_support = standing_surface()
-		_previous_exit_x = _player.position.x
-		active = false
-		for body: PhysicsBody2D in _excluded:
-			_player.remove_collision_exception_with(body)
-		_excluded.clear()
-		for roof: CollisionShape2D in _roof_original:
-			roof.disabled = _roof_original[roof]
-		_roof_original.clear()
+func enable_lanes() -> void:
+	if lanes_enabled: return
+	lanes_enabled = true
+	for roof: CollisionShape2D in _boat_roofs.values():
+		_roof_original[roof] = roof.disabled
+	_update_colliders(true)
 
 func steer(lateral_axis: float, forward_axis: float) -> void:
-	_stick = Vector2(lateral_axis, forward_axis).limit_length(1) if active else Vector2.ZERO
-	if active:
+	_stick = Vector2(lateral_axis, forward_axis).limit_length(1) if lanes_enabled else Vector2.ZERO
+	if lanes_enabled:
 		_set_forward(_stick.y)
 
 func _set_forward(axis: float) -> void:
@@ -117,7 +93,7 @@ func _set_forward(axis: float) -> void:
 	_player.set_pad_direction(axis if _player.active else 0.0)
 
 func before_physics(delta: float) -> void:
-	if not active or not _player.active or _level.retrying: return
+	if not lanes_enabled or not _player.active or _level.retrying: return
 	# Longitudinal motion is carried by the physical deck. Carry its
 	# cross-canal step as well while the rider has grounded feet on it.
 	var ride: PhysicsBody2D
@@ -128,7 +104,12 @@ func before_physics(delta: float) -> void:
 	var world_steering: bool = _player.one_hand_controls or (_level.auto_run and _player._touch_swiped)
 	var steering: Vector2 = _player.canal_gesture_axis if world_steering else _stick
 	var axis := steering.x
-	if is_zero_approx(axis) and not _player._keyboard_blocked:
+	if not _player.canal_controls:
+		# The authored side controls have one movement axis. Follow the
+		# crossing's approach line while the player runs and jumps.
+		var approach := _guided_lane()
+		axis = clampf((approach - lateral) * 7.0 / STRAFE_SPEED, -1.0, 1.0)
+	elif is_zero_approx(axis) and not _player._keyboard_blocked:
 		var right := Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)
 		var left := Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A)
 		axis = float(right) - float(left)
@@ -138,7 +119,7 @@ func before_physics(delta: float) -> void:
 	lateral = clampf(lateral + lateral_velocity * delta, -BANK, BANK)
 	if absf(lateral) >= BANK and signf(lateral_velocity) == signf(lateral):
 		lateral_velocity = 0
-	_set_forward(steering.y)
+	if _player.canal_controls: _set_forward(steering.y)
 	_update_colliders(false)
 	if _level.near_deck_hops and _player.can_hop_to_deck():
 		_try_deck_hop(ride if ride != null else standing_surface())
@@ -177,9 +158,7 @@ func reset_to_checkpoint() -> void:
 			support = quay
 			break
 	lateral = lane_at(support)
-	_previous_support = null
-	_previous_exit_x = INF
-	if active:
+	if lanes_enabled:
 		_player.set_pad_direction(0)
 		_update_colliders(true)
 
@@ -235,7 +214,7 @@ func standing_surface() -> PhysicsBody2D:
 		if hit.get_normal().y < -.65 and _surface_lanes.has(body): return body
 	# A stationary floor-snapped tick can have no slide hits.
 	var ignored: Array[RID] = [_player.get_rid()]
-	if active:
+	if lanes_enabled:
 		for body: PhysicsBody2D in _excluded:
 			ignored.append(body.get_rid())
 	var ray := PhysicsRayQueryParameters2D.create(_player.position - Vector2(0, 3),
@@ -243,22 +222,46 @@ func standing_surface() -> PhysicsBody2D:
 	var collider = _player.get_world_2d().direct_space_state.intersect_ray(ray).get("collider")
 	return collider if _surface_lanes.has(collider) else null
 
-func _route_at(x: float) -> float:
-	# Entering in midair from the flat view puts Xochi on the line between the
-	# adjacent painted surfaces. A rapid out-and-back toggle keeps her lane.
-	var previous = null
-	var following = null
-	var nearest_left := -INF
-	var nearest_right := INF
+func _guided_lane() -> float:
+	var footing := standing_surface()
+	if footing: return lane_at(footing)
+	# A pair of boats can overlap on screen. Aim for the highest deck under
+	# the projected feet, just as a descending side-on jump would reach it.
+	var x := _player.position.x + _player.velocity.x * .15
+	var y := _player.position.y
+	var highest := INF
+	var landing: PhysicsBody2D
 	for body: PhysicsBody2D in _surface_lanes:
 		var span := _longitudinal_span(body)
-		if x >= span.x and x <= span.y: return lane_at(body)
-		if span.y < x and span.y > nearest_left:
-			nearest_left = span.y
+		if x < span.x or x > span.y: continue
+		var height := body.position.y
+		if _boat_roofs.has(body):
+			var roof: Vector2 = body.roof_span
+			var roof_y: float = height + body.roof_y
+			var local_x := x - body.position.x
+			if local_x >= roof.x and local_x <= roof.y and roof_y >= y - FOOT_EDGE:
+				height = roof_y
+		if height >= y - FOOT_EDGE and height < highest:
+			highest = height
+			landing = body
+	return lane_at(landing) if landing else _route_at(x)
+
+func _route_at(x: float) -> float:
+	# Interpolate between deck centers. Adjacent hulls can overlap along the
+	# course while sitting on opposite banks; their order is still unambiguous.
+	var previous: PhysicsBody2D
+	var following: PhysicsBody2D
+	var left := -INF
+	var right := INF
+	for body: PhysicsBody2D in _surface_lanes:
+		var span := _longitudinal_span(body)
+		var center := (span.x + span.y) * .5
+		if center <= x and center > left:
+			left = center
 			previous = body
-		if span.x > x and span.x < nearest_right:
-			nearest_right = span.x
+		if center > x and center < right:
+			right = center
 			following = body
 	if previous == null: return lane_at(following)
 	if following == null: return lane_at(previous)
-	return lerpf(lane_at(previous), lane_at(following), inverse_lerp(nearest_left, nearest_right, x))
+	return lerpf(lane_at(previous), lane_at(following), inverse_lerp(left, right, x))

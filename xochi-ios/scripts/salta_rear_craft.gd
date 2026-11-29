@@ -9,13 +9,7 @@ const PINE := Color("#995f36")
 const GOLD := Color("#f9cb7e")
 const OCEAN := Color("#225973")
 const RED := Color("#ba4042")
-# The floral carvings are shared. The second fleet each paint their own roof
-# and lettered cartouche, so the route is readable from the next landing.
-const CHORUS_LIVERIES := {
-	"jacaranda": Color("#765288"), "palma": Color("#338765"),
-	"luna": Color("#454e89"), "lucero": Color("#b15c37"),
-	"cielo": Color("#37879e"), "nube": Color("#6985ac"), "azucena": Color("#bb516e"),
-}
+const Nameboard := preload("res://scripts/salta_boat_name.gd")
 const LETTERING := preload("res://assets/title.ttf")
 const JADE := Color("#298879")
 
@@ -156,9 +150,9 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D, chorus := false)
 	var arch_frame := int(boat.arch_frame)
 	var primary: Color = [Color("#2d6980"), Color("#bd6932"), JADE][arch_frame]
 	var trim: Color = [Color("#df7390"), Color("#ecc44d"), RED][arch_frame]
-	var named := chorus and CHORUS_LIVERIES.has(boat.boat_id)
+	var named := chorus and Nameboard.LIVERIES.has(boat.boat_id)
 	if named:
-		primary = CHORUS_LIVERIES[boat.boat_id]
+		primary = Nameboard.LIVERIES[boat.boat_id]
 		trim = GOLD if boat.boat_id == "azucena" else trim.lerp(primary, .26)
 	var zrows := [length*.50,length*.44,-length*.27,-length*.45,-length*.50]
 	var widths := [.91,1.0,1.0,.98,.91]

@@ -9,8 +9,8 @@ func refresh_control_tip() -> void:
 	else:
 		opening_tip = level.words("Tap to run. Steer toward a nearby deck and Xochi hops across.\nFlick up for roofs. Flick again in the air. Pull down to brake.",
 				"Toca para correr. Guía a Xochi hacia una cubierta cercana y saltará.\nDesliza hacia arriba para subir al techo. Repite en el aire. Tira hacia abajo para frenar.")
-	route_tip = level.words("Steer right to hop the decks. Stomp the jade crow on the left.",
-			"Ve a la derecha para saltar entre barcos. Cae sobre el cuervo de jade a la izquierda.")
+	route_tip = level.words("Steer to the right bank for decks, the left bank for the jade crow.",
+			"Barcos en la orilla derecha. Cuervo de jade en la izquierda.")
 	_set_guide_text(opening_tip)
 
 func refresh() -> void:

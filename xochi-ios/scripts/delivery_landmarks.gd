@@ -5,6 +5,8 @@ extends Node3D
 const BRASS := Color("#ad783d")
 const GOLD := Color("#f3bb60")
 const GLASS := Color("#ffdb78")
+const SideMark := preload("res://scripts/delivery_side_landmark.gd")
+var ferry
 var buoy: Node3D
 var _lantern: ArrayMesh
 var papers: Dictionary[Sprite3D, Sprite2D] = {}
@@ -18,6 +20,14 @@ func build(game, models: Dictionary) -> void:
 		add_child(buoy)
 		var mark: Vector2 = game.buoy_position
 		buoy.position = Vector3(mark.y, 0, -mark.x)
+		ferry = game.boats.fiesta
+		var flat := SideMark.new()
+		flat.name = "FlowerBuoy"
+		flat.ferry = ferry
+		flat.mark_x = mark.x
+		flat.position = Vector2(mark.x, 584)
+		flat.z_index = 2
+		game.world.add_child(flat)
 		var hull := _mesh_surface()
 		# The water cuts across a weighted red float; the cream bands and
 		# short swallowtail are visible beyond La Fiesta's port gunwale.
@@ -63,24 +73,24 @@ func build(game, models: Dictionary) -> void:
 		var roof: Node3D = models[roof_boat].canopy
 		var half: float = game.depth.half_width(roof_boat) * .78
 		for side in [-1, 1]:
-			_hang(roof, Vector3(half * side, -roof_boat.roof_y, -roof_boat.roof_span.y + 3), side, side == -1)
+			_hang(roof, Vector3(half * side, -roof_boat.roof_y, -roof_boat.roof_span.y + 3), side, side == -1, roof_boat)
 		var quay: Node2D = game.quays.back()
 		var terrace: Node3D = models[quay]
 		var edge: float = game.depth.half_width(quay) - 4
-		_hang(terrace, Vector3(-edge, 0, -8), -1, true)
-		_hang(terrace, Vector3(edge, 0, -8), 1, false)
+		_hang(terrace, Vector3(-edge, 0, -8), -1, true, quay)
+		_hang(terrace, Vector3(edge, 0, -8), 1, false, quay)
 		var counter: Rect2 = game.delivery_counters[1]
-		_hang(terrace, Vector3(edge, 0, quay.position.x - counter.end.x), 1, true)
+		_hang(terrace, Vector3(edge, 0, quay.position.x - counter.end.x), 1, true, quay)
 
 
-func pose(clock: float) -> void:
+func pose(_clock: float) -> void:
 	for paper in papers:
 		var flat: Sprite2D = papers[paper]
 		paper.rotation.z = flat.skew
 		paper.scale.y = flat.scale.y / .44
 	if buoy:
-		buoy.position.y = -34.0 + 1.65 * sin(clock * 2.45)
-		buoy.rotation.z = .07 * sin(clock * 1.63)
+		buoy.position.y = -34.0 + 1.65 * sin(ferry.clock * 2.45)
+		buoy.rotation.z = .07 * sin(ferry.clock * 1.63)
 
 
 func _mesh_surface() -> SurfaceTool:
@@ -140,7 +150,15 @@ func _instance(parent: Node3D, mesh: Mesh) -> MeshInstance3D:
 	return instance
 
 
-func _hang(parent: Node3D, at: Vector3, side: int, casts_light: bool) -> void:
+func _hang(parent: Node3D, at: Vector3, side: int, casts_light: bool, support: Node2D) -> void:
+	var flat := SideMark.new()
+	flat.name = "Farol"
+	flat.arm = side
+	flat.glow = casts_light
+	flat.position = Vector2(-at.z, -at.y)
+	flat.z_index = 1
+	support.add_child(flat, true)
+	flat.set_process(false)
 	var bracket := Node3D.new()
 	bracket.position = at
 	parent.add_child(bracket)

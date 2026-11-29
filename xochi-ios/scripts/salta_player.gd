@@ -49,7 +49,11 @@ func _ready() -> void:
 	super()
 	_stroke_samples.resize(ceili(FLICK_WINDOW * Engine.physics_ticks_per_second) + 1)
 	jumped.connect(_on_salta_jump)
-	if not draws_side_pose: return
+	if draws_side_pose: ensure_side_pose()
+
+
+func ensure_side_pose() -> void:
+	if _pose != null: return
 	_pose = Sprite2D.new()
 	_pose.name = "SaltaPose"
 	_pose.texture = STRIDE_ATLAS
