@@ -78,6 +78,7 @@ def build_fixture(work, output, bundle_id, first_race, soak_seconds=0):
     presets.optionxform = str
     presets.read(ROOT / "export_presets.cfg")
     ios = next(presets[s] for s in presets if presets[s].get("name") == '"iOS"')
+    ios["custom_features"] = '"xochi_simulator"'
     excludes = ios["exclude_filter"].strip('"').split(",")
     ios["exclude_filter"] = '"' + ",".join(e for e in excludes if e.strip() != "tests/*") + '"'
     with (project / "export_presets.cfg").open("w") as file:

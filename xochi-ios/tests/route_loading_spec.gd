@@ -20,13 +20,16 @@ func require(condition: bool, message: String) -> bool:
 func check_craft_materials(level: Node) -> WeakRef:
 	var by_style := {}
 	var surfaces := 0
+	var mesh_count := 0
 	var models: Dictionary = level.rear_layer.get_child(0)._surfaces
 	for model in models.values():
 		var pieces: Array = model.get_children()
 		if model.canopy: pieces.append_array(model.canopy.get_children())
 		for piece in pieces:
 			if not piece is MeshInstance3D: continue
+			mesh_count += 1
 			for i in piece.mesh.get_surface_count():
+				if not require(piece.mesh.surface_get_array_index_len(i) > 0, "Canal craft should use indexed triangles"): return null
 				var material := piece.get_active_material(i) as StandardMaterial3D
 				if not require(material != null, "Each craft surface should retain its artwork"): return null
 				var style := "wake" if material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA else "paint"
@@ -34,10 +37,11 @@ func check_craft_materials(level: Node) -> WeakRef:
 				if not require(by_style.get(style, material) == material, "Duplicate material on canal craft: " + style): return null
 				by_style[style] = material
 				surfaces += 1
+	if not require(mesh_count < surfaces, "Rigid craft parts should share a mesh across their materials"): return null
 	for boat in level.boats.values():
 		if not require(by_style.has(boat.texture.resource_path), "Lost boat motif: " + boat.display_name): return null
 	if not require(by_style.has("wake") and by_style.has("res://assets/garden-quay.png"), "Missing wake or quay material"): return null
-	print("[RouteLoading] ", models.size(), " craft, ", surfaces, " surfaces, ", by_style.size(), " distinct materials")
+	print("[RouteLoading] ", models.size(), " craft, ", mesh_count, " meshes, ", surfaces, " surfaces, ", by_style.size(), " distinct materials")
 	return weakref(by_style["wake"])
 
 func run() -> void:

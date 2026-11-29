@@ -70,23 +70,29 @@ func _face(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color, material
 		_sections[material] = surface
 	var target: SurfaceTool = _sections[material]
 	var points := [a,b,c,d]
-	var uvs := [uv.position,Vector2(uv.end.x,uv.position.y),uv.end,Vector2(uv.position.x,uv.end.y)]
+	var uvs: Array = []
+	if material != _materials.paint:
+		uvs = [uv.position, Vector2(uv.end.x,uv.position.y), uv.end, Vector2(uv.position.x,uv.end.y)]
 	var normal := (b-a).cross(c-a).normalized()
 	# Godot's clockwise triangles front-face the observer. Explicit normals
 	# keep hand-painted highlights consistent on both sides of thin rails.
 	if absf(normal.y) > .7 and normal.y < 0: normal = -normal
+	target.set_normal(normal)
+	target.set_color(tint)
 	for i in [0,1,2,0,2,3]:
-		target.set_normal(normal)
-		target.set_color(tint)
-		target.set_uv(uvs[i])
+		if not uvs.is_empty(): target.set_uv(uvs[i])
 		target.add_vertex(points[i])
 
 
 func _finish() -> void:
-	for key in _sections:
-		var piece := MeshInstance3D.new()
-		piece.mesh = _sections[key].commit()
-		_holder.add_child(piece)
+	# Deck, canopy and wake move independently. Each part keeps its material surfaces.
+	var mesh := ArrayMesh.new()
+	for section: SurfaceTool in _sections.values():
+		section.index()
+		section.commit(mesh)
+	var piece := MeshInstance3D.new()
+	piece.mesh = mesh
+	_holder.add_child(piece)
 	_sections.clear()
 
 
@@ -261,6 +267,7 @@ func _build_wake(half: float, length: float) -> void:
 					ripple.set_color(Color(.84,.98,.88,.13+.30*sin(PI*u)))
 					for v in [previous,point,point+offset,previous,point+offset,previous+offset]: ripple.add_vertex(v)
 				previous = point
+	ripple.index()
 	wake.mesh = ripple.commit()
 	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(wake)

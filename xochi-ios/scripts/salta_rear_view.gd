@@ -35,9 +35,12 @@ var _wet_tex: Texture2D
 const GLINT_COUNT := 22
 const GLINT_SPACING := 83.0
 var _water_marks := MultiMeshInstance3D.new()
+var _glint_material := ShaderMaterial.new()
+var _first_glint := 0
 var _landing_ring: MeshInstance3D
 var _splash_ring: MeshInstance3D
-var _spray: Array[MeshInstance3D] = []
+const DROP_COUNT := 9
+var _spray := MultiMeshInstance3D.new()
 var _last_splash := 0.0
 var _splash_lane := 0.0
 const CROW_DASHES := 8
@@ -114,6 +117,20 @@ func build(game) -> void:
 		model.flower.reparent(model)
 		model.flower.position = Vector3(0,-boat.roof_y+13,-(boat.roof_span.x+boat.roof_span.y)*.5)
 		_surfaces[boat] = model
+	var moth_ring := TorusMesh.new()
+	moth_ring.inner_radius = .975
+	moth_ring.outer_radius = 1.0
+	moth_ring.rings = 44
+	moth_ring.ring_segments = 5
+	# The water and landing marks need only the two edges of a thin annulus.
+	var water_ring := CylinderMesh.new()
+	water_ring.top_radius = .975
+	water_ring.bottom_radius = 1.0
+	water_ring.height = .001
+	water_ring.radial_segments = 44
+	water_ring.rings = 0
+	water_ring.cap_top = false
+	water_ring.cap_bottom = false
 	for foe in level.flyers.get_children():
 		var kite: bool = foe is Kite
 		var art := _sprite(KITE if kite else FAUNA, (86.0 / 344.0) if kite else (1.0 / 1.37))
@@ -122,7 +139,7 @@ func build(game) -> void:
 			art.vframes = 3
 		_creatures[foe] = art
 		if foe is Moth:
-			_rings[foe] = _ring_mesh()
+			_rings[foe] = _ring_mesh(moth_ring)
 	for person in level.ensemble.performers:
 		var sprite := _sprite(person.portrait.texture,person.height_scale)
 		sprite.hframes = person.portrait.hframes
@@ -153,23 +170,26 @@ func build(game) -> void:
 			add_child(sign)
 			_first_boat_sign = sign
 	contact = _shadow()
-	_landing_ring = _ring_mesh()
-	_splash_ring = _ring_mesh()
+	_landing_ring = _ring_mesh(water_ring)
+	_splash_ring = _ring_mesh(water_ring)
 	var drop := SphereMesh.new()
 	drop.radius = 1.45
 	drop.height = 4.6
 	drop.radial_segments = 6
 	drop.rings = 3
-	var water_color := _water_material()
-	water_color.albedo_texture = null
+	var water_color := StandardMaterial3D.new()
+	water_color.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	water_color.albedo_color = Color("#b6f2ea")
-	for i in 9:
-		var bead := MeshInstance3D.new()
-		bead.mesh = drop
-		bead.material_override = water_color
-		bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		stage.add_child(bead)
-		_spray.append(bead)
+	drop.material = water_color
+	var drops := MultiMesh.new()
+	drops.transform_format = MultiMesh.TRANSFORM_3D
+	drops.mesh = drop
+	drops.instance_count = DROP_COUNT
+	# Covers the widest arc and highest bead over the .49-second splash.
+	drops.custom_aabb = AABB(Vector3(-55, -3, -55), Vector3(110, 42, 110))
+	_spray.multimesh = drops
+	_spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(_spray)
 	var cue_material := StandardMaterial3D.new()
 	cue_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	cue_material.vertex_color_use_as_albedo = true
@@ -188,7 +208,9 @@ func build(game) -> void:
 	stage.add_child(cue_model)
 	var glint_plane := PlaneMesh.new()
 	glint_plane.size = Vector2.ONE
-	glint_plane.material = _water_material()
+	_glint_material.shader = preload("res://scripts/canal_glints.gdshader")
+	_glint_material.set_shader_parameter("ink", _wet_tex)
+	glint_plane.material = _glint_material
 	# The glints sit on the water underneath the hull wakes and Xochi's contact ring.
 	glint_plane.material.render_priority = -1
 	var glints := MultiMesh.new()
@@ -202,6 +224,7 @@ func build(game) -> void:
 	_water_marks.multimesh = glints
 	_water_marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(_water_marks)
+	_place_glints(floori((level.player.position.x - EYE_BACK) / GLINT_SPACING))
 	_last_hero = level.player.position
 	_sync(0.0)
 	queue_redraw()
@@ -251,25 +274,12 @@ func _shadow() -> MeshInstance3D:
 	return patch
 
 
-func _water_material() -> StandardMaterial3D:
-	var ink := StandardMaterial3D.new()
-	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ink.albedo_color = Color(.77,.88,.72,.39)
-	ink.albedo_texture = _wet_tex
-	return ink
-
-
-func _ring_mesh() -> MeshInstance3D:
+func _ring_mesh(geometry: Mesh) -> MeshInstance3D:
 	var nodes := MeshInstance3D.new()
-	var loop := TorusMesh.new()
-	loop.inner_radius = .975
-	loop.outer_radius = 1.0
-	loop.rings = 44
-	loop.ring_segments = 5
-	nodes.mesh = loop
-	var glow := _water_material()
-	glow.albedo_texture = null
+	nodes.mesh = geometry
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glow.albedo_color = Color(1,.76,.28,.85)
 	nodes.material_override = glow
 	nodes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -386,14 +396,9 @@ func _sync(delta: float) -> void:
 	_update_cast(feet.x)
 	_update_telegraphs()
 	var first_glint := floori((feet.x - EYE_BACK) / GLINT_SPACING)
-	_water_marks.position = _map3(first_glint * GLINT_SPACING, 0, WATER)
-	for i in GLINT_COUNT:
-		var index := first_glint + i
-		var offset := i * GLINT_SPACING + 5.0 * sin(_clock + index)
-		var side := 247.0 * sin(index * 1.92) + 94.0 * cos(index * .49)
-		var scale_ := Vector3(14 + 9 * sin(index * .7), 1, 3.4)
-		var glint := Transform3D(Basis.from_scale(scale_), Vector3(side, 0, -offset))
-		_water_marks.multimesh.set_instance_transform(GLINT_COUNT - 1 - i, glint)
+	if first_glint != _first_glint:
+		_place_glints(first_glint)
+	_glint_material.set_shader_parameter("far_phase", _clock + first_glint + GLINT_COUNT - 1)
 	var view := get_viewport_rect().size
 	var zoom := maxf((view.x+40.0)/backdrop.texture.get_width(),view.y/backdrop.texture.get_height())
 	backdrop.size = backdrop.texture.get_size()*zoom
@@ -402,6 +407,19 @@ func _sync(delta: float) -> void:
 	_waterline.set_shader_parameter("journey",clampf(inverse_lerp(level.respawns[0].x, level.finish_x, feet.x), 0, 1))
 	_waterline.set_shader_parameter("strafe",lateral/level.depth.BANK)
 	_waterline.set_shader_parameter("wake_time",_clock)
+
+
+# The transparent batch is ordered far to near. The shader advances its
+# reflections every frame; only a canal-interval crossing changes the layout.
+func _place_glints(first: int) -> void:
+	_first_glint = first
+	_water_marks.position = _map3(first * GLINT_SPACING, 0, WATER)
+	for i in GLINT_COUNT:
+		var index := first + i
+		var side := 247.0 * sin(index * 1.92) + 94.0 * cos(index * .49)
+		var size := Vector3(14 + 9 * sin(index * .7), 1, 3.4)
+		var at := Vector3(side, 0, -i * GLINT_SPACING)
+		_water_marks.multimesh.set_instance_transform(GLINT_COUNT - 1 - i, Transform3D(Basis.from_scale(size), at))
 
 
 func _update_cast(forward: float) -> void:
@@ -474,17 +492,19 @@ func _update_splash(lane: float) -> void:
 	_last_splash = left
 	var wet: bool = left > 0 and level._miss_kind == &"water"
 	_splash_ring.visible = wet
-	for bead in _spray: bead.visible = wet
+	_spray.visible = wet
 	if not wet: return
 	var t := .49 - left
 	var center := _map3(level._splash_at.x,_splash_lane,WATER)
 	_splash_ring.position = center
 	_splash_ring.scale = Vector3(8+86*t,2,6+72*t)
 	_splash_ring.material_override.albedo_color = Color(.73,.98,.95,left/.49)
-	for i in _spray.size():
-		var ray := Vector2.from_angle(i*TAU/_spray.size())
+	_spray.position = center
+	for i in DROP_COUNT:
+		var ray := Vector2.from_angle(i*TAU/DROP_COUNT)
 		var radius := t * (48.0 + (i*23)%60)
-		_spray[i].position = center+Vector3(ray.x*radius,maxf(0,t*(120+(i*47)%96)-340*t*t),ray.y*radius)
+		var offset := Vector3(ray.x*radius,maxf(0,t*(120+(i*47)%96)-340*t*t),ray.y*radius)
+		_spray.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, offset))
 
 
 func _cue_strip(index: int, a: Vector3, b: Vector3, width: float, color: Color) -> void:

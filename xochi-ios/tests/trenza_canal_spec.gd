@@ -61,20 +61,28 @@ func water_retry(next_quay: Node2D, rear: bool, leg: int) -> void:
 	if not check(level.retrying and level._miss_kind == &"water", "Miss the landing in water"): return
 	var head: float = level.music.get_playback_position()
 	var age: float = level.delivery_elapsed
-	var ticks := 0
+	# The retry countdown runs in physics. A slow render can span several physics ticks.
+	var remaining: float = level._retry_left
+	var start_tick := Engine.get_physics_frames()
 	stick(0, 0)
-	while level.retrying and ticks < 35:
+	while level.retrying and Engine.get_physics_frames() - start_tick < 35:
 		if DisplayServer.get_name() == "headless": OS.delay_msec(8)
-		await step()
-		ticks += 1
+		await physics_frame
+	var ticks := Engine.get_physics_frames() - start_tick
+	var seconds := float(ticks) / Engine.physics_ticks_per_second
+	if not check(not level.retrying and remaining <= level.RETRY_SECONDS
+			and absf(seconds - remaining) < .035,
+			"Water recovery took %d physics ticks with %.3f seconds left" % [ticks, remaining]): return
 	for i in 10:
 		await step()
 		if standing_on(next_quay): break
-	check(absf(ticks / 60.0 - level.RETRY_SECONDS) < .035 and standing_on(next_quay)
-			and level.depth.active == rear and level.delivery_leg == leg and level.music.playing
-			and playback == level.music.get_stream_playback() and level.music.get_playback_position() > head
-			and level.delivery_elapsed > age, "Retry in the correct camera with the order and recording intact")
-	mark("retry in %d ticks" % ticks)
+	if not check(standing_on(next_quay) and level.depth.active == rear and level.delivery_leg == leg,
+			"Water recovery expected %s, rear=%s, leg=%d. Feet=%s, rear=%s, leg=%d" % [
+			next_quay.name, rear, leg, player.position, level.depth.active, level.delivery_leg]): return
+	if not check(level.music.playing and playback == level.music.get_stream_playback()
+			and level.music.get_playback_position() > head and level.delivery_elapsed > age,
+			"Water recovery must keep playing the same song and advance the delivery clock"): return
+	mark("retry in %d physics ticks" % ticks)
 
 func bridge_turn() -> void:
 	var bridge = level.quays[2]

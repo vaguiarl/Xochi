@@ -8,6 +8,7 @@ var tint := Color("247b83")
 var texture: Texture2D
 
 func _ready() -> void:
+	set_physics_process(amplitude != Vector2.ZERO)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var path := "res://assets/trajinera.png" if boat else "res://assets/garden-quay.png"
 	if ResourceLoader.exists(path):
@@ -32,7 +33,6 @@ func configure(rect: Rect2, is_boat: bool, motion: Vector2 = Vector2.ZERO) -> vo
 func _physics_process(delta: float) -> void:
 	time += delta
 	position = anchor + amplitude * sin(time * 1.25)
-	queue_redraw()
 
 func reset_state() -> void:
 	time = 0.0

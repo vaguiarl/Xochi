@@ -57,7 +57,7 @@ for name in EGL GLESv2; do
   rsync -a --exclude '._*' "$tmp/$slice/" "$frameworks/lib$name.framework/"
 done
 
-./ios/export_project.sh debug ios/build/simulator/Xochi
+./ios/export_project.sh simulator ios/build/simulator/Xochi
 engine=ios/build/simulator/Xochi.xcframework/ios-arm64_x86_64-simulator/libgodot.a
 case " $(xcrun lipo -archs "$engine") " in
   " arm64 ") cp "$library" "$tmp/universal.a" ;;

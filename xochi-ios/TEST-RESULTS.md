@@ -1,3 +1,31 @@
+# iOS build 0.1.0 (10) · canal renderer
+
+| Measurement | Build 9 | Build 10 |
+| --- | ---: | ---: |
+| Unsigned unthinned iPhone app, all files | 81,730,875 bytes | 82,646,524 bytes |
+| iPhone game pack | 39,505,700 bytes | 40,421,348 bytes |
+| GPU data for 11 painted cutouts with all mip levels | 24.30 MiB | 6.08 MiB |
+| Trenza texture allocation, M1 Metal mobile renderer | 91.51 MiB | 72.33 MiB |
+| Trenza boat and quay geometry buffers | 384,384 bytes | 228,072 bytes |
+| Trenza boat and quay mesh instances | 48 | 22 |
+| Water-miss frame, desktop ANGLE draw calls | 93 | 85 |
+
+The iOS exporter uses ASTC 4×4 for Xochi, flying foes, flowers, performers and other aligned cutouts. Their original atlas dimensions and mip chains are preserved. Across the eleven artworks, 0.04–0.34% of visible pixels changed sides of the canal’s 0.31 alpha threshold relative to build 9. Matched 1280×720 Trenza views on macOS Metal gave mean absolute RGB differences of 0.154/255 at the dock and 0.125/255 on the boat. The GPU allocation readings used an iOS pack on the M1. [Dock comparison](ios/build/product-review/renderer-10/comparison-dock.png) · [First-boat comparison](ios/build/product-review/renderer-10/comparison-boat.png)
+
+Godot now indexes vertices, stores UVs on materials that sample textures, and combines surfaces that move together. Trenza retains 4,316 craft triangles, 48 material surfaces and eight material styles. Expanded triangle digests matched on all four deliveries. Craft-only captures at the start and on a roof matched pixel for pixel at 1560×720 on ANGLE. Constructing the ten Trenza craft took 7.18 ms at the median, up from 6.15 ms across 35 warm M1 trials. The cost occurs at scene construction. [Geometry before](ios/build/product-review/renderer-10/craft-before.log) · [Geometry after](ios/build/product-review/renderer-10/craft-after.log) · [Godot indexed geometry](https://docs.godotengine.org/en/stable/classes/class_surfacetool.html)
+
+The water glints animate in the vertex shader. The nine splash drops share a draw call and each landing or splash ring uses 88 triangles, down from 440. Across five matched 1280×720 views, the effects pass changed at most 46 pixels in a frame. The water shader skips ripple calculations above the water and keeps the texture sample outside the branches. In three matched 1280×720 poses its largest RGB channel difference was 1/255. Side-view quays retain their drawing commands, and stationary quays sleep between resets. [Water shader comparison](ios/build/product-review/renderer-10/water.log)
+
+The custom `xochi_simulator` Godot export feature chooses the existing WebP cutout imports for ANGLE, which otherwise decodes those ASTC textures on the CPU and uploads RGBA. The simulator and its profiler use the same tag. A standalone probe opened both final packs and checked their resource types. The retained nine opaque backgrounds use ASTC 8×8 on both targets. Seven packaged Suno recording hashes matched build 9 on both targets. [Device pack check](ios/build/product-review/renderer-10/pack-final-device.log) · [Simulator pack check](ios/build/product-review/renderer-10/pack-final-simulator.log) · [Unsigned archive sizes](ios/build/product-review/renderer-10/sizes.json)
+
+On the iPhone 12 mini simulator (iOS 26.5), a native XCTest tap raised Xochi 23.9% of screen height and a thumb drag started the clock. A matched four-route test compared the final pack with an unmodified build 9 checkout using the same simulator executable. Build 9 → 10 measured 19.21 → 18.79 ms at p95, 36.40 → 27.52 ms at p99 and 72.52 → 80.77 ms for the longest active interval. Both completed with zero intervals over 100 ms and zero orphan nodes. First two Flower Run scene frames took 8.60 → 8.92 s. Third-visit Trenza process footprint was 104.2 → 128.0 MiB, with peaks of 141.3 → 156.0 MiB. The simulator working set remains higher and a physical iPhone was unavailable for this comparison. [Matched build 9 replay](ios/build/product-review/matched-build-9-replay/result.json) · [Matched final build 10](ios/build/product-review/matched-final-build-10/result.json) · [Native tap sequence](ios/build/product-review/native-jump-final-10/native-jump.jpg)
+
+The first endurance run stopped at a compound retry assertion. Its stopwatch counted render observations across a fixed-step physics countdown. In a controlled 0.27-second splash at a 30 fps render cap, it counted six observations across eighteen physics ticks. The test now measures the physics countdown and checks the actual quay, camera, order, playback and clock separately. [First run](ios/build/product-review/soak-final-build-10/result.json) · [Wide-view two-miss route](ios/build/product-review/renderer-10/trenza-wide-physics.log)
+
+The corrected 208.75-second simulator endurance run completed six Trenza deliveries and twelve intentional water recoveries on the original playback. Every race met p95 ≤20 ms and p99 ≤33.3 ms. There was one 401.5 ms active interval in the first race’s final rear-view leg, outside the camera turns. Peak process footprint was 176.3 MiB. Independent product review passed build 10 for local playtesting and held broad release pending signed lower-end iPhone and unaided first-session evidence. [Endurance results](ios/build/product-review/soak-final-physics-10/result.json)
+
+An optional offline contextual-bandit experiment compares native ASTC 4×4 and 8×8 on painted scenery. It rewards low RGB error at the projected scale and charges for bytes per texel. Six artworks train the network. Three entire artworks are held out at five scales and five byte prices each. The network matched the lower-cost measured encoding in 73 of 75 settings, compared with 66 for a table calibrated by scale and price. For two candidate encodings, measuring both gives the exact minimum at export. The shipped exporter uses explicit formats for painted scenery and cutouts. The pilot covers opaque art and the stated metric. [Reproduce the experiment](tests/texture_policy/audition.py) · [Experiment results](ios/build/product-review/renderer-10/policy-result.json)
+
 # iOS build 0.1.0 (9) · compact iPhone build
 
 | Unsigned arm64 iPhone archive, bytes | Build 8 | Build 9 | Reduction |
