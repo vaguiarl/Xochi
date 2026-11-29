@@ -28,12 +28,13 @@ func build(level) -> void:
 	_player = level.player
 	for i in level.quays.size():
 		var quay: PhysicsBody2D = level.quays[i]
-		_surface_lanes[quay] = [Vector2(0,166), Vector2(18,138), Vector2(0,160)][mini(i,2)]
+		var original: Vector2 = [Vector2(0,166), Vector2(18,138), Vector2(0,160)][mini(i,2)]
+		_surface_lanes[quay] = level.canal_lanes.get(String(quay.name), original)
 	var boat_plan := {"fiesta":Vector2(-70,50), "sol":Vector2(78,55),
 			"amor":Vector2(87,48), "luna":Vector2(-75,50)}
 	for id in level.boats:
 		var boat: PhysicsBody2D = level.boats[id]
-		_surface_lanes[boat] = boat_plan.get(id, Vector2(0,55))
+		_surface_lanes[boat] = level.canal_lanes.get(id, boat_plan.get(id, Vector2(0,55)))
 		_boat_roofs[boat] = boat.get_node("Canopy")
 	for i in level.crows.size():
 		_foe_lanes[level.crows[i]] = Vector2(-52 if i == 0 else 42, 38)

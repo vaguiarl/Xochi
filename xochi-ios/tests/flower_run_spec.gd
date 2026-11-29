@@ -249,7 +249,7 @@ func run() -> void:
 		await scene_changed
 		level = current_scene
 		player = level.player
-		if not check(level.stage_index == 1 and level.music.playing, "Play Corrientes from the delivery results"): return
+		if not check(level.scene_file_path == "res://market_canal.tscn" and level.depth.active and level.music.playing, "Continue from Flower Run into Mercado flotante"): return
 	if failed: return
 	print("[FlowerRun] PASS")
 	await shutdown()

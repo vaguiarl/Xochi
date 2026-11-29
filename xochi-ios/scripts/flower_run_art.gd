@@ -4,7 +4,6 @@ extends Node3D
 
 const PROPS := preload("res://assets/flower-run.webp")
 const FRAME := 256.0
-const QUAY_POSITIONS := [1220.0, 2330.0]
 const CARRIED := Vector3(12, 17, 5)
 const MARIGOLD := Color("#ffb72c")
 const DAHLIA := Color("#ff83aa")
@@ -12,6 +11,8 @@ const DAHLIA := Color("#ff83aa")
 var pickups: Array[Sprite3D] = []
 var baskets: Array[Sprite3D] = []
 var deposited: Array[Sprite3D] = []
+var receivers: Array[Vector2] = []
+var landmarks
 var carried: Sprite3D
 var sash: MeshInstance3D
 var pennant := Node3D.new()
@@ -21,21 +22,32 @@ var _leg := -1
 
 
 func build(game, models: Dictionary, hero: Sprite3D) -> void:
-	for i in 2:
-		var boat = game.boats[["fiesta", "amor"][i]]
+	for i in game.delivery_boat_ids.size():
+		var id: String = game.delivery_boat_ids[i]
+		var boat = game.boats[id]
 		var pickup := _prop(models[boat], i, 64)
 		# At the open end of the trajinera, across the deck from its poleman.
 		pickup.position = Vector3(game.depth.half_width(boat) * .32, 2, boat.width * .33)
+		if id in game.roof_pickups:
+			pickup.position = Vector3(0, -boat.roof_y + 1, -(boat.roof_span.x + boat.roof_span.y) * .5)
 		pickups.append(pickup)
-		var quay: Node2D = game.quays[i + 1]
+		var quay: Node2D = game.quays[1] if i == 0 else game.quays.back()
 		var basket := _prop(models[quay], 2, 68)
 		# Keep the basket close to the recipient's hand and clear of Xochi
 		# when she comes straight in along the mooring's centerline.
-		basket.position = Vector3(38, 0, quay.position.x - QUAY_POSITIONS[i])
+		var counter: Rect2 = game.delivery_counters[i]
+		var along := counter.position.x + minf(20 if i == 0 else 15, counter.size.x * .25)
+		var across := counter.position.y + counter.size.y * .79
+		basket.position = Vector3(across - game.depth.lane_at(quay), 0, quay.position.x - along)
+		receivers.append(Vector2(minf(along + 22, counter.end.x - 3), counter.end.y - 4))
 		baskets.append(basket)
 		var flowers := _prop(models[quay], i, 54)
 		flowers.position = basket.position + Vector3(0, 13, -2)
 		deposited.append(flowers)
+	if game.delivery_index > 0:
+		landmarks = preload("res://scripts/delivery_landmarks.gd").new()
+		add_child(landmarks)
+		landmarks.build(game, models)
 	carried = _prop(hero, 0, 37)
 	carried.position = CARRIED
 	sash = MeshInstance3D.new()
@@ -128,6 +140,7 @@ func _make_petals() -> void:
 
 
 func pose(leg: int, clock: float, travel: float) -> void:
+	if landmarks: landmarks.pose(clock)
 	if leg != _leg:
 		_leg = leg
 		for i in 2:

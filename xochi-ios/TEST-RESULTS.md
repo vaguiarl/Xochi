@@ -1,3 +1,17 @@
+# Mercado flotante and Noche de faroles (local iOS build, 2026-11-28)
+
+| Route | Check | Result |
+| --- | --- | --- |
+| Mercado flotante | Jump from La Fiesta’s canopy immediately on boarding, then retry as the bow reaches the marigold buoy. | The early double jump traveled 660 px and fell short. The timed double jump traveled 957 px and landed on El Sol. A clean route took 12.733 s against a 17 s express target. |
+| Mercado flotante | Recover with dahlias, or let a whole pole stroke pass on the lower deck. | Both routes reached the dancers. One early miss finished in 17.433 s. The wider-screen run included a missed jump and a skipped stroke and finished in 20.833 s of the available 37 s. |
+| Noche de faroles | Climb from Amor’s deck to the dahlias and take them to the lantern terrace. | One jump fell short of the 241 px canopy. The second jump reached it. A single jump from the approaching canopy then reached the terrace. The filmed run earned express in 11.850 s against a 13 s target. |
+| Noche de faroles | Try the terrace jump as the boat recedes. | The jump fell short. Xochi returned to the checkpoint in 17 physics ticks, carrying the dahlias. The wide-screen run recovered and finished in 22.317 s of the available 30 s. |
+| Progress and replay | Read a legacy flower record, set three personal bests, finish a classic stage and reopen the save. | The original time survived migration. Only faster finishes changed the individual records. The five-stage campaign and its unlocks also passed a separate touch playthrough. |
+
+The [32-second gameplay recording](tests/captures/salta/Xochi-market-and-lanterns.mp4) shows both routes from their playing cameras, including the market splash and the lantern handoff. Four audio samples from each route matched its original sung recording at a constant offset. The market song kept its place through the splash.
+
+On the iPhone 12 mini simulator (iOS 26.5), UIKit touches opened [Mercado](tests/captures/salta/Mercado-flotante-iPhone.png) and [Noche](tests/captures/salta/Noche-de-faroles-iPhone.png) through the stage picker and steered Xochi in both. Xcode built the unsigned arm64 iPhone release. Its game pack matched the one installed on the simulator. End-to-end timed runs used Godot’s touch events at two landscape widths. Physical-phone thumb comfort and frame rate still need a device playthrough.
+
 # Flower Run · Reparto de flores (local iOS build, 2026-11-28)
 
 The app opens at the start of the 32-second delivery. Two-thumb runs at 1280 × 720 and 1560 × 720 picked up the marigolds on La Fiesta, filled the florist’s basket, boarded Amor for dahlias, and handed them over at the fiesta. The 14.883-second clean run earned Express. The wide run took 16.017 seconds with a detour and a fall. All seven jumps in each route were ordinary jumps, including double jumps.

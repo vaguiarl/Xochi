@@ -17,6 +17,7 @@ var song_start := 34.0
 var loop_song := true
 var stage_index := 0
 var flower_delivery := false
+var canal_lanes: Dictionary = {}
 var stage_title := "Salta"
 var hint_en := "Hold › to run. Tap Salta again in the air."
 var hint_es := "Mantén › para correr. Toca Salta otra vez en el aire."
@@ -456,8 +457,9 @@ func _after_retry() -> void:
 func _on_course_replay() -> void:
 	pass
 
-func open_flower_run() -> void:
-	get_tree().change_scene_to_file("res://flower_run.tscn")
+func open_delivery(index: int) -> void:
+	if index >= 0 and index < campaign.DELIVERY_SCENES.size():
+		get_tree().change_scene_to_file(campaign.DELIVERY_SCENES[index])
 
 func open_next_stage() -> void:
 	if finished and not next_scene.is_empty():

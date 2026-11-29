@@ -315,8 +315,8 @@ func _action(parent: Control, id: String, caption: String, callback: Callable) -
 	parent.add_child(button)
 	return button
 
-func _race_title() -> String:
-	return level.words("Flower Run", "Reparto de flores")
+func _race_title(index: int) -> String:
+	return level.words("Flower Run", "Reparto de flores") if index == 0 else level.campaign.DELIVERY_TITLES[index]
 
 func _boatman_time() -> String:
 	return level.words("Boatman’s time   %.2f s", "Tiempo del trajinero   %.2f s") % level.delivery_express_seconds
@@ -348,13 +348,15 @@ func _race_result(column: VBoxContainer) -> void:
 		_caption(column, benchmark, 23, BODY).add_theme_color_override("font_color", HONEY)
 	else:
 		_caption(column, level.words("Bouquets delivered   %d / 2", "Flores entregadas   %d / 2") % (int(level.delivery_leg) >> 1), 26, BODY)
+	var primary: Button
+	if won and level.delivery_index + 1 < level.campaign.DELIVERY_SCENES.size():
+		primary = _action(column, "NextStage", _race_title(level.delivery_index + 1) + "   ›", level.open_next_stage)
 	var retry := _action(column, "Replay", level.words("Race again", "Volver a correr"), level.replay)
+	if not primary: primary = retry
 	for state in ["normal", "hover", "pressed"]:
 		var fill := HONEY if state == "normal" else CREAM
-		retry.add_theme_stylebox_override(state, _style(fill, CREAM, 20))
-		retry.add_theme_color_override("font_color" if state == "normal" else "font_%s_color" % state, JADE)
-	if won:
-		_action(column, "NextStage", level.campaign.STAGES[level.stage_index + 1] + "   ›", level.open_next_stage)
+		primary.add_theme_stylebox_override(state, _style(fill, CREAM, 20))
+		primary.add_theme_color_override("font_color" if state == "normal" else "font_%s_color" % state, JADE)
 	_action(column, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
 
 func show_card(complete: bool) -> void:
@@ -363,7 +365,7 @@ func show_card(complete: bool) -> void:
 		_race_result(column)
 		return
 	var last: bool = level.next_scene.is_empty()
-	var title: String = _race_title() if race else level.stage_title
+	var title: String = _race_title(level.delivery_index) if race else level.stage_title
 	if complete:
 		title = "¡Viva Xochi!" if last else "¡Llegaste, Xochi!"
 	var heading_label := _caption(column, title, 48, TITLE)
@@ -392,15 +394,30 @@ func show_card(complete: bool) -> void:
 func show_stage_picker() -> void:
 	var column := _card_column(false)
 	_caption(column, level.words("Canal stages", "Etapas del canal"), 45, TITLE)
-	var flower_stage := _action(column, "FlowerRun", _race_title(), level.open_flower_run)
-	flower_stage.custom_minimum_size.y = 55
+	var routes := HBoxContainer.new()
+	routes.add_theme_constant_override("separation", 24)
+	column.add_child(routes)
+	var deliveries := _picker_group(routes, level.words("Flower deliveries", "Repartos de flores"))
+	var classics := _picker_group(routes, level.words("Classic crossings", "Travesías clásicas"))
+	var ids := ["FlowerRun", "MarketCanal", "LanternCanal"]
+	for i in level.campaign.DELIVERY_SCENES.size():
+		var button := _action(deliveries, ids[i], _race_title(i), level.open_delivery.bind(i))
+		button.custom_minimum_size.y = 58
 	for index in level.campaign.STAGES.size():
 		var caption: String = "%d   %s" % [index + 1, level.campaign.STAGES[index]]
-		var button := _action(column, "Stage_%d" % index, caption, level.open_stage.bind(index))
+		var button := _action(classics, "Stage_%d" % index, caption, level.open_stage.bind(index))
 		button.disabled = index > level.campaign.highest_unlocked
 		button.custom_minimum_size.y = 55
 		if button.disabled: button.modulate = Color("a4b6b5")
 	_action(column, "StageBack", level.words("Back", "Volver"), show_card.bind(level.finished))
+
+func _picker_group(row: HBoxContainer, title: String) -> VBoxContainer:
+	var group := VBoxContainer.new()
+	group.custom_minimum_size.x = 300
+	group.add_theme_constant_override("separation", 8)
+	row.add_child(group)
+	_caption(group, title, 25, BODY).add_theme_color_override("font_color", HONEY)
+	return group
 
 func show_fiesta_dance() -> void:
 	clear_touches()

@@ -88,7 +88,7 @@ func _palette() -> void:
 	_styles["quay"] = _material(Color.WHITE,QUAY_FACE)
 
 
-func build_quay(width: float, length: float) -> void:
+func build_quay(width: float, length: float, water_depth := 65.0) -> void:
 	_palette()
 	_start(self)
 	var half := width
@@ -102,6 +102,16 @@ func build_quay(width: float, length: float) -> void:
 	for z: float in [0,-length]:
 		_face(Vector3(-half,0,z),Vector3(half,0,z),Vector3(half,-65,z),Vector3(-half,-65,z),
 			Color.WHITE,"quay",Rect2(.02,.125,.96,.855))
+	# The lantern terrace stands on masonry piers, down to the waterline.
+	if water_depth > 92.0:
+		var spacing := 100.0
+		var piers := ceili(length / spacing) + 1
+		for i in piers:
+			var z := -lerpf(10.0, length - 10, float(i) / (piers - 1))
+			for side in [-1, 1]:
+				var x := float(side) * (half - 14.0)
+				_box(x-9,x+9,z+9,z-9,-water_depth-4,-53,Color("#947c69"),"stone",Rect2(0,0,.25,1.15))
+				_box(x-13,x+13,z+12,z-12,-75,-58,Color("#dbc597"))
 	# Light end stones and turquoise glazed inserts give both moorings readable lips.
 	for z: float in [-3,-length+4]:
 		_box(-half,half,z+2,z-2,-2,.55,Color("#e6cd92"))
@@ -116,9 +126,11 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 	_styles["motif"] = _material(Color.WHITE,boat.texture)
 	_start(self)
 	var length := float(boat.width)
-	var id := str(boat.boat_id)
-	var primary := JADE if id == "amor" else (Color("#bd6932") if id == "sol" else Color("#2d6980"))
-	var trim := RED if id == "amor" else (Color("#ecc44d") if id == "sol" else Color("#df7390"))
+	var paint := boat.texture as Texture2D
+	var painting := paint.resource_path.get_file().get_basename()
+	var arch_frame := 1 if painting == "trajinera_2" else (2 if painting == "trajinera_3" else 0)
+	var primary: Color = [Color("#2d6980"), Color("#bd6932"), JADE][arch_frame]
+	var trim: Color = [Color("#df7390"), Color("#ecc44d"), RED][arch_frame]
 	var zrows := [length*.50,length*.44,-length*.27,-length*.45,-length*.50]
 	var widths := [.91,1.0,1.0,.98,.91]
 	var uv_start := 0.0
@@ -208,7 +220,7 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 		arch = Sprite3D.new()
 		arch.texture = arch_sheet
 		arch.vframes = 3
-		arch.frame = 1 if id=="sol" else (2 if id=="amor" else 0)
+		arch.frame = arch_frame
 		arch.pixel_size = (roof_half*2.28)/576.0
 		arch.position = Vector3(0,_top+192*arch.pixel_size*.35,far_z)
 		arch.double_sided = true

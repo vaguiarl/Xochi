@@ -3,8 +3,11 @@ extends "res://scripts/salta_main.gd"
 ## firm footing on the right vessel/quay and the correct package in sequence.
 
 const START_LINE := 176.0
-const MID_COUNTER := Rect2(1200, -47, 90, 130)
-const FIESTA_COUNTER := Rect2(2315, -65, 85, 130)
+var delivery_index := 0
+var delivery_boat_ids: Array[String] = ["fiesta", "amor"]
+var delivery_counters: Array[Rect2] = [Rect2(1200, -47, 90, 130), Rect2(2315, -65, 85, 130)]
+var roof_pickups: Array[String] = []
+var buoy_position := Vector2.ZERO
 
 var delivery_limit: float = campaign.FLOWER_LIMIT_MS / 1000.0
 var delivery_express_seconds := 15.0
@@ -13,7 +16,7 @@ var delivery_elapsed := 0.0
 var delivery_timed_out := false
 var delivery_leg := 0
 var delivery_best_ms: int:
-	get: return campaign.flower_best_ms
+	get: return campaign.best_for_delivery(delivery_index)
 
 func _configure_course() -> void:
 	flower_delivery = true
@@ -25,6 +28,11 @@ func _build_course() -> void:
 		boat.has_flower = false
 	flower_total = 0
 	reunion.position.x -= 60
+
+func _place_reunion(at: Vector2) -> void:
+	super(at)
+	reunion.beat_seconds = 60.0 / REUNION_PULSE[delivery_index].x
+	reunion.song_accent = REUNION_PULSE[delivery_index].y
 
 func _ready() -> void:
 	super()
@@ -52,16 +60,17 @@ func _course_tick(_delta: float) -> void:
 	var floor_body := depth.standing_surface()
 	var feet := Vector2(player.position.x, depth.lateral)
 	match delivery_leg:
-		0:
-			if floor_body == boats.fiesta: _exchange()
+		0, 2:
+			var id := delivery_boat_ids[delivery_leg >> 1]
+			var boat: Boat = boats[id]
+			if floor_body == boat and (id not in roof_pickups or boat.on_roof(player.position)):
+				_exchange()
 		1:
-			if floor_body == quays[1] and MID_COUNTER.has_point(feet):
+			if floor_body == quays[1] and delivery_counters[0].has_point(feet):
 				_exchange()
 				checkpoint = checkpoint_quays[floor_body]
-		2:
-			if floor_body == boats.amor: _exchange()
 		3:
-			if floor_body == quays.back() and FIESTA_COUNTER.has_point(feet):
+			if floor_body == quays.back() and delivery_counters[1].has_point(feet):
 				_exchange()
 				_finish()
 
@@ -70,6 +79,9 @@ func _exchange() -> void:
 	if delivery_leg < 4: ensemble.salute(player.position)
 	_play_effect(FLOWER, -17)
 
+func ferry_cue() -> StringName:
+	return &""
+
 func _can_claim_checkpoint() -> bool:
 	return delivery_leg >= 2
 
@@ -77,7 +89,7 @@ func _can_finish() -> bool:
 	return delivery_leg == 4
 
 func _save_clear() -> void:
-	campaign.complete(stage_index, roundi(delivery_elapsed * 1000.0))
+	campaign.complete_delivery(delivery_index, roundi(delivery_elapsed * 1000.0))
 
 func _time_up() -> void:
 	delivery_timed_out = true
@@ -89,8 +101,8 @@ func _time_up() -> void:
 	hud.show_card(true)
 
 func open_next_stage() -> void:
-	if not delivery_timed_out:
-		super()
+	if finished and not delivery_timed_out and delivery_index + 1 < campaign.DELIVERY_SCENES.size():
+		open_delivery(delivery_index + 1)
 
 func _on_course_replay() -> void:
 	delivery_leg = 0

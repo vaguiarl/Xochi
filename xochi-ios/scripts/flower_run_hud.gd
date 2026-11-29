@@ -31,6 +31,7 @@ var order: Label
 var last_leg := -1
 var last_tenth := -1
 var last_passed := false
+var last_ferry_cue: StringName
 var body_font := FontVariation.new()
 var title_font := FontVariation.new()
 
@@ -112,9 +113,15 @@ func build(game) -> void:
 
 	_panel(guide, Color("aec4a68c"), 18, 8)
 	guide.name = "StartGuide"
-	var help := _label(guide, level.words(
-			"Push up to start the clock. Steer toward a boat.\nTap Salta again in the air for a double jump.",
-			"Empuja hacia arriba para iniciar el reloj. Apunta al barco.\nToca Salta en el aire para dar un doble salto."), 23, IVORY)
+	var tips := [
+		level.words("Push up to start the clock. Steer toward a boat.\nTap Salta again in the air for a double jump.",
+				"Empuja hacia arriba para iniciar el reloj. Apunta al barco.\nToca Salta en el aire para dar un doble salto."),
+		level.words("Mercado flotante\nRide La Fiesta to the flower buoy before you jump.",
+				"Mercado flotante\nEspera en La Fiesta hasta la boya de flores para saltar."),
+		level.words("Noche de faroles\nFind the dahlias on Amor’s roof. Jump again near the top of your arc.",
+				"Noche de faroles\nBusca las dalias en el techo de Amor. Salta de nuevo en el punto más alto.")
+	]
+	var help := _label(guide, tips[level.delivery_index], 23, IVORY)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	refresh()
 
@@ -127,10 +134,10 @@ func _passed_target(leg: int) -> bool:
 	var x: float = level.player.position.x
 	match leg:
 		0, 2:
-			var boat = level.boats.fiesta if leg == 0 else level.boats.amor
+			var boat = level.boats[level.delivery_boat_ids[leg >> 1]]
 			return x > boat.position.x + boat.width * .5
-		1: return x > level.MID_COUNTER.end.x
-		3: return x > level.FIESTA_COUNTER.end.x
+		1: return x > level.delivery_counters[0].end.x
+		3: return x > level.delivery_counters[1].end.x
 	return false
 
 func refresh() -> void:
@@ -142,7 +149,9 @@ func refresh() -> void:
 	guide.visible = not level.delivery_started or (level.delivery_elapsed < 2.0 and level.delivery_leg == 0)
 	var leg: int = level.delivery_leg
 	var passed := _passed_target(leg)
-	if leg == last_leg and passed == last_passed: return
+	var cue: StringName = level.ferry_cue()
+	if leg == last_leg and passed == last_passed and cue == last_ferry_cue: return
+	last_ferry_cue = cue
 	last_leg = leg
 	last_passed = passed
 	delivered.text = "%d / 2" % (mini(leg, 4) >> 1)
@@ -151,24 +160,35 @@ func refresh() -> void:
 	mark.petals = hue
 	mark.queue_redraw()
 	match leg:
-		0:
-			order.text = level.words("PICK UP  ·  MARIGOLDS", "RECOGE  ·  CEMPASÚCHIL")
-			instruction.text = level.words("Board La Fiesta", "Sube a La Fiesta")
+		0, 2:
+			var id: String = level.delivery_boat_ids[leg >> 1]
+			var boat_name: String = level.boats[id].display_name
+			order.text = level.words("PICK UP  ·  MARIGOLDS", "RECOGE  ·  CEMPASÚCHIL") if leg == 0 else level.words("PICK UP  ·  DAHLIAS", "RECOGE  ·  DALIAS")
+			instruction.text = level.words("Board %s", "Sube a %s") % boat_name
+			if id in level.roof_pickups:
+				instruction.text = level.words("Land on %s’s roof", "Sube al techo de %s") % boat_name
 		1:
 			order.text = level.words("MARIGOLDS  ·  MIDDLE QUAY", "CEMPASÚCHIL  ·  MUELLE CENTRAL")
 			instruction.text = level.words("Fill the florist’s basket", "Llena la canasta de la florista")
-		2:
-			order.text = level.words("PICK UP  ·  DAHLIAS", "RECOGE  ·  DALIAS")
-			instruction.text = level.words("Board Amor", "Sube al Amor")
 		3:
 			order.text = level.words("DAHLIAS  ·  FAR QUAY", "DALIAS  ·  ÚLTIMO MUELLE")
 			instruction.text = level.words("Fill the fiesta basket", "Llena la canasta de la fiesta")
+			if level.delivery_index == 1:
+				instruction.text = level.words("Find the market dancers", "Busca a los bailarines")
+			elif level.delivery_index == 2:
+				instruction.text = level.words("Reach the lantern terrace", "Llega a la terraza de los faroles")
 		4:
 			order.text = level.words("DELIVERED", "ENTREGADAS")
 			instruction.text = level.words("Both bouquets", "Las dos flores")
+	match cue:
+		&"bow": instruction.text = level.words("Move to La Fiesta’s bow", "Ve a la proa de La Fiesta")
+		&"wait": instruction.text = level.words("Ride to the flower buoy", "Espera a la boya de flores")
+		&"jump": instruction.text = level.words("Double-jump to El Sol!", "¡Doble salto a El Sol!")
+		&"lantern_wait": instruction.text = level.words("Ride toward the terrace", "Espera a acercarte a la terraza")
+		&"lantern_jump": instruction.text = level.words("Jump to the lanterns!", "¡Salta hacia los faroles!")
 	if passed:
-		var target_name: String = "La Fiesta" if leg == 0 else "Amor"
 		if leg % 2 == 0:
+			var target_name: String = level.boats[level.delivery_boat_ids[leg >> 1]].display_name
 			instruction.text = level.words("Pull down toward %s", "Palanca abajo hacia %s") % target_name
 		else:
 			instruction.text = level.words("Pull down toward the basket", "Palanca abajo hacia la canasta")

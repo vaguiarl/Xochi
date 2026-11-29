@@ -8,6 +8,8 @@ const Kite := preload("res://scripts/salta_kite.gd")
 const Performer := preload("res://scripts/canal_performer.gd")
 const Craft := preload("res://scripts/salta_rear_craft.gd")
 const PLATE := preload("res://assets/canal-pov.webp")
+const MARKET_PLATE := "res://assets/mercado-pov.webp"
+const NIGHT_PLATE := "res://assets/faroles-pov.webp"
 const HERO := preload("res://assets/xochi-rear.webp")
 const ARCHES := preload("res://assets/trajinera-arches.webp")
 const FAUNA := preload("res://assets/canal-flight.webp")
@@ -46,11 +48,17 @@ var _clock := 0.0
 var _travel := 0.0
 var _last_hero := Vector2.ZERO
 var _delivery_art
+var _lantern_night := false
 
 
 func build(game) -> void:
 	level = game
+	_lantern_night = level.flower_delivery and level.delivery_index == 2
 	backdrop.texture = PLATE
+	if _lantern_night:
+		backdrop.texture = load(NIGHT_PLATE)
+	elif level.flower_delivery and level.delivery_index == 1:
+		backdrop.texture = load(MARKET_PLATE)
 	_waterline.shader = preload("res://scripts/canal_waterline.gdshader")
 	backdrop.material = _waterline
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -66,15 +74,15 @@ func build(game) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#ffe9cd")
-	env.ambient_light_energy = .87
+	env.ambient_light_color = Color("#c7d7ff") if _lantern_night else Color("#ffe9cd")
+	env.ambient_light_energy = .70 if _lantern_night else .87
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	var climate := WorldEnvironment.new()
 	climate.environment = env
 	stage.add_child(climate)
 	var sunlight := DirectionalLight3D.new()
-	sunlight.light_color = Color("#ffdfae")
-	sunlight.light_energy = .84
+	sunlight.light_color = Color("#b5d5ff") if _lantern_night else Color("#ffdfae")
+	sunlight.light_energy = .85 if _lantern_night else .84
 	sunlight.rotation_degrees = Vector3(-57,-31,-12)
 	sunlight.shadow_enabled = true
 	sunlight.directional_shadow_max_distance = 1350
@@ -90,13 +98,13 @@ func build(game) -> void:
 	for quay in level.quays:
 		var model := Craft.new()
 		stage.add_child(model)
-		model.build_quay(level.depth.half_width(quay),quay.width)
+		model.build_quay(level.depth.half_width(quay), quay.width, WATER - quay.position.y)
 		_surfaces[quay] = model
 	for boat in level.boats.values():
 		var model := Craft.new()
 		stage.add_child(model)
 		model.build_boat(boat,level.depth.half_width(boat),ARCHES)
-		if boat.boat_id == "fiesta":
+		if boat.can_stroke:
 			var boatman := preload("res://scripts/salta_rear_boatman.gd").new()
 			model.add_child(boatman)
 			boatman.build(boat,level.depth.half_width(boat))
@@ -295,6 +303,10 @@ func _sync(delta: float) -> void:
 	_last_hero = now
 	_clock += delta if not level.menu_open else 0.0
 	var target_eye := 198.0 + .28*clampf(BASELINE-feet.y,0,370)
+	if _lantern_night:
+		# Clear the raised roof and terrace while keeping both feet and the
+		# next landing visible through the ascent.
+		target_eye = 198.0 + .82 * maxf(0, BASELINE - feet.y)
 	_eye_height = lerpf(_eye_height,target_eye,1.0-exp(-delta*4.5)) if _was_visible else target_eye
 	camera3.position = Vector3(lateral*.32,_eye_height,-feet.x+EYE_BACK)
 	for source in _surfaces:
@@ -323,12 +335,12 @@ func _sync(delta: float) -> void:
 	var ground := float(level.depth.ground_y_at(feet.x,lateral,feet.y))
 	var height := maxf(ground-feet.y,0)
 	contact.visible = hero.visible
-	contact.position = _map3(feet.x,lateral,(WATER if ground>=620.0 else ground)-.8)
+	contact.position = _map3(feet.x,lateral,(WATER if ground >= level.WATER_LINE else ground)-.8)
 	contact.scale = Vector3(55+height*.065,1,34+height*.05)
 	_landing_ring.visible = hero.visible and height > 26.0
 	_landing_ring.position = contact.position + Vector3.UP*.35
 	_landing_ring.scale = Vector3(19,4,13)
-	_landing_ring.material_override.albedo_color = Color(.98,.83,.51,.78) if ground < 620 else Color(.64,.97,.92,.78)
+	_landing_ring.material_override.albedo_color = Color(.98,.83,.51,.78) if ground < level.WATER_LINE else Color(.64,.97,.92,.78)
 	_update_splash(lateral)
 	_update_cast(feet.x)
 	_update_telegraphs()
@@ -341,12 +353,12 @@ func _sync(delta: float) -> void:
 		mark.position = _map3(x,side,WATER)
 		mark.scale = Vector3(14+9*sin(index*.7),1,3.4)
 	var view := get_viewport_rect().size
-	var zoom := maxf((view.x+40.0)/PLATE.get_width(),view.y/PLATE.get_height())
-	backdrop.size = PLATE.get_size()*zoom
+	var zoom := maxf((view.x+40.0)/backdrop.texture.get_width(),view.y/backdrop.texture.get_height())
+	backdrop.size = backdrop.texture.get_size()*zoom
 	backdrop.position = Vector2((view.x-backdrop.size.x)*.5-lateral*.035,
 		clampf(view.y*HORIZON-backdrop.size.y*.4,view.y-backdrop.size.y,0.0))
-	_waterline.set_shader_parameter("journey",clampf((feet.x-160)/2155.0,0,1))
-	_waterline.set_shader_parameter("strafe",lateral/235.0)
+	_waterline.set_shader_parameter("journey",clampf(inverse_lerp(level.respawns[0].x, level.finish_x, feet.x), 0, 1))
+	_waterline.set_shader_parameter("strafe",lateral/level.depth.BANK)
 	_waterline.set_shader_parameter("wake_time",_clock)
 
 
@@ -389,8 +401,9 @@ func _update_cast(forward: float) -> void:
 		if receiving:
 			# The receiver stands beside the basket, with the approach lane open.
 			var stop := 0 if person.role == Performer.Role.FLORIST else 1
-			along = _delivery_art.QUAY_POSITIONS[stop] + 22.0
-			edge = float(level.depth.lane_at(support)) + 78.0
+			var where: Vector2 = _delivery_art.receivers[stop]
+			along = where.x
+			edge = where.y
 		sprite.position = _map3(along,edge,person.global_position.y+person.portrait.position.y)
 		sprite.frame = person.portrait.frame
 		sprite.flip_h = receiving or person.portrait.scale.x < 0
@@ -405,7 +418,8 @@ func _update_cast(forward: float) -> void:
 	for i in _family.size():
 		var actor := level.reunion.get_child(i) as Sprite2D
 		var sprite := _family[i]
-		sprite.position = _map3(actor.global_position.x,(-1 if i==0 else 1)*44.0,actor.global_position.y)
+		var quay_lane := float(level.depth.lane_at(level.quays.back()))
+		sprite.position = _map3(actor.global_position.x, quay_lane + (-1 if i == 0 else 1) * 44.0, actor.global_position.y)
 		sprite.frame = actor.frame
 		sprite.flip_h = actor.scale.x < 0
 
