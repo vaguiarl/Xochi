@@ -1,5 +1,11 @@
 # TestFlight upload receipt
 
+## Build 12 distribution check · 29 November 2026
+
+Xcode attempted a local App Store Connect distribution export of the tested 0.1.0 (12) iPhone archive with automatic provisioning. Apple returned `Unable to process request - PLA Update available`, and Xcode also reported `No signing certificate "iOS Distribution" found`. The export stopped before producing a distributable build. Build 5 remains the latest confirmed upload. [Build 12 distribution log](build/connect-12.QCBo7j/distribution.log)
+
+The Account Holder must review the updated agreement in the [Apple Developer account](https://developer.apple.com/account/). After acceptance, retry distribution signing for build 12, then verify processing and access for the intended TestFlight tester. The superseded build 8 upload watcher was stopped while still waiting. Its archive and QA receipts remain available.
+
 ## Build 8 distribution preflight · 28 November 2026
 
 App Store Connect distribution remains blocked. Xcode retried App Store export of the existing version 0.1.0 (7) archive with automatic provisioning and local export selected. Apple returned `Unable to process request - PLA Update available`, followed by `No signing certificate "iOS Distribution" found`. The team’s Account Holder must review the updated agreement in the [Apple developer account](https://developer.apple.com/account/). Recheck distribution signing after acceptance. Build 5 is still the latest verified TestFlight upload.
