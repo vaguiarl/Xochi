@@ -31,6 +31,8 @@ func run() -> void:
 		jumps = 0
 		hyper_jumps = 0
 		frame_us.clear()
+		water_recovery_us.clear()
+		was_splashing = false
 		cuts = [0, 0]
 		cut_end_us = 0
 		race_frames_at_launch = 0
@@ -47,6 +49,7 @@ func run() -> void:
 		if not failure.is_empty(): return
 		if not check(cleared_run and level.delivery_leg == 4 and level.misses == 2
 				and recovered_in == [false, true] and cuts.min() > 0 and not frame_us.is_empty()
+				and water_recovery_us.has("side") and water_recovery_us.has("canal")
 				and level.music.playing and level.music.get_stream_playback() == playback,
 				"Complete both handoffs, camera turns and recoveries on the same playing song"): return
 		var metrics := race_metrics()

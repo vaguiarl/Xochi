@@ -11,6 +11,8 @@ var race_requested_us := 0
 var race_frames_at_launch := 0
 var race_open_ms := 0.0
 var worst_frame := {"ms": 0.0}
+var water_recovery_us := {}
+var was_splashing := false
 var last_section := -1
 var previous_tick := 0
 var cleared_run := false
@@ -84,11 +86,17 @@ func _sample_race() -> void:
 		race_open_ms = (Time.get_ticks_usec() - race_requested_us) * .001
 	if not level.delivery_started or level.finished or level.menu_open:
 		previous_tick = 0
+		was_splashing = false
 		return
 	var now := Time.get_ticks_usec()
+	var splashing: bool = level._splash_left > 0 and level._miss_kind == &"water"
 	if previous_tick:
 		var elapsed := now - previous_tick
 		frame_us.append(elapsed)
+		# Include the first interval that draws the spray and the one that clears it.
+		if splashing or was_splashing:
+			var view := "canal" if level.depth.active else "side"
+			water_recovery_us[view] = maxi(water_recovery_us.get(view, 0), elapsed)
 		if level.camera_leg > 0 and level.camera_leg != last_section:
 			cut_end_us = now + 300000
 		# Count the first long frame that straddles the end of the turn.
@@ -97,6 +105,7 @@ func _sample_race() -> void:
 		if elapsed * .001 > worst_frame.ms:
 			worst_frame = {"ms": elapsed * .001, "race_s": level.delivery_elapsed, "section": level.camera_leg}
 	last_section = level.camera_leg
+	was_splashing = splashing
 	previous_tick = now
 
 func check(condition: bool, message: String) -> bool:
@@ -114,6 +123,8 @@ func mark(event: String) -> void:
 func race_metrics() -> Dictionary:
 	frame_us.sort()
 	var report := {"race_open_ms": race_open_ms, "race_frames": frame_us.size(), "worst_300ms_turn_us": cuts, "worst_frame": worst_frame}
+	if not water_recovery_us.is_empty():
+		report["worst_water_recovery_us"] = water_recovery_us.duplicate()
 	if not frame_us.is_empty():
 		for p: int in [50, 95, 99, 100]:
 			report["p%d_us" % p] = frame_us[ceili(frame_us.size() * p / 100.0) - 1]

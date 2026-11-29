@@ -1,3 +1,19 @@
+# iOS build 0.1.0 (12) · first canal splash
+
+The first rear-view miss in La trenza del canal exposed a material change from build 10. The nine spray droplets used to draw in the alpha pass with a fully opaque tint. Returning them to that pass keeps the nine droplets in a single draw. The soak now records the worst frame interval during each view’s water recovery.
+
+On the iPhone 12 mini simulator, the ordinary build 11 endurance run recorded a 434.5 ms interval in the first rear-view miss. A separate traced run caught 467.5 ms between the first water contact and the following callback. In a fresh install with only the droplet blend mode changed, the worst interval across that first splash was 49.5 ms. The three full races peaked at 82.7, 44.4 and 43.1 ms. Each completed both misses and both flower handoffs on the original playback. The trace includes ANGLE and Metal rendering work. The comparison isolates the material setting, while the particular operation inside the driver remains undetermined. [Cold comparison](ios/build/product-review/routing-11/stall-alpha/comparison.json)
+
+At 0.120 s into the real walk-off from Mooring2, the original and restored materials produced identical 1560×720 RGB frames on desktop Metal. Hiding the droplets changed 242 pixels in the same frame. [Splash and deck comparison](ios/build/product-review/routing-11/splash-art/splash-and-deck.png)
+
+The unsigned arm64 iPhone app contains 82,943,196 bytes, including a 40,718,020-byte game pack. Both sizes increased by 16 bytes from build 11. SHA-256 matched for all seven packaged recordings. [Archive sizes](ios/build/splash-smoothing/sizes.json) · [Packaged audio hashes](ios/build/splash-smoothing/songs-12.log)
+
+The rebuilt simulator candidate completed five full races in 183.6 s. Ten water recoveries, ten camera turns and ten handoffs preserved the sung Fiesta playback. Every race met p95 ≤20 ms and p99 ≤33.3 ms. The first rear-view splash peaked at 66.6 ms, and the next four peaked at 18.0–22.1 ms. The longest active interval anywhere was 82.5 ms. The Mac was also linking the separate unsigned iPhone archive during part of the first race. [Build 12 race and recovery timings](ios/build/splash-smoothing/soak-12/result.json)
+
+XCTest tapped the jump button in the ordinary simulator app and recorded Xochi rising 23.9% of screen height. The paired physical iPhone 12 mini was unavailable. [Native first jump](ios/build/splash-smoothing/first-jump-12/jump-result.json)
+
+The separate clean race after three visits to each of the four quays measured 19.30 ms p95, 34.03 ms p99 and 74.09 ms worst, with zero active frames over 100 ms. Its p99 was slightly above the 33.3 ms target. Build 12 is installed on the local iPhone 12 mini simulator. [Clean race](ios/build/splash-smoothing/clean-12/result.json)
+
 # iOS build 0.1.0 (11) · custom Godot engine
 
 Both the arm64 simulator and unsigned iPhone Release templates compile two C++ patches against Godot 4.7 revision `5b4e0cb0fd279832bbdd69fed5354d4e5ad26f88`. The PNG/WebP texture loader reuses the first decoded level, reserves the mip chain once, and releases each smaller decoded image before reading the next. GodotPhysics2D omits the redundant same-mode broad-phase setter immediately after shape insertion. Initial pairing, the first bounds update, later moves and real mode changes still run. [Texture loader patch](ios/patches/stream-texture-mips.patch) · [Physics patch](ios/patches/physics-shape-registration.patch)

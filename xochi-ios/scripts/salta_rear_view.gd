@@ -179,6 +179,8 @@ func build(game) -> void:
 	drop.rings = 3
 	var water_color := StandardMaterial3D.new()
 	water_color.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# The first splash stays on the canal's alpha pass. Keep the droplets fully colored.
+	water_color.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water_color.albedo_color = Color("#b6f2ea")
 	drop.material = water_color
 	var drops := MultiMesh.new()
