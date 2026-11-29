@@ -23,14 +23,25 @@ func _configure_course() -> void:
 	roof_pickups = ["amor"]
 	delivery_counters = [Rect2(55, -110, 105, 195), Rect2(1665, -100, 370, 185)]
 	canal_lanes = {"Launch": Vector2(0, 115), "Mooring": Vector2(0, 148),
-			"lirio": Vector2(98, 78), "sol": Vector2(106, 77),
+			"lirio": Vector2(99, 78), "sol": Vector2(100, 78),
 			"amor": Vector2(-45, 95), "Arrival": Vector2(-12, 120)}
 
 func _build_course() -> void:
 	_quay("Launch", -365, 550, 355)
 	_quay("Mooring", -6, 550, 392)
-	_boat("lirio", "Lirio", Vector2(690, 562), Vector2(175, 4), 410, 1, 1.27, false)
-	_boat("sol", "El Sol", Vector2(1090, 554), Vector2(100, 4), 390, 2, .22, false)
+	# La Fiesta peels off the quay as El Sol comes back to meet it. The
+	# two crews pole on different counts. A rider can read the closing
+	# gap and steer into the next boat without waiting for a single beat.
+	_boat("lirio", "La Fiesta", Vector2(630, 557), Vector2(72, 5), 350, 1, -.8, false)
+	boats.lirio.frequency = 1.9
+	boats.lirio.cross_drift = 49.0
+	boats.lirio.cross_frequency = 1.65
+	boats.lirio.cross_phase = .22
+	_boat("sol", "El Sol", Vector2(1105, 554), Vector2(55, 6), 335, 2, 5.3, false)
+	boats.sol.frequency = 2.05
+	boats.sol.cross_drift = -49.0
+	boats.sol.cross_frequency = 2.05
+	boats.sol.cross_phase = 2.5
 	_boat("amor", "Amor", Vector2(1465, 536), Vector2(5, 3), 475, 3, .6, false)
 	_quay("Arrival", 1645, 532, 465)
 	_place_reunion(Vector2(1730, 532))

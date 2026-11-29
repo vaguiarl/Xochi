@@ -134,11 +134,11 @@ func build(game) -> void:
 func refresh_control_tip() -> void:
 	var first_tip: String
 	if level.campaign.button_controls:
-		first_tip = level.words("Steer up and left to La Fiesta.\nTap Salta to jump. Tap again in the air.",
-				"Palanca arriba y a la izquierda, hacia La Fiesta.\nToca Salta para brincar y otra vez en el aire.")
+		first_tip = level.words("Steer toward La Fiesta, up and left. Xochi hops aboard.\nTap Salta for a higher jump. Tap again in the air.",
+				"Guía a Xochi hacia La Fiesta, arriba a la izquierda. Ella sube de un salto.\nToca Salta para ir más alto. Toca otra vez en el aire.")
 	else:
-		first_tip = level.words("Drag slowly up and left toward La Fiesta. Start anywhere.\nFlick up to jump. Flick again in the air.",
-				"Arrastra despacio hacia La Fiesta, arriba a la izquierda.\nDesliza rápido hacia arriba para saltar. Repite en el aire.")
+		first_tip = level.words("Drag up and left toward La Fiesta. Xochi hops aboard.\nFlick up for a higher jump. Flick again in the air.",
+				"Arrastra hacia La Fiesta, arriba a la izquierda. Xochi sube de un salto.\nDesliza rápido hacia arriba para ir más alto. Repite en el aire.")
 	var tips := [
 		first_tip,
 		level.words("Mercado flotante\nRide La Fiesta to the flower buoy before you jump.",

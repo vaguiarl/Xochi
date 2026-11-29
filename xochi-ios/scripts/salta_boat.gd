@@ -17,6 +17,10 @@ var brocade_uv := BROCADE_UV
 
 var frequency := 0.85
 var phase_offset := 0.0
+# A ferry can sweep across the canal while it poles forward and back.
+var cross_drift := 0.0
+var cross_frequency := 0.0
+var cross_phase := 0.0
 var roof_y := 0.0
 var roof_span := Vector2.ZERO
 var has_flower := false
@@ -101,6 +105,9 @@ func takeoff_carry() -> float:
 	if not can_stroke or frozen: return 0.0
 	var push_time := stroke_age() - PLANT_SECONDS
 	return LAUNCH_CARRY * smoothstep(0, 0.11, push_time) * (1.0 - smoothstep(PUSH_SECONDS - 0.11, PUSH_SECONDS, push_time))
+
+func cross_offset_at(t: float) -> float:
+	return cross_drift * sin(t * cross_frequency + cross_phase)
 
 func at_time(t: float) -> Vector2:
 	var center := (start + end) * 0.5

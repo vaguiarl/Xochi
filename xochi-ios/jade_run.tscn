@@ -6,5 +6,6 @@
 
 [node name="JadeRun" type="Node2D"]
 script = ExtResource("1")
+near_deck_hops = true
 song = ExtResource("song")
 canal_painting = ExtResource("canal_painting")

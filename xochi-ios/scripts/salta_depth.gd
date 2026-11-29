@@ -22,6 +22,7 @@ var _excluded: Dictionary = {}
 var _roof_original: Dictionary = {}
 var _previous_exit_x := INF
 var _previous_support: PhysicsBody2D
+var _has_cross_traffic := false
 
 func build(level) -> void:
 	_level = level
@@ -36,6 +37,7 @@ func build(level) -> void:
 		var boat: PhysicsBody2D = level.boats[id]
 		_surface_lanes[boat] = level.canal_lanes.get(id, boat_plan.get(id, Vector2(0,55)))
 		_boat_roofs[boat] = boat.get_node("Canopy")
+		if boat.cross_drift != 0.0: _has_cross_traffic = true
 	for i in level.crows.size():
 		_foe_lanes[level.crows[i]] = Vector2(-52 if i == 0 else 42, 38)
 	for i in level.moths.size():
@@ -43,16 +45,20 @@ func build(level) -> void:
 	for flier in level.kites:
 		_foe_lanes[flier] = Vector2(0, 43)
 
-func lane_at(body: Node) -> float:
-	return _lane(body).x
+func lane_at(body: Node, seconds_ahead := 0.0) -> float:
+	return _lane(body, seconds_ahead).x
 
 func half_width(body: Node) -> float:
 	return _lane(body).y
 
-func _lane(body: Node) -> Vector2:
+func _lane(body: Node, seconds_ahead := 0.0) -> Vector2:
 	# Musicians are children of their boat or quay and travel in its lane.
 	while body != null and body != _level:
-		if _surface_lanes.has(body): return _surface_lanes[body]
+		if _surface_lanes.has(body):
+			var lane: Vector2 = _surface_lanes[body]
+			if _has_cross_traffic and _boat_roofs.has(body) and body.cross_drift != 0.0:
+				lane.x += body.cross_offset_at(body.clock + seconds_ahead)
+			return lane
 		if _foe_lanes.has(body): return _foe_lanes[body]
 		body = body.get_parent()
 	return Vector2(0, 45)
@@ -112,6 +118,13 @@ func _set_forward(axis: float) -> void:
 
 func before_physics(delta: float) -> void:
 	if not active or not _player.active or _level.retrying: return
+	# Longitudinal motion is carried by the physical deck. Carry its
+	# cross-canal step as well while the rider has grounded feet on it.
+	var ride: PhysicsBody2D
+	if _has_cross_traffic and _player.is_on_floor() and _player.velocity.y >= 0.0:
+		ride = standing_surface()
+		if ride and _boat_roofs.has(ride) and ride.cross_drift != 0.0:
+			lateral += ride.cross_offset_at(ride.clock + delta) - ride.cross_offset_at(ride.clock)
 	var world_steering: bool = _player.one_hand_controls or (_level.auto_run and _player._touch_swiped)
 	var steering: Vector2 = _player.canal_gesture_axis if world_steering else _stick
 	var axis := steering.x
@@ -127,6 +140,33 @@ func before_physics(delta: float) -> void:
 		lateral_velocity = 0
 	_set_forward(steering.y)
 	_update_colliders(false)
+	if _level.near_deck_hops and _player.can_hop_to_deck():
+		_try_deck_hop(ride if ride != null else standing_surface())
+
+func _try_deck_hop(source: PhysicsBody2D) -> void:
+	if source == null or not on_lane(source): return
+	var feet := _player.position
+	var lip := _longitudinal_span(source).y
+	if feet.x < lip - 14.0 or feet.x > lip + FOOT_EDGE: return
+	if _boat_roofs.has(source) and source.on_roof(feet): return
+	for boat in _boat_roofs:
+		if boat == source: continue
+		var gap := _longitudinal_span(boat).x - lip
+		# Walk over adjoining hulls. Wide water and other lanes need a flick.
+		if gap < 9.0 or gap > 186.0: continue
+		var dy: float = boat.position.y - feet.y
+		if dy < -13.0 or dy > 25.0: continue
+		# At the short hop speed the existing jump gravity returns to deck
+		# height in 0.58 s, descending at about 205 units/s.
+		var flight := 0.58 + dy / 205.0
+		var landing: Vector2 = boat.at_time(boat.clock + flight) if not boat.frozen else boat.position
+		var landing_x := feet.x + _player.velocity.x * flight
+		if absf(landing_x - landing.x) > boat.width * 0.5 - 18.0: continue
+		var lane_width := half_width(boat) - FOOT_EDGE
+		# A crossing hull may still be approaching this lane at takeoff.
+		if absf(lateral - lane_at(boat, flight)) > lane_width: continue
+		_player.hop_to_deck()
+		return
 
 func reset_to_checkpoint() -> void:
 	_stick = Vector2.ZERO
@@ -146,7 +186,7 @@ func reset_to_checkpoint() -> void:
 func ground_y_at(x: float, z: float, feet_y := -INF) -> float:
 	var floor_y: float = _level.WATER_LINE
 	for body: PhysicsBody2D in _surface_lanes:
-		var lane: Vector2 = _surface_lanes[body]
+		var lane := _lane(body)
 		if absf(z - lane.x) > lane.y + FOOT_EDGE: continue
 		var span := _longitudinal_span(body)
 		if x < span.x or x > span.y: continue
@@ -162,7 +202,7 @@ func ground_y_at(x: float, z: float, feet_y := -INF) -> float:
 
 func _update_colliders(force: bool) -> void:
 	for body: PhysicsBody2D in _surface_lanes:
-		var lane: Vector2 = _surface_lanes[body]
+		var lane := _lane(body)
 		var offset := absf(lateral - lane.x)
 		var allow := offset <= lane.y + FOOT_EDGE
 		if allow and _excluded.has(body) and not force:

@@ -2,13 +2,13 @@ extends "res://scripts/flower_run_hud.gd"
 
 func refresh_control_tip() -> void:
 	if level.campaign.button_controls:
-		opening_tip = level.words("Touch the stick to start. Steer sideways, pull down to brake.\nTap Salta to jump. Tap again in the air.",
-				"Toca la palanca para empezar. Muévela a los lados o tira hacia abajo para frenar.\nToca Salta para saltar. Repite en el aire.")
+		opening_tip = level.words("Steer toward a nearby deck to hop across. Pull down to brake.\nTap Salta for roofs. Tap again in the air.",
+				"Acércate a una cubierta para saltar. Tira hacia abajo para frenar.\nToca Salta para subir al techo. Repite en el aire.")
 	else:
-		opening_tip = level.words("Tap to start. Xochi runs. Drag sideways to steer, down to brake.\nFlick up to jump. Flick again in the air.",
-				"Toca para empezar. Xochi corre sola. Arrastra a los lados o hacia abajo para frenar.\nDesliza rápido hacia arriba para saltar. Repite en el aire.")
-	route_tip = level.words("Decks on the right. Stomp the jade crow on the left.",
-			"Cubiertas a la derecha. Cae sobre el cuervo de jade a la izquierda.")
+		opening_tip = level.words("Tap to run. Steer toward a nearby deck and Xochi hops across.\nFlick up for roofs. Flick again in the air. Pull down to brake.",
+				"Toca para correr. Guía a Xochi hacia una cubierta cercana y saltará.\nDesliza hacia arriba para subir al techo. Repite en el aire. Tira hacia abajo para frenar.")
+	route_tip = level.words("Steer right to hop the decks. Stomp the jade crow on the left.",
+			"Ve a la derecha para saltar entre barcos. Cae sobre el cuervo de jade a la izquierda.")
 	_set_guide_text(opening_tip)
 
 func refresh() -> void:

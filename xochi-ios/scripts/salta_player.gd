@@ -14,6 +14,7 @@ const STEER_RADIUS := 70.0
 const STEER_DEADZONE := 8.0
 const FLICK_WINDOW := 0.11
 const REPLANT_TIME := 0.25
+const DECK_HOP_SPEED := -170.0
 const JADE_BOOST_SECONDS := 0.70
 const JADE_BOOST_SPEED := RUN_SPEED * 0.45
 
@@ -172,6 +173,19 @@ func _drag_touch(pos: Vector2) -> void:
 		jump_normal()
 		return
 
+
+func can_hop_to_deck() -> bool:
+	if not active or not is_on_floor() or velocity.y < 0 or velocity.x < 145.0 or _jump_buffer > 0:
+		return false
+	var forward := _pad_axis
+	if not _keyboard_blocked:
+		if Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S): return false
+		if Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W): forward = 1.0
+	return forward >= 0.45
+
+func hop_to_deck() -> void:
+	# A short grounded takeoff leaves the normal midair flick available.
+	_takeoff(DECK_HOP_SPEED, false)
 
 func shake_off_water() -> void:
 	_shake_left = SHAKE_DURATION

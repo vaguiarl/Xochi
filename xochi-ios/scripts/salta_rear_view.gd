@@ -509,6 +509,11 @@ func _sync(delta: float) -> void:
 			ship.flower.visible = source.has_flower and not source.flower_taken
 			ship.wake.scale.x = 1.0 + .043*sin(_clock*2.2+source.phase_offset)
 			ship.wake.position.z = 1.8*sin(_clock*2.6+source.phase_offset)
+			if source.cross_drift != 0.0:
+				# Trail the last fifth of a second of cross-canal motion. The
+				# painted gunwales stay aligned with the landable deck.
+				var wake_lag: float = source.cross_offset_at(source.clock - .2) - source.cross_offset_at(source.clock)
+				ship.wake.position.x = 0.0 if source.frozen else wake_lag
 	hero.visible = level.player.visible
 	hero.position = _map3(feet.x,lateral,feet.y)
 	var running := absf(level.player.velocity.x) + absf(level.depth.lateral_velocity)

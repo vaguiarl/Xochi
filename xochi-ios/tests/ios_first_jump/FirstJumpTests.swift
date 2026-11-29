@@ -89,13 +89,15 @@ final class FirstJumpTests: XCTestCase {
         XCTAssertEqual(try clockSeconds(), 0.0)
         attach("Jade Run waits for the player")
         let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.72))
-        thumb.tap()
-        Thread.sleep(forTimeInterval: 0.35)
-        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -68)),
-                    withVelocity: .fast, thenHoldForDuration: 0)
-        let airborne = XCUIScreen.main.screenshot()
-        attach("Jade Run after a start tap and a jump", snapshot: airborne)
-        XCTAssertGreaterThan(try XCTUnwrap(clockSeconds(from: airborne)), 0.0)
+        // One horizontal nudge, then hands off. The old approach splashed
+        // and reset the race clock by the time this deck reaches the rider.
+        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 47, dy: 0)),
+                    withVelocity: .fast, thenHoldForDuration: 0.40)
+        Thread.sleep(forTimeInterval: 1.35)
+        let crossing = XCUIScreen.main.screenshot()
+        attach("Jade Run riding the moving boats after one sideways steer", snapshot: crossing)
+        let seconds = try XCTUnwrap(clockSeconds(from: crossing))
+        XCTAssertGreaterThanOrEqual(seconds, 1.7)
     }
 
     func testFreshQuayJumpAndSteer() throws {
@@ -121,14 +123,15 @@ final class FirstJumpTests: XCTestCase {
         try waitForStartingQuay()
         XCTAssertEqual(try clockSeconds(), 32.0)
         let steer = game.coordinate(withNormalizedOffset: CGVector(dx: 0.39, dy: 0.75))
-        let forward = steer.withOffset(CGVector(dx: -10, dy: -48))
+        let forward = steer.withOffset(CGVector(dx: -12, dy: -48))
         print("XOCHI_OS one-thumb slow drag at", Date().timeIntervalSince1970)
         steer.press(forDuration: 0.05, thenDragTo: forward, withVelocity: XCUIGestureVelocity(rawValue: 110),
-                    thenHoldForDuration: 0.4)
+                    thenHoldForDuration: 1.35)
         let seconds = try XCTUnwrap(clockSeconds())
         XCTAssertGreaterThan(seconds, 0.0)
         XCTAssertLessThan(seconds, 32.0)
-        attach("Steering started the timer")
+        _ = try findCaption("florist")
+        attach("One steady drag boarded La Fiesta and picked up marigolds")
         print("XOCHI_OS clock after steer", seconds)
     }
 }

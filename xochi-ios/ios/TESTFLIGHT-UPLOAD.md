@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 14 · 29 November 2026
+## Latest successful upload — build 15 · 29 November 2026
+
+Apple accepted **Xochi: The Song Home 0.1.0 (15)** at 09:00 local time for `com.vaguiarl.xochi.songhome` and reported that the package was processing. Build 15 adds short hops to nearby moving boats in Flower Run and Jade Run. On Jade Run, La Fiesta and El Sol now pass across the canal and carry the rider sideways. The independent gamer and product reviewer recommended the build for Victor’s personal TestFlight. Both iPhone 12 mini simulator touch tests passed. The distribution-signed game pack matched the route-test SHA-256, `21ee12ba1b615869639f04b9fdbaeef989a4c856f048e5d39cd983f30f01414b`. Physical-device installation remains unverified. [Apple upload receipt](build/trajinera-15/release/upload.log) · [Signed package](build/trajinera-15/release/verified-package.txt) · [Gameplay and simulator evidence](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 14 · 29 November 2026
 
 Apple accepted **Xochi: The Song Home 0.1.0 (14)** for `com.vaguiarl.xochi.songhome` at 08:44 local time. Xcode reported that the upload succeeded and Apple had begun processing the package. The optional **Jade Run · Auto-run** stage lives under Pause → Canal stages. The distribution-signed IPA passed strict verification, and its 40,789,844-byte game pack matched the pack used for the route, controls, collision and replay checks. SHA-256 is `b8123d4e3902e7b5909a024d7ac55f91fb9c022365a8a4da3399e826fb951e59`. The iPhone 12 mini simulator passed both native touch tests. The tester’s physical iPhone was offline, so installation and on-device feel remain unverified. [Upload receipt](build/jade-run/fast-14/upload.log) · [Verified signed package](build/jade-run/fast-14/verified-package.txt) · [Playtest and native QA](../TEST-RESULTS.md)
 

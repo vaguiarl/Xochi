@@ -22,6 +22,7 @@ var loop_song := true
 var stage_index := 0
 var flower_delivery := false
 var mixed_delivery := false
+@export var near_deck_hops := false
 var auto_run := false
 var auto_run_started: bool:
 	get: return is_instance_valid(player) and player.auto_run_started

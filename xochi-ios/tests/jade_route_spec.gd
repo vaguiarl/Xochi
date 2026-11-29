@@ -67,12 +67,13 @@ func wait_at_florist() -> void:
 	for i in boats_at.size():
 		if not check(level.boats.values()[i].position.distance_to(boats_at[i]) < 4, "No deck may warp on the starting tap"): return
 
-func race(shortcut: bool) -> float:
-	var launches := [280, 410, 1015] if shortcut else [240, 780, 1140]
+func race(shortcut: bool, steer_ticks := 24) -> float:
+	var launches := [280, 410, 1015] if shortcut else [1140]
 	var launch := 0
 	var initial_jumps := jumps
 	var initial_misses: int = level.misses
 	var landed: Array = []
+	var boarded_lateral := 0.0
 	var roof_at := 0.0
 	var peak_speed := 0.0
 	var stomp_x := 0.0
@@ -80,10 +81,18 @@ func race(shortcut: bool) -> float:
 	var bird = level.crows[0]
 	for frame in 420:
 		var x := player.position.x
-		lane(-52 if shortcut else (105 if x < 1090 else -45))
+		if not shortcut and x < 1070:
+			# One ordinary nudge, then thumb off through both moving decks.
+			if frame == 0:
+				press(ANCHOR, true)
+				drag(ANCHOR + Vector2.RIGHT * 74)
+			elif frame == steer_ticks:
+				lift()
+		else:
+			lane(-52 if shortcut else -45)
 		if launch < launches.size() and x >= launches[launch]:
-			if launch == 0 and not check(is_equal_approx(player.velocity.x, player.RUN_SPEED),
-					"Both lines must take off at the same unboosted stride"): return 0
+			if shortcut and launch == 0 and not check(is_equal_approx(player.velocity.x, player.RUN_SPEED),
+					"The helmet approach starts at ordinary stride"): return 0
 			if not shortcut or launch == 0:
 				if not check(player.is_on_floor(), "Ground jumps should leave a supporting deck"): return 0
 			elif launch == 2:
@@ -110,6 +119,11 @@ func race(shortcut: bool) -> float:
 		var support: Node = level.depth.standing_surface()
 		if support and (landed.is_empty() or landed.back() != support):
 			landed.append(support)
+			if support == level.boats.lirio:
+				boarded_lateral = level.depth.lateral
+			elif support == level.boats.sol:
+				if not check(not down and boarded_lateral - level.depth.lateral > 40,
+						"La Fiesta should ferry the hands-off rider sideways to meet El Sol"): return 0
 			if support == level.boats.amor:
 				if not check(support.on_roof(player.position), "Dahlias require a physical landing on Amor's canopy"): return 0
 				roof_at = level.delivery_elapsed
@@ -119,9 +133,9 @@ func race(shortcut: bool) -> float:
 	if not shortcut: expected = [level.quays[1], level.boats.lirio, level.boats.sol, level.boats.amor, level.quays.back()]
 	if not check(level.finished and level.delivery_leg == 4 and landed == expected
 			and level.used_jade_shortcut == shortcut and bird.defeated == shortcut and level.misses == initial_misses
-			and (boosted_ticks == 30 if shortcut else peak_speed < player.RUN_SPEED * 1.04)
-			and launch == 3 and jumps - initial_jumps == 3 and hyper_jumps == 0 and level.music.playing,
-			"Both lines must fill the same fiesta basket with three ordinary flicks and no miss"): return 0
+			and (boosted_ticks == 30 if shortcut else boosted_ticks == 0)
+			and launch == launches.size() and jumps - initial_jumps == 3 and hyper_jumps == 0 and level.music.playing,
+			"Two automatic hops and one roof flick, or three manual helmet flicks, must deliver without a miss"): return 0
 	print("[Jade] %s: peak %.1f, roof %.3f s, fiesta %.3f s" % [
 			"helmet" if shortcut else "decks", peak_speed, roof_at, level.delivery_elapsed])
 	return level.delivery_elapsed
@@ -201,7 +215,7 @@ func run() -> void:
 	if not check(level.jade_best_ms == 0 and level.previous_jade_best_ms == 0 and not FileAccess.file_exists(path),
 			"A fresh profile has no Jade time"): return
 	await wait_at_florist()
-	var safe := await race(false)
+	var safe := await race(false, 18)
 	if safe <= 0: return
 	var safe_ms := roundi(safe * 1000.0)
 	if not check(level.jade_best_ms == safe_ms and level.previous_jade_best_ms == 0, "Record the first completed delivery"): return
@@ -222,9 +236,9 @@ func run() -> void:
 	var best_record := FileAccess.get_file_as_bytes(path)
 	tap("Replay", 0)
 	await wait_at_florist()
-	if await race(false) <= 0: return
+	if await race(false, 36) <= 0: return
 	if not check(level.jade_best_ms == fast_ms and level.previous_jade_best_ms == fast_ms
-			and FileAccess.get_file_as_bytes(path) == best_record and fast + .4 < safe and level.music.get_stream_playback() == song
+			and FileAccess.get_file_as_bytes(path) == best_record and fast + .25 < safe and level.music.get_stream_playback() == song
 			and FileAccess.get_file_as_bytes(campaign_path) == saved and level.campaign.best_for_delivery(0) == 13000
 			and level.campaign.best_for_delivery(2) == 17000 and level.campaign.highest_unlocked == 1,
 			"A slower replay preserves the Jade best, regular campaign and song"): return
