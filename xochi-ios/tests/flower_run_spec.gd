@@ -50,6 +50,19 @@ func open_flower_run() -> void:
 			and level.hud.race.remaining.text == "32.0 s" and level.hud.race.delivered.text == "0 / 2",
 			"Open directly on the playable rear flower run with the sung Salta and a stationary clock")
 
+func check_first_boat_sign() -> bool:
+	var rear = level.rear_layer.get_child(0)
+	var sign = rear.get_node_or_null("FirstBoatSign")
+	if level.delivery_best_ms > 0:
+		return check(sign == null, "A saved clear should retire the first-boat guide")
+	var flagged_model = rear._delivery_art.pennant.get_parent()
+	return check(sign != null and sign.visible and sign.boat_name == level.boats.fiesta.display_name
+			and sign.boat_name in level.hud.race.instruction.text
+			and sign.boat_name in level.hud.race.opening_tip
+			and flagged_model == rear._surfaces[level.boats.fiesta]
+			and sign.position.distance_to(rear.camera3.unproject_position(rear._delivery_art.cloth.global_position)) < 1.0,
+			"The opening nameboard should identify the same boat as the HUD and sit on its moving mast")
+
 func verify_leg(expected: int, message: String) -> bool:
 	# process_frame precedes the HUD's _process. Give it a frame to present this exchange.
 	await process_frame
@@ -157,6 +170,8 @@ func deliver(wait_at_counter := 0) -> void:
 	await land(fiesta, -63)
 	await step()
 	if not await verify_leg(1, "La Fiesta touchdown must pick up the florist's bouquet"): return
+	if not check(level.rear_layer.get_child(0).get_node_or_null("FirstBoatSign") == null,
+			"The nameboard should retire as soon as the marigolds are aboard"): return
 	await walk(fiesta.position.x+25, level.depth.lane_at(fiesta)+18)
 	await land(sol, -70)
 	await walk(sol.position.x+63, level.depth.lane_at(sol)-14)
@@ -224,6 +239,7 @@ func run() -> void:
 	with_miss = "--wide" in OS.get_cmdline_user_args() or movie
 	root.size = Vector2i(1560, 720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280, 720)
 	await open_flower_run()
+	if not check_first_boat_sign(): return
 	if read_best > 0:
 		if not check(level.delivery_best_ms == read_best and level.campaign.highest_unlocked == 1,
 				"Read the exact prior best and Corrientes unlock on relaunch"): return
@@ -232,6 +248,9 @@ func run() -> void:
 		return
 	if not movie:
 		await shortcut_and_timeout()
+		await walk(245, 0)
+		await lateral_miss(level.quays[0], 0)
+		if not check_first_boat_sign(): return
 		# Use the same initial boat and patrol phases on both positive routes.
 		await open_flower_run()
 	await deliver()

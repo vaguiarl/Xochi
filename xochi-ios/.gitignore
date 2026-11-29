@@ -7,6 +7,7 @@ ios/export/
 tests/captures/
 tests/logs/
 tests/*.log
+__pycache__/
 *.xcuserstate
 xcuserdata/
 .DS_Store

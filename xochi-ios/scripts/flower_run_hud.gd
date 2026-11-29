@@ -122,8 +122,8 @@ func build(game) -> void:
 	_panel(guide, Color("aec4a68c"), 18, 8)
 	guide.name = "StartGuide"
 	var tips := [
-		level.words("Steer up and left toward La Fiesta’s flower flag.\nTap Salta to jump, then tap again in the air.",
-				"Avanza a la izquierda hacia la bandera de La Fiesta.\nToca Salta para brincar y otra vez en el aire."),
+		level.words("Steer up and left to La Fiesta.\nTap Salta to jump. Tap again in the air.",
+				"Palanca arriba y a la izquierda, hacia La Fiesta.\nToca Salta para brincar y otra vez en el aire."),
 		level.words("Mercado flotante\nRide La Fiesta to the flower buoy before you jump.",
 				"Mercado flotante\nEspera en La Fiesta hasta la boya de flores para saltar."),
 		level.words("Noche de faroles\nFind the dahlias on Amor’s roof. Jump again near the top of your arc.",

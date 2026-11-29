@@ -3,7 +3,6 @@ extends "res://scripts/player.gd"
 ## Animation follows distance underfoot, so the stride stops on a drifting boat.
 
 const STRIDE_ATLAS := preload("res://assets/xochi-salta.png")
-const FEATHER_SHADER := preload("res://scripts/salta_feathers.gdshader")
 const PolingBoat := preload("res://scripts/salta_boat.gd")
 const CELL_SCALE := 86.0 / 224.0
 const IDLE := 8
@@ -12,8 +11,9 @@ const REACH := 10
 const RIPPLE_POSE := 11
 const SHAKE_DURATION := 0.38
 
-var _pose := Sprite2D.new()
-var _feathers := ShaderMaterial.new()
+var draws_side_pose := true
+var _pose: Sprite2D
+var _feathers: ShaderMaterial
 var _cycle := 0.0
 var _pad_axis := 0.0
 var _shake_left := 0.0
@@ -26,6 +26,9 @@ var dance_phase := -1.0
 
 func _ready() -> void:
 	super()
+	jumped.connect(_on_salta_jump)
+	if not draws_side_pose: return
+	_pose = Sprite2D.new()
 	_pose.name = "SaltaPose"
 	_pose.texture = STRIDE_ATLAS
 	_pose.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -33,10 +36,10 @@ func _ready() -> void:
 	_pose.vframes = 3
 	_pose.centered = false
 	_pose.offset = Vector2(-134, -209)
-	_feathers.shader = FEATHER_SHADER
+	_feathers = ShaderMaterial.new()
+	_feathers.shader = load("res://scripts/salta_feathers.gdshader")
 	_pose.material = _feathers
 	add_child(_pose)
-	jumped.connect(_on_salta_jump)
 	_update_pose(0.0)
 
 
@@ -118,6 +121,7 @@ func _update_pose(delta: float) -> void:
 	_pollen_left = maxf(0.0, _pollen_left - delta)
 	_shake_left = maxf(0.0, _shake_left - delta)
 	_launch_age += delta
+	if _pose == null: return
 	var grounded := is_on_floor() and velocity.y >= 0.0
 	var speed := absf(velocity.x)
 	var pace := clampf(speed / RUN_SPEED, 0.0, 1.0)

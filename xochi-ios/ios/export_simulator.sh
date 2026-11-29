@@ -8,12 +8,16 @@ cache="$PWD/ios/build/simulator-gpu"
 library="${GODOT_SIMULATOR_ARM64_LIBRARY:-$cache/libgodot-angle-arm64.a}"
 mkdir -p "$cache"
 touch ios/build/.gdignore
-if [ ! -f "$library" ]; then
-  if [ -n "${GODOT_SIMULATOR_ARM64_LIBRARY:-}" ]; then
-    echo "Simulator library not found: $library" >&2
-    exit 1
+# An older cached ANGLE engine advertises ASTC but cannot upload it.
+astc_marker='Xochi simulator: decoding ASTC before ANGLE upload.'
+if [ -z "${GODOT_SIMULATOR_ARM64_LIBRARY:-}" ]; then
+  if [ ! -f "$library" ] || [ ! -f "$cache/libgodot-angle-arm64.recipe" ] ||
+     [ "$(cat "$cache/libgodot-angle-arm64.recipe")" != "$(./ios/build_simulator_engine.sh --fingerprint)" ]; then
+    ./ios/build_simulator_engine.sh
   fi
-  ./ios/build_simulator_engine.sh
+elif [ ! -f "$library" ]; then
+  echo "Simulator library not found: $library" >&2
+  exit 1
 fi
 tmp=$(mktemp -d "$cache/export.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -24,6 +28,11 @@ if [ "$(xcrun lipo -archs "$library")" != arm64 ]; then
 fi
 if ! xcrun ar -t "$library" | grep -Fx 'camera_3d.ios.template_debug.arm64.simulator.o' >/dev/null; then
   echo 'The simulator archive lacks Camera3D. Run ios/build_simulator_engine.sh.' >&2
+  exit 1
+fi
+if ! xcrun ar -t "$library" | grep -Fx 'image_compress_astcenc.ios.template_debug.arm64.simulator.o' >/dev/null ||
+   ! LC_ALL=C grep -aFq "$astc_marker" "$library"; then
+  echo 'The simulator archive needs the ASTC decoder and ANGLE upload fix. Run ios/build_simulator_engine.sh.' >&2
   exit 1
 fi
 xcrun ar -p "$library" display_layer_ios.ios.template_debug.arm64.simulator.o > "$tmp/layer.o"

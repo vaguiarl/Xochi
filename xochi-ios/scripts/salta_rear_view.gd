@@ -51,6 +51,7 @@ var _clock := 0.0
 var _travel := 0.0
 var _last_hero := Vector2.ZERO
 var _delivery_art
+var _first_boat_sign: Node2D
 var _lantern_night := false
 
 
@@ -152,6 +153,13 @@ func build(game) -> void:
 		_delivery_art = load("res://scripts/flower_run_art.gd").new()
 		stage.add_child(_delivery_art)
 		_delivery_art.build(level, _surfaces, hero)
+		if level.delivery_index == 0 and level.delivery_best_ms == 0:
+			var sign := preload("res://scripts/first_boat_sign.gd").new()
+			sign.name = "FirstBoatSign"
+			sign.boat_name = level.boats[level.delivery_boat_ids[0]].display_name
+			sign.lettering = level.hud.race.body_font
+			add_child(sign)
+			_first_boat_sign = sign
 	contact = _shadow()
 	_landing_ring = _ring_mesh()
 	_splash_ring = _ring_mesh()
@@ -355,6 +363,15 @@ func _sync(delta: float) -> void:
 	hero.rotation.z = clampf(-level.depth.lateral_velocity*.00034,-.1,.1)
 	if _delivery_art:
 		_delivery_art.pose(level.delivery_leg, _clock, _travel)
+		if _first_boat_sign:
+			if level.delivery_leg > 0:
+				_first_boat_sign.queue_free()
+				_first_boat_sign = null
+			else:
+				var mast_top: Vector3 = _delivery_art.cloth.global_position
+				_first_boat_sign.visible = not level.finished and not camera3.is_position_behind(mast_top)
+				if _first_boat_sign.visible:
+					_first_boat_sign.position = camera3.unproject_position(mast_top)
 	var ground := float(level.depth.ground_y_at(feet.x,lateral,feet.y))
 	var height := maxf(ground-feet.y,0)
 	contact.visible = hero.visible

@@ -64,7 +64,7 @@ func water_retry(next_quay: Node2D, rear: bool, leg: int) -> void:
 	var ticks := 0
 	stick(0, 0)
 	while level.retrying and ticks < 35:
-		OS.delay_msec(8)
+		if DisplayServer.get_name() == "headless": OS.delay_msec(8)
 		await step()
 		ticks += 1
 	for i in 10:
@@ -93,12 +93,13 @@ func configure_run() -> void:
 	root.size = Vector2i(1560, 720) if wide else Vector2i(1280, 720)
 
 
-func run() -> void:
+func drive_delivery() -> void:
 	configure_run()
 	change_scene_to_file("res://trenza_canal.tscn")
 	await scene_changed
 	level = current_scene
 	player = level.player
+	var previous_best: int = level.delivery_best_ms
 	player.jumped.connect(func(hyper: bool):
 		if hyper: hyper_jumps += 1
 		else: jumps += 1)
@@ -159,8 +160,10 @@ func run() -> void:
 		aim(3750, 39)
 		await step()
 		if level.finished: break
+	var clear_ms := roundi(level.delivery_elapsed * 1000.0)
+	var best_ms := mini(previous_best, clear_ms) if previous_best > 0 else clear_ms
 	if not check(level.finished and not level.delivery_timed_out and level.delivery_leg == 4 and hyper_jumps == 0
-			and level.misses == (2 if wide else 0) and level.delivery_best_ms == roundi(level.delivery_elapsed * 1000.0)
+			and level.misses == (2 if wide else 0) and level.delivery_best_ms == best_ms
 			and level.music.get_stream_playback() == playback, "Deliver the dahlias to the mariachi on the original clock and song"): return
 	mark("mariachi handoff")
 	print("[Trenza] PASS ", root.size, ", ", roundi(level.delivery_elapsed * 1000.0), " ms; ", jumps, " jumps, ", level.misses, " misses.")
@@ -173,6 +176,10 @@ func run() -> void:
 		if not check(level.scene_file_path == "res://market_canal.tscn" and level.depth.active
 				and level.delivery_leg == 0 and level.music.playing, "Continue to Mercado flotante from the results card"): return
 		print("[Trenza] Results button opened Mercado flotante.")
+
+func run() -> void:
+	await drive_delivery()
+	if not is_instance_valid(level): return
 	level.queue_free()
 	for i in 14:
 		OS.delay_msec(16)

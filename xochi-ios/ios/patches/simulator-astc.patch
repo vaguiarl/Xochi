@@ -1,0 +1,75 @@
+--- a/drivers/gles3/storage/texture_storage.cpp
++++ b/drivers/gles3/storage/texture_storage.cpp
+@@ -34,2 +34,6 @@
+-
+-#include "core/config/engine.h"
++
++#ifdef IOS_ENABLED
++#include <TargetConditionals.h>
++#endif
++
++#include "core/config/engine.h"
+@@ -969,1 +973,20 @@
+-	if (need_decompress || p_force_decompress) {
++#if defined(IOS_ENABLED) && TARGET_OS_SIMULATOR
++	// The pinned simulator ANGLE build stages all uploads, including block
++	// textures. Its staging copy only supports unpacked pixels. Keep ASTC
++	// selection enabled so the simulator reads the identical iPhone pack.
++	if (p_format == Image::FORMAT_ASTC_4x4 || p_format == Image::FORMAT_ASTC_4x4_HDR ||
++			p_format == Image::FORMAT_ASTC_8x8 || p_format == Image::FORMAT_ASTC_8x8_HDR) {
++		if (image.is_null()) {
++			// During allocation Godot asks about the GL format before providing pixels.
++			const bool hdr = p_format == Image::FORMAT_ASTC_4x4_HDR || p_format == Image::FORMAT_ASTC_8x8_HDR;
++			r_real_format = hdr ? Image::FORMAT_RGBAH : Image::FORMAT_RGBA8;
++			r_compressed = false;
++			_get_gl_uncompressed_format(image, r_real_format, r_real_format, r_gl_format, r_gl_internal_format, r_gl_type);
++			return image;
++		}
++		p_force_decompress = true;
++		print_verbose("Xochi simulator: decoding ASTC before ANGLE upload.");
++	}
++#endif
++
++	if (need_decompress || p_force_decompress) {
+@@ -972,2 +995,3 @@
+-			image->decompress();
+-			ERR_FAIL_COND_V(image->is_compressed(), image);
++			Error decode_error = image->decompress();
++			ERR_FAIL_COND_V_MSG(decode_error != OK || image->is_compressed(), Ref<Image>(),
++					"Texture decompression failed before upload.");
+@@ -1051,1 +1075,1 @@
+-	texture.total_data_size = p_image->get_image_data_size(texture.width, texture.height, texture.format, texture.mipmaps);
++	texture.total_data_size = p_image->get_image_data_size(texture.width, texture.height, texture.real_format, p_image->has_mipmaps());
+@@ -1143,1 +1167,1 @@
+-	texture.total_data_size = p_layers[0]->get_image_data_size(texture.width, texture.height, texture.format, texture.mipmaps) * texture.layers;
++	texture.total_data_size = p_layers[0]->get_image_data_size(texture.width, texture.height, texture.real_format, p_layers[0]->has_mipmaps()) * texture.layers;
+@@ -1183,1 +1207,1 @@
+-	texture.total_data_size = p_data[0]->get_image_data_size(texture.width, texture.height, texture.format, texture.mipmaps) * texture.depth;
++	texture.total_data_size = p_data[0]->get_image_data_size(texture.width, texture.height, texture.real_format, p_mipmaps) * texture.depth;
+--- a/modules/astcenc/SCsub
++++ b/modules/astcenc/SCsub
+@@ -45,1 +45,6 @@
+-# Build the encoder only for editor builds
++# These SIMD routines decode full-resolution images during simulator uploads.
++# Leave Godot itself at the chosen debug optimization level.
++if env["platform"] == "ios" and env["simulator"]:
++    env_thirdparty.Append(CCFLAGS=["-O2"])
++
++# Build the encoder only for editor builds
+--- a/modules/astcenc/image_compress_astcenc.cpp
++++ b/modules/astcenc/image_compress_astcenc.cpp
+@@ -261,2 +261,2 @@
+-		// Ensure that mip offset is a multiple of 8 (etcpak expects uint64_t pointer).
+-		ERR_FAIL_COND(dst_ofs % 8 != 0);
++		// LDR ASTC writes RGBA8. After an odd-sized mip, its next pixel
++		// may be four-byte aligned. Only the compressed blocks need 16 bytes.
+@@ -278,4 +278,5 @@
+-		ERR_BREAK_MSG(status != ASTCENC_SUCCESS, vformat("astcenc: ASTC decompression failed: %s.", astcenc_get_error_string(status)));
+-		ERR_BREAK_MSG(image.dim_z > 1, "astcenc: ASTC decompression failed because this is a 3D texture, which is not supported.");
+-
+-		astcenc_compress_reset(context);
++		if (status != ASTCENC_SUCCESS) {
++			astcenc_context_free(context);
++			ERR_FAIL_MSG(vformat("astcenc: ASTC decompression failed: %s.", astcenc_get_error_string(status)));
++		}
++		astcenc_decompress_reset(context);

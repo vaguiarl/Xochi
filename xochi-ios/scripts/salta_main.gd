@@ -109,6 +109,7 @@ func _ready() -> void:
 	world.add_child(flyers)
 	_build_course()
 	player = Player.new()
+	player.draws_side_pose = not flower_delivery or mixed_delivery
 	player.name = "Xochi"
 	player.z_index = 3
 	world.add_child(player)
@@ -241,6 +242,7 @@ func _pennants(at: Vector2) -> void:
 
 func _crow(left: float, right: float, y: float, phase: float, reverse := false) -> void:
 	var crow := Crow.new()
+	crow.draws_side_pose = not flower_delivery or mixed_delivery
 	crow.configure(left, right, y, phase, reverse)
 	flyers.add_child(crow)
 	crows.append(crow)

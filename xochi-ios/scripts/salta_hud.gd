@@ -55,9 +55,11 @@ func build(game) -> void:
 	left = _pad("Left", "‹", 68, false)
 	right = _pad("Right", "›", 68, false)
 	jump = _pad("Jump", "Salta", 30, true)
-	menu = _button("☰", level.toggle_menu)
+	menu = _button("", level.toggle_menu)
+	menu.draw.connect(_draw_menu_icon)
 	menu.name = "Menu"
 	menu.tooltip_text = level.words("Pause", "Pausa")
+	menu.accessibility_name = menu.tooltip_text
 	add_child(menu)
 	if level.depth:
 		view_button = _button(level.words("Canal view", "Vista del canal"), level.toggle_canal_view)
@@ -136,6 +138,11 @@ func _button(caption: String, callback: Callable) -> Button:
 	button.custom_minimum_size = Vector2(0, 66)
 	button.pressed.connect(callback)
 	return button
+
+func _draw_menu_icon() -> void:
+	var center := menu.size * 0.5
+	for y in [-6, 0, 6]:
+		menu.draw_line(center + Vector2(-9, y), center + Vector2(9, y), CREAM, 2.5, true)
 
 func _layout() -> void:
 	if not is_instance_valid(menu): return

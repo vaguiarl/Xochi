@@ -23,28 +23,48 @@ func configure_run() -> void:
 	if OS.get_name() != "iOS":
 		root.size = Vector2i(1560, 720)
 
-func run() -> void:
+func start_profile() -> void:
 	report_path = ProjectSettings.globalize_path("user://delivery-profile.json")
 	campaign_file = "user://perf-campaign-%d.json" % OS.get_process_id()
 	preload("res://scripts/salta_campaign.gd").save_path = campaign_file
+
+func announce_entry(scene: String, stage: String, visit: int) -> void:
+	var line := "[DeliveryProfile] entering %s for %s, visit %d at %.3f" % [scene, stage, visit, Time.get_unix_time_from_system()]
+	print(line)
+	# Apple may send standard engine output to the unified log. Keep a
+	# flushed marker in the QA sandbox before each resource load as well.
+	var path := "user://delivery-events.log"
+	var log_file := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if log_file:
+		log_file.seek_end()
+		log_file.store_line(line)
+		log_file.flush()
+
+func visit_quays(visit: int) -> void:
+	for scene: String in preload("res://scripts/salta_campaign.gd").DELIVERY_SCENES:
+		announce_entry(scene, "quay", visit)
+		var opened := Time.get_ticks_usec()
+		change_scene_to_file(scene)
+		await scene_changed
+		# Allow previous-scene GPU frees and HUD/font uploads to settle.
+		var first_pair_ms := 0.0
+		for frame in 90:
+			await process_frame
+			if frame == 1: first_pair_ms = (Time.get_ticks_usec() - opened) * .001
+		visits.append({
+			"route": scene.get_file().get_basename(), "visit": visit, "scene_first_two_frames_ms": first_pair_ms,
+			"unix_s": Time.get_unix_time_from_system(),
+			"texture_bytes": int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)),
+			"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			"orphan_nodes": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
+		})
+
+func run() -> void:
+	start_profile()
 	var visits_per_route := 0 if ProjectSettings.get_setting("xochi_profile/first_race", false) else 3
 	for visit in visits_per_route:
-		for scene: String in preload("res://scripts/salta_campaign.gd").DELIVERY_SCENES:
-			var opened := Time.get_ticks_usec()
-			change_scene_to_file(scene)
-			await scene_changed
-			# Allow previous-scene GPU frees and HUD/font uploads to settle.
-			var first_pair_ms := 0.0
-			for frame in 90:
-				await process_frame
-				if frame == 1: first_pair_ms = (Time.get_ticks_usec() - opened) * .001
-			visits.append({
-				"route": scene.get_file().get_basename(), "visit": visit + 1, "scene_first_two_frames_ms": first_pair_ms,
-				"unix_s": Time.get_unix_time_from_system(),
-				"texture_bytes": int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)),
-				"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
-				"orphan_nodes": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
-			})
+		await visit_quays(visit + 1)
+	announce_entry("res://trenza_canal.tscn", "race", 1)
 	process_frame.connect(_sample_race)
 	race_requested_us = Time.get_ticks_usec()
 	await super()
@@ -83,10 +103,9 @@ func mark(event: String) -> void:
 		cleared_run = true
 		_write_report()
 
-func _write_report() -> void:
+func race_metrics() -> Dictionary:
 	frame_us.sort()
-	var report := {"completed": cleared_run and failure.is_empty(), "quays": visits, "race_open_ms": race_open_ms, "race_frames": frame_us.size(), "worst_300ms_turn_us": cuts, "worst_frame": worst_frame}
-	if not failure.is_empty(): report["failure"] = failure
+	var report := {"race_open_ms": race_open_ms, "race_frames": frame_us.size(), "worst_300ms_turn_us": cuts, "worst_frame": worst_frame}
 	if not frame_us.is_empty():
 		for p: int in [50, 95, 99, 100]:
 			report["p%d_us" % p] = frame_us[ceili(frame_us.size() * p / 100.0) - 1]
@@ -94,6 +113,13 @@ func _write_report() -> void:
 		for t in frame_us:
 			if t > 100000: slow += 1
 		report["over_100_ms"] = slow
+	return report
+
+func _write_report() -> void:
+	var report := race_metrics()
+	report["completed"] = cleared_run and failure.is_empty()
+	report["quays"] = visits
+	if not failure.is_empty(): report["failure"] = failure
 	var json := JSON.stringify(report)
 	print("[DeliveryProfile] ", json)
 	if not report_path.is_empty():

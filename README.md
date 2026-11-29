@@ -1,8 +1,12 @@
-# Xochi - Side Scroller Game
+# Xochi
 
-A Mario-style side-scrolling platformer featuring Xochi the axolotl as the main character.
+Double-jump across painted trajineras to deliver flowers in Xochimilco. The iPhone campaign moves between a side view and a view down the canal. Xochi’s songs keep playing when you miss. [iPhone game and controls](xochi-ios/README.md)
 
-## Quick Start
+On this development Mac, double-click [Play Xochi.command](xochi-ios/ios/Play%20Xochi.command) to open the iPhone build. For a fresh checkout, follow the [iOS build setup](xochi-ios/ios/README.md).
+
+## Original desktop side-scroller
+
+The Python platformer also runs locally with the instructions below.
 
 ### Easy Installation (Recommended)
 

@@ -1,3 +1,26 @@
+# iOS build 0.1.0 (8) · launch qualification
+
+The iPhone archive and the ordinary installed simulator app contain the same 69,625,392-byte game pack (previously 82,520,488 bytes). Nine opaque paintings and surfaces use native ASTC on iPhone. Fifteen textures with cutouts or irregular dimensions use high-quality WebP, including Xochi, the flying cast and the decorated boats. An authoring comparison found zero changed alpha values across these fifteen images at original resolution. The eight packaged recordings matched the earlier iOS pack byte for byte. The jump physics and painting dimensions are unchanged. The tools report game-pack bytes before App Store processing.
+
+A fresh English or Spanish save shows a nameboard on the actual marigold boat. It follows the mast as La Fiesta moves, stays through an early fall and retires after pickup. The Spanish and English game routes passed. The wide test missed on purpose and recovered on the same song. Completing the intro, reopening a saved clear and revisiting the route skipped the guide as intended. The Mercado and Noche deliveries, held thumb through both Trenza camera turns, crow attacks and five-stage campaign passed their route tests.
+
+The simulator’s ANGLE renderer crashed during a compressed texture upload in an early candidate. The simulator wrapper now decodes ASTC before upload, including every level of odd-sized mip chains, and rebuilds a stale engine. A fresh native texture test loaded and released all 24 original compressed assets eight times without a crash. The physical build uses the stock device engine and native texture formats. The simulator’s process footprint includes its decoded textures.
+
+**Opening and real input.** In the final iPhone 12 mini simulator app, the Flower Run HUD became visible between 15.33 and 15.98 seconds on a fresh install and between 2.59 and 3.31 seconds on relaunch. In a separate instrumented experiment, even an empty two-dimensional scene took 10.19 seconds to draw on its first launch. Sampling showed the simulator’s ANGLE library compiling Metal shaders before the game scene loaded. The five-second first-launch target remains open. On a clean save in the ordinary exported game, XCTest read the in-world La Fiesta name, tapped Salta and recorded Xochi rising by 23.8% of screen height before landing back on the quay. A native thumb drag started the race clock. The visible-HUD time and the gesture test measure different events. [Jump frames](ios/build/product-review/native-jump-build-8/native-jump.jpg)
+
+**Sustained native play.** In 606.7 seconds on an iPhone 12 mini simulator (iOS 26.5), the touch driver visited each of the four quays 18 times. It completed 18 Trenza races and both handoffs in each. Each race included one fall in each view. All 36 recoveries preserved the live song. Across the races, the longest active frame interval was 82.9 ms. Seventeen races met both PM targets. Race seven measured 22.1 ms at p95 and 36.9 ms at p99. The process peaked at 170.5 MiB. After the first full race, settled Trenza footprint ranged from 123.3 to 132.9 MiB across the subsequent visits and ended at 132.3 MiB. The renderer’s texture counter held at 106.1 MiB for those visits. These simulator process figures do not establish a physical iPhone’s thermal state, footprint or display pacing.
+
+On the shorter reference itinerary (three visits to each quay and one clean Trenza run), the third Trenza visit settled at 78.8 MiB versus 79.5 MiB in the previous build. The peaks were 113.9 MiB and 110.5 MiB, respectively. The candidate’s p95 and p99 were 17.5 and 28.8 ms, with no active interval above 100 ms. Process memory varies between runs. On a real iPhone the nine opaque textures stay GPU-compressed.
+
+To repeat on a booted simulator, run from `xochi-ios` with fresh output directories.
+
+```sh
+python3 tests/profile_deliveries_ios.py "$UDID" ios/build/soak-8 --soak-seconds 600
+python3 tests/ios_first_jump/run.py "$UDID" \
+  ios/build/SimulatorDerivedData/Build/Products/Debug-iphonesimulator/Xochi.app \
+  ios/build/first-jump-8
+```
+
 # Product review · iPhone memory, pacing and launch (28 November 2026)
 
 The reference was commit `eb20cd4`. Fresh fixture installs on an iPhone 12 mini simulator running iOS 26.5 visited all four deliveries three times and then completed both Trenza handoffs with the same touch driver. The profile measures intervals between game frames. Display presentation, thermal behavior and play on a physical iPhone remain unmeasured.

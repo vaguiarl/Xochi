@@ -1,5 +1,15 @@
 # TestFlight upload receipt
 
+## Build 8 distribution preflight · 28 November 2026
+
+App Store Connect distribution remains blocked. Xcode retried App Store export of the existing version 0.1.0 (7) archive with automatic provisioning and local export selected. Apple returned `Unable to process request - PLA Update available`, followed by `No signing certificate "iOS Distribution" found`. The team’s Account Holder must review the updated agreement in the [Apple developer account](https://developer.apple.com/account/). Recheck distribution signing after acceptance. Build 5 is still the latest verified TestFlight upload.
+
+The replacement arm64 build 0.1.0 (8) is archived under `ios/build/qualified-release.4znCle/Xochi-0.1.0-8-unsigned.xcarchive`. Its game pack is 69,625,392 bytes with SHA-256 `2a3ef9140911a726088583ed689c00a6de4399a85af5382a6f3ba236d40f8785`. It contains nine opaque ASTC textures and preserves alpha in its WebP cutouts. The rebuilt simulator passed eight cycles of texture uploads, 18 full races over 606.7 seconds, and a native UIKit touch that made Xochi rise and land. The lead recorded the matching `qa-passed` checksum. At 22:02 local time the corrected archive was still waiting for macOS Keychain approval for the Apple Development key. The one-shot uploader was running and had made zero submissions. After signing, it verifies the archived game pack and attempts App Store Connect upload once. Its receipts live alongside the archive in `sign-receipt.log`, `after-qa.log` and, once attempted, `testflight.log`. The Apple agreement restriction was last confirmed by the distribution preflight above.
+
+The first build 8 candidate is superseded. Its 24-texture ASTC pack caused a native simulator crash during route switching. Signing of this candidate was cancelled and no upload was made.
+
+The cached iPhone 12 mini is currently unavailable. Its device identifier does not match the one device in the cached development profile, so development signing alone cannot install a build on this particular phone.
+
 ## Build 7 — Salta
 
 The simulator build of 0.1.0 (7) installed and launched on the iPhone 12 mini simulator. Xcode signed and archived the same game pack on November 28, 2026. The subsequent App Store export failed. Apple reported a pending Program License Agreement update and Xcode reported a missing iOS Distribution certificate. The archive and diagnostics are in `ios/build/Xochi-0.1.0-7.xcarchive` and `ios/build/testflight-salta-7.log`. The later local gameplay prototype is separate from that archive.

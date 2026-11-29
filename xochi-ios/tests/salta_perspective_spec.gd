@@ -103,7 +103,7 @@ func switch_view(expected: bool) -> void:
 			and level.music.get_playback_position() + .002 >= playhead, "Changing the camera must preserve this exact jump, world and playing song"): return
 	mark("canal view" if expected else "side view")
 
-func lateral_miss(mooring: Node2D) -> void:
+func lateral_miss(mooring: Node2D, expected_checkpoint := 1) -> void:
 	var original: AudioStreamPlayback = level.music.get_stream_playback()
 	var previous: float = level.music.get_playback_position()
 	var at_splash := -1.0
@@ -128,10 +128,10 @@ func lateral_miss(mooring: Node2D) -> void:
 			largest_lane = maxf(largest_lane, absf(level.depth.lateral-level.depth.lane_at(mooring)))
 			if retry_ticks>0 and standing_on(mooring): break
 	var retry_seconds: float = retry_ticks / float(Engine.physics_ticks_per_second)
-	if not check(absf(retry_seconds - level.RETRY_SECONDS) < 0.035 and level.depth.active and level.misses==1 and level.checkpoint==1
+	if not check(absf(retry_seconds - level.RETRY_SECONDS) < 0.035 and level.depth.active and level.misses==1 and level.checkpoint==expected_checkpoint
 			and largest_lane > level.depth.half_width(mooring) and previous > at_splash + .04 and standing_on(mooring)
 			and absf(level.depth.lateral-level.depth.lane_at(mooring)) < 3.0,
-			"Steering sideways off the mid-dock should restore it promptly at its saved lane"): return
+			"Steering sideways off the quay should restore it promptly at its saved lane"): return
 	mark("retry %d ticks from x%d" % [retry_ticks,roundi(last_x)])
 
 func run() -> void:

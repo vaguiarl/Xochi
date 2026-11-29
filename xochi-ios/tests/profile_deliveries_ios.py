@@ -17,7 +17,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "ios/build/SimulatorDerivedData/Build/Products/Debug-iphonesimulator/Xochi.app"
-DRIVER = ("delivery_profile", "trenza_canal_spec", "salta_perspective_spec", "salta_route_spec")
+DRIVER = ("delivery_profile", "delivery_soak", "trenza_canal_spec", "salta_perspective_spec", "salta_route_spec")
 # proc_pid_rusage reports physical footprint on macOS, including the simulator process.
 # CSV columns: Unix seconds, current physical footprint bytes, lifetime peak bytes.
 SAMPLER = r"""
@@ -45,7 +45,7 @@ int main(int argc, char **argv) {
 """
 
 
-def build_fixture(work, output, bundle_id, first_race):
+def build_fixture(work, output, bundle_id, first_race, soak_seconds=0):
     project = work / "project"
     project.mkdir()
     for name in ("assets", "scripts"):
@@ -62,12 +62,15 @@ def build_fixture(work, output, bundle_id, first_race):
 
     # Godot accepts repeated sections; later values override the production entry point.
     settings = (ROOT / "project.godot").read_text()
-    if first_race:
+    if soak_seconds:
+        settings += f"\n[xochi_profile]\nsoak_seconds={soak_seconds}\n"
+    elif first_race:
         settings += "\n[xochi_profile]\nfirst_race=true\n"
     (project / "project.godot").write_text(settings + '\n[application]\n'
         'run/main_loop_type="NativeDeliveryProfile"\nrun/main_scene="res://ProfileStart.tscn"\n')
+    driver = "delivery_soak" if soak_seconds else "delivery_profile"
     (project / "NativeDeliveryProfile.gd").write_text(
-        'class_name NativeDeliveryProfile extends "res://tests/delivery_profile.gd"\n')
+        f'class_name NativeDeliveryProfile extends "res://tests/{driver}.gd"\n')
     (project / "ProfileStart.tscn").write_text('[gd_scene format=3]\n[node name="Start" type="Node"]\n')
     presets = configparser.ConfigParser(interpolation=None)
     presets.optionxform = str
@@ -91,23 +94,29 @@ def build_fixture(work, output, bundle_id, first_race):
     return fixture
 
 
-def run_profile(work, output, udid, first_race):
+def run_profile(work, output, udid, first_race, soak_seconds=0):
     bundle_id = "dev.local.xochi.profile-" + uuid.uuid4().hex
-    fixture = build_fixture(work, output, bundle_id, first_race)
+    fixture = build_fixture(work, output, bundle_id, first_race, soak_seconds)
     sampler = work / "footprint"
     subprocess.run(["xcrun", "--sdk", "macosx", "clang", "-x", "c", "-", "-o", sampler],
                    input=SAMPLER, text=True, check=True)
     sim = ["xcrun", "simctl"]
     subprocess.run(sim + ["install", udid, fixture], check=True)
+    checkpoint = None
+    events = None
     try:
         data = subprocess.check_output(sim + ["get_app_container", udid, bundle_id, "data"], text=True).strip()
         report = Path(data) / "Documents/delivery-profile.json"
-        launch = subprocess.check_output(sim + ["launch", udid, bundle_id], text=True)
+        events = report.with_name("delivery-events.log")
+        if soak_seconds:
+            checkpoint = report.with_suffix(".json.progress")
+        launch = subprocess.check_output(sim + ["launch", f"--stdout={output / 'stdout.log'}",
+                                               f"--stderr={output / 'stderr.log'}", udid, bundle_id], text=True)
         pid = int(launch.rsplit(":", 1)[1].strip())
         samples_path = output / "foot.csv"
         with samples_path.open("w") as file, subprocess.Popen([sampler, str(pid)], stdout=file) as proc:
             try:
-                deadline = time.monotonic() + 180
+                deadline = time.monotonic() + max(180, soak_seconds + 180)
                 while time.monotonic() < deadline:
                     try:
                         result = json.loads(report.read_bytes())
@@ -132,19 +141,39 @@ def run_profile(work, output, udid, first_race):
                 settled = [current for t, current, _ in samples if stop - .45 < t < stop - .04]
                 if settled:
                     visit["settled_footprint_bytes"] = round(statistics.median(settled))
+        if soak_seconds and result.get("completed"):
+            races = result["races"]
+            result["early_late"] = {}
+            for phase, race in [("early", races[0]), ("late", races[-1])]:
+                quays = {q["route"]: q["settled_footprint_bytes"] for q in result["quays"]
+                         if q["visit"] == race["round"] and "settled_footprint_bytes" in q}
+                result["early_late"][phase] = {"race": race, "quay_footprint_bytes": quays}
+            if any(len(v["quay_footprint_bytes"]) != 4 for v in result["early_late"].values()):
+                result["completed"] = False
+                result["failure"] = "Missing a settled early or late simulated-process footprint."
         (output / "result.json").write_text(json.dumps(result, indent=2) + "\n")
         if not result.get("completed") or "peak_footprint_bytes" not in result:
             raise RuntimeError(f"Incomplete touch run or footprint sample. See {output}.")
     finally:
-        subprocess.run(sim + ["uninstall", udid, bundle_id], check=True)
+        try:
+            if events is not None and events.exists():
+                shutil.copy2(events, output / "scene-entries.log")
+            if checkpoint is not None and checkpoint.exists():
+                shutil.copy2(checkpoint, output / "last-complete-round.json")
+        finally:
+            subprocess.run(sim + ["uninstall", udid, bundle_id], check=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("udid", help="booted iPhone simulator UDID")
     parser.add_argument("output", type=Path, help="new directory for result.json, foot.csv and the build log")
-    parser.add_argument("--first-race", action="store_true", help="play Trenza immediately with an empty app cache")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--soak-seconds", type=int, default=0, help="sustain repeated four-quay visits and touch races for this many wall seconds")
+    modes.add_argument("--first-race", action="store_true", help="play Trenza immediately with an empty app cache")
     args = parser.parse_args()
+    if args.soak_seconds < 0:
+        parser.error("--soak-seconds must be positive.")
     if not APP.is_dir():
         parser.error("Build the simulator host first with ios/export_simulator.sh.")
     default_xcode = "/Applications/Xcode.app/Contents/Developer"
@@ -153,7 +182,7 @@ def main():
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix="xochi-delivery-profile-") as tmp:
-        run_profile(Path(tmp), output, args.udid, args.first_race)
+        run_profile(Path(tmp), output, args.udid, args.first_race, args.soak_seconds)
     print(f"Completed delivery profile in {output}")
 
 

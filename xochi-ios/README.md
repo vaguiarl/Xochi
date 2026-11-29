@@ -1,5 +1,7 @@
 # Xochi — the Xochimilco canal campaign
 
+On this Mac, double-click [Play Xochi.command](ios/Play%20Xochi.command) to open the local iPhone game in Simulator. It keeps your saved deliveries.
+
 The app opens in **Flower Run · Reparto de flores** with the camera behind Xochi. Push the stick forward to cross the starting line and start a 32-second delivery. Steer with your left thumb and tap **Salta** with your right. A second tap in the air gives Xochi another jump.
 
 1. Land on **La Fiesta**, the boat on the left, for the marigolds. Bring them to the florist’s basket near the center of the middle stone quay.

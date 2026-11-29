@@ -22,6 +22,7 @@ var state_time := 0.0
 var facing := -1.0
 var _start_phase := 0.0
 var _reverse := false
+var draws_side_pose := true
 var _art: Node2D
 
 func configure(left: float, right: float, lowest_y: float, phase_seconds: float, reverse := false) -> void:
@@ -33,8 +34,9 @@ func configure(left: float, right: float, lowest_y: float, phase_seconds: float,
 	reset_flight()
 
 func _ready() -> void:
-	_art = preload("res://scripts/salta_crow_art.gd").new()
-	add_child(_art)
+	if draws_side_pose:
+		_art = load("res://scripts/salta_crow_art.gd").new()
+		add_child(_art)
 	_update_flight()
 
 func reset_flight() -> void:
