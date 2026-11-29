@@ -1,3 +1,27 @@
+# iOS build 0.1.0 (11) · custom Godot engine
+
+Both the arm64 simulator and unsigned iPhone Release templates compile two C++ patches against Godot 4.7 revision `5b4e0cb0fd279832bbdd69fed5354d4e5ad26f88`. The PNG/WebP texture loader reuses the first decoded level, reserves the mip chain once, and releases each smaller decoded image before reading the next. GodotPhysics2D omits the redundant same-mode broad-phase setter immediately after shape insertion. Initial pairing, the first bounds update, later moves and real mode changes still run. [Texture loader patch](ios/patches/stream-texture-mips.patch) · [Physics patch](ios/patches/physics-shape-registration.patch)
+
+| Identical benchmark pack, iPhone 12 mini simulator on iOS 26.5 | Previous engine | Patched engine |
+| --- | ---: | ---: |
+| Peak process footprint during the texture-loading phase | 78.27 MiB | 68.68 MiB |
+| Median load of the quay’s WebP mip chain | 299.71 ms | 292.80 ms |
+| Median time to insert 2,400 shapes | 8.41 ms | 8.24 ms |
+| Texture levels matching the reference decoder on GPU readback | 34 / 34 | 34 / 34 |
+| Expected first-contact query hits | 168 / 168 | 168 / 168 |
+
+These are two fresh simulator processes using one benchmark PCK. Single-image controls also ran faster in the second process. The timings do not establish a general speedup. Both engines passed the one-way deck, disable, re-enable, first contact, movement and mode-change scenarios. [Matched engine measurements](ios/build/product-review/routing-11/engine-ab/comparison.json) · [Physics regression](tests/physics/shape_registration.gd)
+
+The Lean 4.35.0 registration model proves that omitting the immediate same-mode setter preserves the modeled tree, mask, pair checks and subsequent move. Its static-to-kinematic witness exercises the separate, necessary setter. The player model covers jump eligibility. All sixteen decision and next-state cases agree with both Godot player versions. Ground and coyote takeoffs preserve the air kick. The moving-boat tests still land 387 and 601 px from the respective early and on-stroke takeoffs. [Registration proof](tests/physics/ShapeRegistration.lean) · [Jump proof and conformance check](tests/physics/Jump.lean)
+
+Reparto, Mercado and Faroles load a 288 KiB sheet with the original stern and canopy details. Trenza and the side routes load the full paintings. Roof sizes, collider positions and arch identities agree on all five checked courses. On M1 Metal, Reparto’s texture allocation fell from 75,446,912 to 66,632,320 bytes. Four fixed 1280×720 views differed at 19–59 pixels each. In five fresh processes per variant, host-side scene construction measured 84.1 → 66.3 ms and first rendered frame after requesting the scene measured 240.6 → 232.7 ms. Rear-only routes also omit the moth’s 2D wing rig. The three hidden side paintings and that rig are checked on fresh route entry. [Matched first-boat view](ios/build/product-review/routing-11/comparison-fiesta.png) · [Atlas verification](tests/texture_policy/boat_motifs.gd)
+
+The unthinned arm64 iPhone archive contains 82,943,180 bytes, versus 82,646,524 in build 10. The seven packaged Suno recordings match build 10 byte for byte. The archive is local and unsigned. [Archive size and hashes](ios/build/product-review/routing-11/sizes.json)
+
+On the iPhone 12 mini simulator (iOS 26.5), the ordinary app responded to a native tap with a jump of 23.9% of screen height. The four-route clean-race fixture measured build 10 → 11 at 18.79 → 19.23 ms p95, 27.52 → 42.50 ms p99 and 80.77 → 82.85 ms worst, with zero active intervals above 100 ms. The first two Flower Run scene frames took 8.92 → 8.78 s. Its texture allocation fell 94.46 → 85.90 MiB. Process peak measured 156.0 → 143.6 MiB and third-visit Trenza settled at 128.0 → 86.5 MiB. Process footprint varied across launches of earlier builds. Build 11 exceeded the 33.3 ms p99 target in this clean race. [Clean race and route visits](ios/build/product-review/matched-build-11/result.json) · [Native tap](ios/build/product-review/native-jump-build-11/native-jump.jpg)
+
+The 206.97-second endurance test completed six races with twelve same-song recoveries. All six met p95 ≤20 ms and p99 ≤33.3 ms. A 434.5 ms frame gap at 16.57 s in the first race’s final rear-view leg recurred near build 10’s 401.5 ms gap at 16.55 s. The candidate warrants local playtesting. This first-race stall and the lack of signed physical-iPhone measurements keep broad release on hold. Peak simulator process footprint during the soak was 168.8 MiB. The separate private mip-size limits were exercised in 52 host cases using the patched loader branch with native codecs and lightweight adapters. [Endurance results](ios/build/product-review/soak-build-11/result.json) · [Size-limit receipt](ios/build/product-review/routing-11/mip-limits-host.log)
+
 # iOS build 0.1.0 (10) · canal renderer
 
 | Measurement | Build 9 | Build 10 |

@@ -51,6 +51,7 @@ func _run() -> void:
 	await _test_gui_consumed_release()
 	await _test_pause_cancels_gesture()
 	player.set_physics_process(true)
+	await _test_jump_decisions()
 	await _test_double_jump_cycle()
 	await _test_touch_double_jump()
 	await _test_hyper_interleave()
@@ -112,6 +113,33 @@ func _up_swipe(index: int, start: Vector2) -> void:
 	touch.pressed = false
 	touch.position = drag.position
 	player._unhandled_input(touch)
+
+
+# tests/physics/Jump.lean checks these observed transitions against its finite model.
+func _test_jump_decisions() -> void:
+	await _grounded_reset()
+	var table := PackedStringArray()
+	for buffered: bool in [false, true]:
+		for grace: bool in [false, true]:
+			for kick: bool in [false, true]:
+				for rising: bool in [false, true]:
+					player.reset_at(player.position)
+					player._jump_buffer = player.BUFFER_TIME if buffered else 0.0
+					player._guided_jump_buffer = buffered
+					player._coyote = player.COYOTE_TIME if grace else 0.0
+					player._air_jump_available = kick
+					player.velocity.y = -1.0 if rising else 0.0
+					var before := normal_jump_count
+					player._try_buffered_jump()
+					var lift := "wait"
+					if player.velocity.y == player.JUMP_SPEED: lift = "ground"
+					if player.velocity.y == player.AIR_JUMP_SPEED: lift = "air"
+					var launched := lift != "wait"
+					_expect(normal_jump_count - before == int(launched), "only an accepted takeoff emits a jump signal")
+					_expect((player._jump_buffer > 0.0) == (buffered and not launched)
+							and player._guided_jump_buffer == (buffered and not launched), "only a takeoff consumes the buffered command")
+					table.append("%s%d%d" % [lift, int(player._coyote > 0.0), int(player._air_jump_available)])
+	print("[JumpTable] ", " ".join(table))
 
 
 func _test_double_jump_cycle() -> void:

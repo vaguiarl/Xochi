@@ -11,7 +11,7 @@ mkdir -p "$cache"
 touch "$project/ios/build/.gdignore"
 recipe=$(
   cd "$project"
-  { shasum -a 256 ios/build_device_engine.sh ios/engine_dependencies.sh
+  { shasum -a 256 ios/build_device_engine.sh ios/engine_dependencies.sh ios/patches/{physics-shape-registration,stream-texture-mips}.patch
     xcodebuild -version
     xcrun --sdk iphoneos --show-sdk-build-version
   } | shasum -a 256 | cut -d' ' -f1

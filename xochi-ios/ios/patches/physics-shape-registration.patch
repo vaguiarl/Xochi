@@ -1,0 +1,18 @@
+--- a/modules/godot_physics_2d/godot_collision_object_2d.cpp
++++ b/modules/godot_physics_2d/godot_collision_object_2d.cpp
+@@ -179,7 +179,6 @@
+ 
+ 		if (s.bpid == 0) {
+ 			s.bpid = space->get_broadphase()->create(this, i, shape_aabb, _static);
+-			space->get_broadphase()->set_static(s.bpid, _static);
+ 		}
+ 
+ 		space->get_broadphase()->move(s.bpid, shape_aabb);
+@@ -206,7 +205,6 @@
+ 
+ 		if (s.bpid == 0) {
+ 			s.bpid = space->get_broadphase()->create(this, i, shape_aabb, _static);
+-			space->get_broadphase()->set_static(s.bpid, _static);
+ 		}
+ 
+ 		space->get_broadphase()->move(s.bpid, shape_aabb);

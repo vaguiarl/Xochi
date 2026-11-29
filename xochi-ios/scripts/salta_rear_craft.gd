@@ -142,12 +142,10 @@ func build_quay(width: float, length: float, water_depth := 65.0) -> void:
 
 
 func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
-	var motif := _materials.motif(boat.texture)
+	var motif := _materials.motif(boat.motif_painting)
 	_start(self)
 	var length := float(boat.width)
-	var paint := boat.texture as Texture2D
-	var painting := paint.resource_path.get_file().get_basename()
-	var arch_frame := 1 if painting == "trajinera_2" else (2 if painting == "trajinera_3" else 0)
+	var arch_frame := int(boat.arch_frame)
 	var primary: Color = [Color("#2d6980"), Color("#bd6932"), JADE][arch_frame]
 	var trim: Color = [Color("#df7390"), Color("#ecc44d"), RED][arch_frame]
 	var zrows := [length*.50,length*.44,-length*.27,-length*.45,-length*.50]
@@ -173,7 +171,7 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 	for z: float in [zrows[0],zrows[4]]:
 		var h := half*.91
 		_face(Vector3(-h,0,z),Vector3(h,0,z),Vector3(h-4,-23,z),Vector3(-h+4,-23,z),
-			Color.WHITE,motif,Rect2(.30,.80,.58,.13))
+			Color.WHITE,motif,boat.stern_uv)
 		_box(-h,h,z+1,z-1,-3,.5,GOLD)
 	# Four marigolds and a rising ribbon on the painted stern. All decoration is
 	# flush with this one panel, leaving its width and edge unambiguous.
@@ -231,7 +229,7 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 	var span := roof_half*.74
 	_face(Vector3(-span,_top+.36,near_z-3),Vector3(span,_top+.36,near_z-3),
 		Vector3(span,_top+.36,far_z+3),Vector3(-span,_top+.36,far_z+3),
-		Color.WHITE,motif,Rect2(.48,.36,.28,.082))
+		Color.WHITE,motif,boat.brocade_uv)
 	_box(-roof_half,roof_half,near_z+1.35,near_z-1,_top-3,_top+.65,GOLD)
 	_box(-roof_half,roof_half,far_z+1,far_z-1.35,_top-3,_top+.65,GOLD)
 	_finish()

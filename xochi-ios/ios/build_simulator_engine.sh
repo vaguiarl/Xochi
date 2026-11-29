@@ -3,7 +3,7 @@
 set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
 # Detect older archives when a simulator patch or build flag changes.
-recipe=$(cd "$project" && shasum -a 256 ios/build_simulator_engine.sh ios/engine_dependencies.sh ios/patches/simulator-{angle,astc}.patch | shasum -a 256 | cut -d' ' -f1)
+recipe=$(cd "$project" && shasum -a 256 ios/build_simulator_engine.sh ios/engine_dependencies.sh ios/patches/simulator-{angle,astc}.patch ios/patches/{physics-shape-registration,stream-texture-mips}.patch | shasum -a 256 | cut -d' ' -f1)
 if [ "${1:-}" = --fingerprint ]; then
   printf '%s\n' "$recipe"
   exit 0

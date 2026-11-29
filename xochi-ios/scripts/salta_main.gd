@@ -21,6 +21,8 @@ var loop_song := true
 var stage_index := 0
 var flower_delivery := false
 var mixed_delivery := false
+var uses_side_view: bool:
+	get: return not flower_delivery or mixed_delivery
 var _view_dissolve: Tween
 var canal_lanes: Dictionary = {}
 var stage_title := "Salta"
@@ -106,7 +108,7 @@ func _ready() -> void:
 	world.add_child(flyers)
 	_build_course()
 	player = Player.new()
-	player.draws_side_pose = not flower_delivery or mixed_delivery
+	player.draws_side_pose = uses_side_view
 	player.name = "Xochi"
 	player.z_index = 3
 	world.add_child(player)
@@ -192,7 +194,7 @@ func _quay(id: String, x: float, y: float, width: float) -> void:
 func _boat(id: String, title: String, center: Vector2, drift: Vector2, width: float, art: int, phase: float, flower: bool) -> void:
 	var boat := Boat.new()
 	boat.name = id.capitalize()
-	boat.prepare(id, title, center, drift, width, art, phase, flower)
+	boat.prepare(id, title, center, drift, width, art, phase, flower, uses_side_view)
 	world.add_child(boat)
 	boats[id] = boat
 	if flower: flower_total += 1
@@ -239,13 +241,14 @@ func _pennants(at: Vector2) -> void:
 
 func _crow(left: float, right: float, y: float, phase: float, reverse := false) -> void:
 	var crow := Crow.new()
-	crow.draws_side_pose = not flower_delivery or mixed_delivery
+	crow.draws_side_pose = uses_side_view
 	crow.configure(left, right, y, phase, reverse)
 	flyers.add_child(crow)
 	crows.append(crow)
 
 func _moth(center: Vector2, phase: float) -> void:
 	var moth := Moth.new()
+	moth.draws_side_pose = uses_side_view
 	moth.configure(center, phase)
 	flyers.add_child(moth)
 	moths.append(moth)

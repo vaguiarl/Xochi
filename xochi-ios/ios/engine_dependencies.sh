@@ -40,6 +40,11 @@ prepare_godot_source() {
   # A source checkout can have a multi-gigabyte native build. Keep that build and
   # its SCons state outside our build copy.
   rsync -a --exclude '/bin/' --exclude '/.git/' --exclude '.sconsign*' --exclude '__pycache__/' "$upstream/" "$stage/"
+  local patch_dir fix
+  patch_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/patches" && pwd)
+  for fix in physics-shape-registration stream-texture-mips; do
+    patch -s -f -p1 -d "$stage" < "$patch_dir/$fix.patch" || return 1
+  done
   if [ -z "${SCONS_BIN:-}" ]; then
     SCONS_BIN="$source_cache/tooling/bin/scons"
     if [ ! -x "$SCONS_BIN" ]; then

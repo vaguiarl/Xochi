@@ -48,6 +48,13 @@ func run() -> void:
 	change_scene_to_file("res://flower_run.tscn")
 	await scene_changed
 	var first := current_scene
+	if not require(ResourceLoader.has_cached("res://assets/canal-boat-motifs.webp"),
+			"The canal-only course should load its two painted hull details"): return
+	for variant in range(1, 4):
+		if not require(not ResourceLoader.has_cached("res://assets/companion/trajinera_%d.png" % variant),
+				"A canal-only opening should leave the full side paintings on disk"): return
+	if not require(not ResourceLoader.has_cached("res://scripts/salta_moth_art.gd"),
+			"Rear-view moths should use the canal flock without building a side-view wing rig"): return
 	var original_playback: AudioStreamPlayback = first.music.get_stream_playback()
 	first.replay()
 	first.toggle_menu()

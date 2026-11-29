@@ -15,7 +15,8 @@ var state: StringName = &"hover"
 var ring_radius := 0.0
 var _start_phase := 0.0
 var _puffed := false
-var _art := preload("res://scripts/salta_moth_art.gd").new()
+var draws_side_pose := true
+var _art: Node2D
 var _gather := 0.0
 
 func configure(center: Vector2, phase_seconds: float) -> void:
@@ -24,8 +25,10 @@ func configure(center: Vector2, phase_seconds: float) -> void:
 	reset_flight()
 
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	add_child(_art)
+	if draws_side_pose:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_art = load("res://scripts/salta_moth_art.gd").new()
+		add_child(_art)
 	_pose()
 
 func reset_flight() -> void:
@@ -52,8 +55,9 @@ func _pose() -> void:
 	elif phase >= GATHER_AT and phase < PUFF_AT:
 		state = &"gather"
 	_gather = (phase - GATHER_AT) / (PUFF_AT - GATHER_AT) if state == &"gather" else 0.0
-	if _art.is_node_ready(): _art.set_pose(phase, _gather)
-	queue_redraw()
+	if _art != null:
+		_art.set_pose(phase, _gather)
+		queue_redraw()
 
 func puff_reaches(feet: Vector2) -> bool:
 	if _puffed or state != &"puff": return false

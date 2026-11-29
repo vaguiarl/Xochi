@@ -1,0 +1,144 @@
+--- a/scene/resources/compressed_texture.cpp
++++ b/scene/resources/compressed_texture.cpp
+@@ -305,95 +305,70 @@
+ 	Image::Format format = Image::Format(f->get_32());
+ 
+ 	if (data_format == DATA_FORMAT_PNG || data_format == DATA_FORMAT_WEBP) {
+-		//look for a PNG or WebP file inside
++		ERR_FAIL_COND_V(w == 0 || h == 0 || uint64_t(w) * h > Image::MAX_PIXELS, Ref<Image>());
++		ERR_FAIL_INDEX_V(format, Image::FORMAT_MAX, Ref<Image>());
++		ERR_FAIL_COND_V(mipmaps != 0 && mipmaps != uint32_t(Image::get_image_required_mipmaps(w, h, format)), Ref<Image>());
+ 
+ 		int sw = w;
+ 		int sh = h;
+-
+-		//mipmaps need to be read independently, they will be later combined
+-		Vector<Ref<Image>> mipmap_images;
+-		uint64_t total_size = 0;
+-
+-		for (uint32_t i = 0; i < mipmaps + 1; i++) {
+-			uint32_t size = f->get_32();
++		Vector<uint8_t> chain;
++		int64_t offset = 0;
++		const uint64_t end = f->get_length();
++		for (uint32_t i = 0; i <= mipmaps; i++) {
++			const uint64_t pos = f->get_position();
++			ERR_FAIL_COND_V(pos > end || end - pos < sizeof(uint32_t), Ref<Image>());
++			const uint32_t size = f->get_32();
++			ERR_FAIL_COND_V(size == 0 || size > end - pos - sizeof(uint32_t), Ref<Image>());
+ 
+-			if (p_size_limit > 0 && i < (mipmaps - 1) && (sw > p_size_limit || sh > p_size_limit)) {
+-				//can't load this due to size limit
++			// Skip oversized levels while there is a smaller one available.
++			if (p_size_limit > 0 && i < mipmaps && (sw > p_size_limit || sh > p_size_limit)) {
+ 				sw = MAX(sw >> 1, 1);
+ 				sh = MAX(sh >> 1, 1);
+ 				f->seek(f->get_position() + size);
+ 				continue;
+ 			}
+ 
+-			Vector<uint8_t> pv;
+-			pv.resize(size);
++			Ref<Image> img;
+ 			{
+-				uint8_t *wr = pv.ptrw();
+-				f->get_buffer(wr, size);
++				Vector<uint8_t> encoded = f->get_buffer(size);
++				ERR_FAIL_COND_V(encoded.size() != size, Ref<Image>());
++				if (data_format == DATA_FORMAT_PNG && Image::png_unpacker) {
++					img = Image::png_unpacker(encoded);
++				} else if (data_format == DATA_FORMAT_WEBP && Image::webp_unpacker) {
++					img = Image::webp_unpacker(encoded);
++				}
+ 			}
+-
+-			Ref<Image> img;
+-			if (data_format == DATA_FORMAT_PNG && Image::png_unpacker) {
+-				img = Image::png_unpacker(pv);
+-			} else if (data_format == DATA_FORMAT_WEBP && Image::webp_unpacker) {
+-				img = Image::webp_unpacker(pv);
+-			}
+-
+-			if (img.is_null() || img->is_empty()) {
+-				ERR_FAIL_COND_V(img.is_null() || img->is_empty(), Ref<Image>());
+-			}
+-			// If the image is compressed and its format doesn't match the desired format, return an empty reference.
+-			// This is done to avoid recompressing the image on load.
+-			ERR_FAIL_COND_V(img->is_compressed() && format != img->get_format(), Ref<Image>());
+-
+-			// The format will actually be the format of the header,
+-			// as it may have changed on compression.
+-			if (format != img->get_format()) {
+-				// Convert the image to the desired format.
+-				// Note: We are not decompressing the image here, just changing its format.
+-				// It's important that all images in the texture array share the same format for correct rendering.
++			ERR_FAIL_COND_V(img.is_null() || img->is_empty() || img->get_width() != sw || img->get_height() != sh, Ref<Image>());
++			// The encoder may have dropped unused channels at this mip level.
++			if (img->get_format() != format) {
++				ERR_FAIL_COND_V(img->is_compressed(), Ref<Image>());
+ 				img->convert(format);
++				ERR_FAIL_COND_V(img->get_format() != format, Ref<Image>());
+ 			}
+ 
+-			total_size += img->get_data().size();
+-
+-			mipmap_images.push_back(img);
+-
++			if (chain.is_empty()) {
++				if (i == mipmaps) {
++					return img;
++				}
++				// Take ownership before growing so Vector's copy-on-write does not clone the base mip.
++				w = sw;
++				h = sh;
++				chain = img->get_data();
++				img.unref();
++				offset = chain.size();
++				const int64_t total = Image::get_image_data_size(w, h, format, true);
++				ERR_FAIL_COND_V(offset >= total || chain.reserve_exact(total) != OK || chain.resize(total) != OK, Ref<Image>());
++			} else {
++				const Vector<uint8_t> pixels = img->get_data();
++				ERR_FAIL_COND_V(pixels.size() > chain.size() - offset, Ref<Image>());
++				memcpy(chain.ptrw() + offset, pixels.ptr(), pixels.size());
++				offset += pixels.size();
++			}
+ 			sw = MAX(sw >> 1, 1);
+ 			sh = MAX(sh >> 1, 1);
+ 		}
+-
+-		//print_line("mipmap read total: " + itos(mipmap_images.size()));
+-
+-		Ref<Image> image;
+-		image.instantiate();
+-
+-		if (mipmap_images.size() == 1) {
+-			//only one image (which will most likely be the case anyway for this format)
+-			image = mipmap_images[0];
+-			return image;
+-
+-		} else {
+-			//rarer use case, but needs to be supported
+-			Vector<uint8_t> img_data;
+-			img_data.resize(total_size);
+-
+-			{
+-				uint8_t *wr = img_data.ptrw();
+-
+-				int ofs = 0;
+-				for (int i = 0; i < mipmap_images.size(); i++) {
+-					Vector<uint8_t> id = mipmap_images[i]->get_data();
+-					int len = id.size();
+-					const uint8_t *r = id.ptr();
+-					memcpy(&wr[ofs], r, len);
+-					ofs += len;
+-				}
+-			}
+-
+-			image->set_data(w, h, true, mipmap_images[0]->get_format(), img_data);
+-			return image;
+-		}
++		ERR_FAIL_COND_V(offset != chain.size(), Ref<Image>());
++		return Image::create_from_data(w, h, true, format, chain);
+ 
+ 	} else if (data_format == DATA_FORMAT_BASIS_UNIVERSAL) {
+ 		int sw = w;

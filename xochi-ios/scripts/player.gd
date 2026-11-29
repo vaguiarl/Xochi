@@ -61,7 +61,6 @@ var _landing_squash := 0.0
 var _hyper_flash := 0.0
 var _air_jump_flash := 0.0
 var _clock := 0.0
-var _jumped_from_ground := false
 var _air_jump_available := true
 var _was_grounded := false
 var _keyboard_blocked := false
@@ -123,7 +122,6 @@ func _physics_process(delta: float) -> void:
 	var grounded := is_on_floor() and velocity.y >= 0.0
 	if grounded:
 		_coyote = COYOTE_TIME
-		_jumped_from_ground = false
 		_air_jump_available = true
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
@@ -172,7 +170,6 @@ func _physics_process(delta: float) -> void:
 		if falling_speed > 90.0:
 			_landing_squash = 0.18
 		_coyote = COYOTE_TIME
-		_jumped_from_ground = false
 		_air_jump_available = true
 		# A press in the final 150 ms of a fall launches on this landing frame.
 		_try_buffered_jump()
@@ -200,22 +197,13 @@ func clear_guidance() -> void:
 func _try_buffered_jump() -> void:
 	if _jump_buffer <= 0.0:
 		return
-	if _coyote > 0.0 and not _jumped_from_ground:
-		velocity.y = JUMP_SPEED
+	if _coyote > 0.0:
+		_takeoff(JUMP_SPEED, false)
 	elif _air_jump_available and (not is_on_floor() or velocity.y < 0.0):
-		# One second lift per flight, independent of the finite hyper-jump stock.
-		# Coyote jumps use the ground branch and preserve this airborne jump.
-		velocity.y = AIR_JUMP_SPEED
 		_air_jump_available = false
 		_air_jump_flash = 0.28
-	else:
-		# An exhausted airborne press can still buffer onto the next real landing.
-		return
-	_jump_buffer = 0.0
-	_guided_jump_buffer = false
-	_coyote = 0.0
-	_jumped_from_ground = true
-	jumped.emit(false)
+		_takeoff(AIR_JUMP_SPEED, false)
+	# An exhausted press stays buffered for the next landing.
 
 
 func jump_hyper() -> void:
@@ -227,14 +215,17 @@ func jump_hyper() -> void:
 		reserve_available = false
 	else:
 		return
-	velocity.y = HYPER_SPEED
+	_hyper_flash = 0.48
+	_takeoff(HYPER_SPEED, true)
+	queue_redraw()
+
+
+func _takeoff(speed: float, hyper: bool) -> void:
+	velocity.y = speed
 	_jump_buffer = 0.0
 	_guided_jump_buffer = false
 	_coyote = 0.0
-	_jumped_from_ground = true
-	_hyper_flash = 0.48
-	jumped.emit(true)
-	queue_redraw()
+	jumped.emit(hyper)
 
 
 func perform_ripple() -> void:
@@ -267,7 +258,6 @@ func reset_at(pos: Vector2, has_reserve: bool = false) -> void:
 	_attack_cooldown = 0.0
 	_jump_buffer = 0.0
 	_coyote = 0.0
-	_jumped_from_ground = false
 	_air_jump_available = true
 	_was_grounded = false
 	_hyper_flash = 0.0

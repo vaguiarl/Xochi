@@ -1,6 +1,20 @@
 extends "res://scripts/trajinera.gd"
 ## The deck follows the gunwale in the painting. A second one-way ledge follows
 ## the canopy. Both move in the same physics body, so Xochi rides either one.
+# Canal-only deliveries show two painted details on the 3D hull and canopy.
+# Keep the side paintings' original dimensions for the shared physics course.
+const PAINTING_SIZES := [Vector2i(1330, 603), Vector2i(1262, 599), Vector2i(1262, 598)]
+const STERN_UV := Rect2(.30, .80, .58, .13)
+const BROCADE_UV := Rect2(.48, .36, .28, .082)
+const MOTIF_ATLAS := "res://assets/canal-boat-motifs.webp"
+const MOTIF_ATLAS_SIZE := Vector2i(1152, 246)
+const MOTIF_ROW := 82
+const BROCADE_COLUMN := 776
+var arch_frame := 0
+var motif_painting: Texture2D
+var stern_uv := STERN_UV
+var brocade_uv := BROCADE_UV
+
 var frequency := 0.85
 var phase_offset := 0.0
 var roof_y := 0.0
@@ -22,13 +36,23 @@ var can_stroke: bool:
 var _stroke_at := -100.0
 var _last_board_at := -100.0
 
-func prepare(id: String, title: String, center: Vector2, drift: Vector2, span: float, art: int, phase: float, flower: bool) -> void:
+func prepare(id: String, title: String, center: Vector2, drift: Vector2, span: float, art: int, phase: float, flower: bool, paint_side := true) -> void:
 	width = span
 	phase_offset = phase
 	has_flower = flower
-	configure(id, title, center - drift, center + drift, art, Color("f8d18a"))
-	var scale_factor := width / (texture.get_width() * 0.97)
-	painted_size = texture.get_size() * scale_factor
+	configure(id, title, center - drift, center + drift, art, Color("f8d18a"), paint_side)
+	arch_frame = art - 1
+	var painting_size := Vector2(PAINTING_SIZES[arch_frame]) if not paint_side else texture.get_size()
+	if paint_side:
+		motif_painting = texture
+		stern_uv = STERN_UV
+		brocade_uv = BROCADE_UV
+	else:
+		motif_painting = load(MOTIF_ATLAS)
+		stern_uv = _atlas_uv(STERN_UV, painting_size, 0)
+		brocade_uv = _atlas_uv(BROCADE_UV, painting_size, BROCADE_COLUMN)
+	var scale_factor := width / (painting_size.x * 0.97)
+	painted_size = painting_size * scale_factor
 	painted_origin = Vector2(-painted_size.x / 2, -472.0 * scale_factor)
 	roof_y = -305.0 * scale_factor
 	roof_span = Vector2(-0.042, 0.255) * painted_size.x
@@ -48,6 +72,13 @@ func prepare(id: String, title: String, center: Vector2, drift: Vector2, span: f
 		var boatman := preload("res://scripts/salta_boatman.gd").new()
 		boatman.position = Vector2(-width * .38, 0)
 		add_child(boatman)
+
+func _atlas_uv(region: Rect2, source_size: Vector2, column: int) -> Rect2:
+	# One original neighboring texel on each side preserves bilinear samples at the edges.
+	var start := region.position * source_size
+	var in_cell := Vector2.ONE + start - start.floor()
+	var origin := Vector2(column, arch_frame * MOTIF_ROW)
+	return Rect2((origin + in_cell) / Vector2(MOTIF_ATLAS_SIZE), region.size * source_size / Vector2(MOTIF_ATLAS_SIZE))
 
 func board() -> bool:
 	if not can_stroke or frozen: return false

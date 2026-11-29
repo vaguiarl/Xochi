@@ -13,14 +13,14 @@ var texture: Texture2D
 var accent := Color("f6d36c")
 var canopy_alpha := 1.0
 
-func configure(id: String, title: String, a: Vector2, b: Vector2, art: int, color: Color) -> void:
+func configure(id: String, title: String, a: Vector2, b: Vector2, art: int, color: Color, paint_side := true) -> void:
 	boat_id = id
 	display_name = title
 	start = a
 	end = b
 	position = a
 	accent = color
-	texture = load("res://assets/companion/trajinera_%d.png" % art)
+	texture = load("res://assets/companion/trajinera_%d.png" % art) if paint_side else null
 	collision_layer = 1
 	collision_mask = 0
 	sync_to_physics = true
