@@ -7,11 +7,12 @@ The app opens in **Flower Run · Reparto de flores** with the camera behind Xoch
 
 A handoff happens on foot. The middle delivery opens the checkpoint. If you splash down, Xochi keeps her flowers and the clock keeps running. Pause holds the clock. **Race again** starts a fresh delivery on the same playing Suno song. The fastest successful time is saved on this device. Beat the boatman’s 15.00-second time to earn an express delivery.
 
-After the first delivery, tap **Mercado flotante** on the results card. All three timed routes are also available directly in **Pause → Canal stages → Flower deliveries**. Each has its own personal best.
+After the first delivery, tap **La trenza del canal** on the results card. Xochi steers into a sunset fiesta, runs along the boats in side view, and turns back down the canal to deliver dahlias to the mariachis. The two paper arches mark the turns. You can keep your thumb planted as the view changes. Roll the stick right to run along the bridge and up to head down the canal. The **Salta** button stays under your other thumb. All four timed routes are available directly in **Pause → Canal stages → Flower deliveries**. Each saves its own personal best.
 
 | Canal delivery | Race / express target | Sung recording | Where to make the jump |
 | --- | --- | --- | --- |
 | Reparto de flores | 32 s / 15 s | *Salta*, from 0:34 | Take the marigolds to the middle quay, then steer between Amor and the fiesta with the dahlias. |
+| La trenza del canal | 36 s / 20 s | *Fiesta de Xochi*, from 0:30 | Take marigolds from La Fiesta to the florist. Run right across Lirio and El Sol, then double-jump onto Amor’s canopy for dahlias. Pass beneath the second paper arch, steer left toward Luna and then right toward Cielo to reach the mariachis. |
 | Mercado flotante | 37 s / 17 s | *Xochi la Oaxalota*, from 0:36 | Board Amor on the right, cross to the florist, then collect the dahlias on La Fiesta. Move toward the bow. Double-jump across the wide basin to El Sol as the boatman pushes past the marigold buoy. If you miss the stroke, wait on deck for the next one. |
 | Noche de faroles | 30 s / 13 s | *Noche*, from 0:14 | After the first delivery, ride Amor. Double-jump onto the lantern canopy for the dahlias. Stay on the roof until the boat draws close, then jump to the raised terrace. |
 
@@ -43,7 +44,9 @@ This is a standalone Godot 4.7 project in the existing Xochi repository. It uses
 
 From this directory, run `godot --headless --fixed-fps 60 --path . --script res://tests/campaign_navigation_spec.gd` for a full five-stage touch run with an isolated save profile. Add `-- --full-song` to exercise the natural ending in real time. Run the same command with `res://tests/canal_stage_spec.gd` for the two double-jump gates, `res://tests/espejo_route_spec.gd` for the duel and `res://tests/salta_route_spec.gd` for the original Salta crossing. Add `-- --wide` for a wider landscape viewport. The same command with `res://tests/salta_pole_spec.gd` compares the two landings from La Fiesta. Run the same command with `res://tests/flower_run_spec.gd` for the introductory timed flower route, `res://tests/salta_perspective_spec.gd` for the complete rear-view crossing and `res://tests/salta_depth_roof_spec.gd` for the narrower roof landing. Run `./tests/run_rescue_checks.sh` for the two companion chapters.
 
-The two new deliveries have dedicated touch runs in `res://tests/market_canal_spec.gd` and `res://tests/lantern_canal_spec.gd`. Both accept `-- --wide`. The market run also accepts `-- --clean` for a run without a deliberate miss. Use `res://tests/canal_delivery_records_spec.gd` to check old saves and all three personal bests.
+The market and night deliveries have dedicated touch runs in `res://tests/market_canal_spec.gd` and `res://tests/lantern_canal_spec.gd`. Both accept `-- --wide`. The market run also accepts `-- --clean` for a run without a deliberate miss. Use `res://tests/canal_delivery_records_spec.gd` to check old saves and all four personal bests.
+
+For La trenza del canal, use `res://tests/trenza_canal_spec.gd`. Add `-- --wide` to miss one landing in each camera or `-- --film` for a clean continuous run. The separate `res://tests/mixed_view_input_spec.gd` checks a thumb held through each turn, jump presses during the dissolve, reverse steering, pause and replay.
 
 ## Play
 

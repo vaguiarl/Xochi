@@ -31,8 +31,9 @@ func _build_course() -> void:
 
 func _place_reunion(at: Vector2) -> void:
 	super(at)
-	reunion.beat_seconds = 60.0 / REUNION_PULSE[delivery_index].x
-	reunion.song_accent = REUNION_PULSE[delivery_index].y
+	var pulse: Vector2 = REUNION_PULSE[4 if delivery_index == 3 else delivery_index]
+	reunion.beat_seconds = 60.0 / pulse.x
+	reunion.song_accent = pulse.y
 
 func _ready() -> void:
 	super()
@@ -101,8 +102,8 @@ func _time_up() -> void:
 	hud.show_card(true)
 
 func open_next_stage() -> void:
-	if finished and not delivery_timed_out and delivery_index + 1 < campaign.DELIVERY_SCENES.size():
-		open_delivery(delivery_index + 1)
+	if finished and not delivery_timed_out:
+		open_delivery(campaign.next_delivery(delivery_index))
 
 func _on_course_replay() -> void:
 	delivery_leg = 0

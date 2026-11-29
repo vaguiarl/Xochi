@@ -21,6 +21,8 @@ var race: FlowerRunHud
 const CanalStick := preload("res://scripts/canal_stick.gd")
 var stick: CanalStick
 var stick_finger := -1
+var _handoff_axis := Vector2.INF
+var _handoff_forward := 0.0
 var pads: Array[Panel] = []
 var held: Dictionary = {}
 var overlay: ColorRect
@@ -188,9 +190,11 @@ func _process(delta: float) -> void:
 
 func show_perspective() -> void:
 	var rear: bool = level.depth.active
-	stick.visible = rear
-	left.visible = not rear
-	right.visible = not rear
+	stick.visible = rear or level.mixed_delivery
+	stick.side_view = level.mixed_delivery and not rear
+	stick.queue_redraw()
+	left.visible = not stick.visible
+	right.visible = not stick.visible
 	view_button.text = level.words("Side view", "Vista lateral") if rear else level.words("Canal view", "Vista del canal")
 	view_button.visible = not level.flower_delivery
 	_layout()
@@ -210,6 +214,7 @@ func _handle_stick(event: InputEvent) -> bool:
 			stick.set_point(event.position)
 		elif not event.pressed and event.index == stick_finger:
 			stick_finger = -1
+			_handoff_axis = Vector2.INF
 			stick.neutral()
 		else:
 			return false
@@ -244,11 +249,34 @@ func _input(event: InputEvent) -> void:
 	refresh_direction()
 	get_viewport().set_input_as_handled()
 
+func begin_perspective_handoff() -> void:
+	if stick_finger == -1 or stick.axis == Vector2.ZERO: return
+	_handoff_forward = _stick_direction().y
+	_handoff_axis = stick.axis
+
+func _stick_direction() -> Vector2:
+	# In course coordinates x is across the canal and y is down the route.
+	var direct := Vector2(stick.axis.x, -stick.axis.y)
+	if not level.depth.active:
+		direct = Vector2(0, stick.axis.x)
+	if _handoff_axis == Vector2.INF: return direct
+	var turn := stick.axis.distance_to(_handoff_axis)
+	if stick.axis == Vector2.ZERO or turn >= .95:
+		_handoff_axis = Vector2.INF
+		return direct
+	# Keep a planted thumb driving through the camera turn. Rolling it in
+	# the new screen direction gives the new axes control without a speed cut.
+	return Vector2(0, _handoff_forward).lerp(direct, smoothstep(.12, .95, turn))
+
 func refresh_direction() -> void:
 	var values := held.values()
 	if level.player.active:
-		if stick and level.depth.active:
-			level.depth.steer(stick.axis.x,-stick.axis.y)
+		if stick and (level.depth.active or level.mixed_delivery):
+			var direction := _stick_direction()
+			if level.depth.active:
+				level.depth.steer(direction.x, direction.y)
+			else:
+				level.player.set_pad_direction(direction.y)
 		else:
 			level.player.set_pad_direction(float(values.has(right)) - float(values.has(left)))
 	for pad in pads:
@@ -257,6 +285,7 @@ func refresh_direction() -> void:
 func clear_touches() -> void:
 	held.clear()
 	stick_finger = -1
+	_handoff_axis = Vector2.INF
 	if stick:
 		stick.neutral()
 		if level.depth.active: level.depth.steer(0.0,0.0)
@@ -349,8 +378,9 @@ func _race_result(column: VBoxContainer) -> void:
 	else:
 		_caption(column, level.words("Bouquets delivered   %d / 2", "Flores entregadas   %d / 2") % (int(level.delivery_leg) >> 1), 26, BODY)
 	var primary: Button
-	if won and level.delivery_index + 1 < level.campaign.DELIVERY_SCENES.size():
-		primary = _action(column, "NextStage", _race_title(level.delivery_index + 1) + "   ›", level.open_next_stage)
+	var next: int = level.campaign.next_delivery(level.delivery_index)
+	if won and next >= 0:
+		primary = _action(column, "NextStage", _race_title(next) + "   ›", level.open_next_stage)
 	var retry := _action(column, "Replay", level.words("Race again", "Volver a correr"), level.replay)
 	if not primary: primary = retry
 	for state in ["normal", "hover", "pressed"]:
@@ -399,8 +429,8 @@ func show_stage_picker() -> void:
 	column.add_child(routes)
 	var deliveries := _picker_group(routes, level.words("Flower deliveries", "Repartos de flores"))
 	var classics := _picker_group(routes, level.words("Classic crossings", "Travesías clásicas"))
-	var ids := ["FlowerRun", "MarketCanal", "LanternCanal"]
-	for i in level.campaign.DELIVERY_SCENES.size():
+	var ids := ["FlowerRun", "MarketCanal", "LanternCanal", "TrenzaCanal"]
+	for i in level.campaign.DELIVERY_ORDER:
 		var button := _action(deliveries, ids[i], _race_title(i), level.open_delivery.bind(i))
 		button.custom_minimum_size.y = 58
 	for index in level.campaign.STAGES.size():
@@ -440,9 +470,9 @@ func close_card() -> void:
 		overlay = null
 	for pad in pads: pad.show()
 	if stick:
-		stick.visible = level.depth.active
-		left.visible = not level.depth.active
-		right.visible = not level.depth.active
+		stick.visible = level.depth.active or level.mixed_delivery
+		left.visible = not stick.visible
+		right.visible = not stick.visible
 		view_button.visible = not level.flower_delivery
 	menu.show()
 	shade.visible = not level.flower_delivery

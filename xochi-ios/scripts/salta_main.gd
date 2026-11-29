@@ -17,6 +17,8 @@ var song_start := 34.0
 var loop_song := true
 var stage_index := 0
 var flower_delivery := false
+var mixed_delivery := false
+var _view_dissolve: Tween
 var canal_lanes: Dictionary = {}
 var stage_title := "Salta"
 var hint_en := "Hold › to run. Tap Salta again in the air."
@@ -129,9 +131,19 @@ func toggle_canal_view() -> void:
 	if depth == null or flower_delivery or menu_open or finished or retrying: return
 	_set_canal_view(not depth.active)
 
-func _set_canal_view(enabled: bool) -> void:
-	hud.clear_touches()
-	player.clear_input()
+func change_delivery_view(enabled: bool, animate := true) -> void:
+	if not mixed_delivery or (depth.active == enabled and animate): return
+	_set_canal_view(enabled, animate)
+
+func _set_canal_view(enabled: bool, dissolve := false) -> void:
+	if _view_dissolve:
+		_view_dissolve.kill()
+		_view_dissolve = null
+	if dissolve:
+		hud.begin_perspective_handoff()
+	else:
+		hud.clear_touches()
+		player.clear_input()
 	depth.set_active(enabled)
 	player.canal_controls = depth.active
 	if rear_layer == null:
@@ -142,10 +154,27 @@ func _set_canal_view(enabled: bool) -> void:
 		var view = load("res://scripts/salta_rear_view.gd").new()
 		rear_layer.add_child(view)
 		view.build(self)
+	hud.show_perspective()
+	hud.refresh_direction()
+	var rear := rear_layer.get_child(0) as Node2D
+	if dissolve:
+		# Blend the two live views under the HUD. No framebuffer readback,
+		# simulation pause, or extra rendering once the turn has finished.
+		world.show()
+		scenery.show()
+		rear_layer.show()
+		_view_dissolve = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_view_dissolve.tween_property(rear, "modulate:a", float(enabled), .26)
+		_view_dissolve.tween_callback(_finish_view_change)
+	else:
+		rear.modulate.a = float(enabled)
+		_finish_view_change()
+
+func _finish_view_change() -> void:
 	world.visible = not depth.active
 	scenery.visible = not depth.active
 	rear_layer.visible = depth.active
-	hud.show_perspective()
+	_view_dissolve = null
 
 func _in_canal_lane(body: Node2D) -> bool:
 	return depth == null or not depth.active or depth.on_lane(body)

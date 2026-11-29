@@ -1,6 +1,7 @@
 extends Control
 ## Screen coordinates point down. The thumb pushes toward the horizon to advance.
 var axis := Vector2.ZERO
+var side_view := false
 
 func set_point(point: Vector2) -> void:
 	var radius := minf(size.x, size.y) * .40
@@ -18,6 +19,7 @@ func _draw() -> void:
 	draw_circle(center, radius, Color("133b3be0"), true, -1, true)
 	draw_arc(center, radius, 0, TAU, 72, Color("dfca9e"), 2.4, true)
 	for i in 4:
+		if side_view and i % 2 == 0: continue
 		var heading := Vector2.UP.rotated(i * PI / 2.0)
 		var side := heading.orthogonal()
 		var mark := center + heading * (radius - 10)

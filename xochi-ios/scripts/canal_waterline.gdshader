@@ -8,6 +8,12 @@ uniform float journey : hint_range(0.0, 1.0) = 0.0;
 uniform float strafe : hint_range(-1.0, 1.0) = 0.0;
 uniform float wake_time = 0.0;
 
+varying float plate_opacity;
+
+void vertex() {
+	plate_opacity = COLOR.a;
+}
+
 void fragment() {
 	vec2 vanishing = vec2(0.5, 0.40);
 	vec2 offset = UV - vanishing;
@@ -25,4 +31,5 @@ void fragment() {
 	lookup.x += water * (0.0008*roll + 0.0005*ripple) * (0.28+near_water);
 	lookup.y += water * 0.00052 * sin(lookup.x*50.0 + wake_time*.68 + lookup.y*57.0);
 	COLOR = texture(TEXTURE,clamp(lookup,vec2(0.001),vec2(0.999)));
+	COLOR.a *= plate_opacity;
 }

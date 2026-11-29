@@ -10,6 +10,7 @@ const Craft := preload("res://scripts/salta_rear_craft.gd")
 const PLATE := preload("res://assets/canal-pov.webp")
 const MARKET_PLATE := "res://assets/mercado-pov.webp"
 const NIGHT_PLATE := "res://assets/faroles-pov.webp"
+const FIESTA_PLATE := "res://assets/trenza-pov.webp"
 const HERO := preload("res://assets/xochi-rear.webp")
 const ARCHES := preload("res://assets/trajinera-arches.webp")
 const FAUNA := preload("res://assets/canal-flight.webp")
@@ -59,6 +60,10 @@ func build(game) -> void:
 		backdrop.texture = load(NIGHT_PLATE)
 	elif level.flower_delivery and level.delivery_index == 1:
 		backdrop.texture = load(MARKET_PLATE)
+	elif level.mixed_delivery:
+		backdrop.texture = load(FIESTA_PLATE)
+		level.scenery.texture = load("res://assets/canal-fiesta.webp")
+		level.scenery.preserve_plate_aspect = true
 	_waterline.shader = preload("res://scripts/canal_waterline.gdshader")
 	backdrop.material = _waterline
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -83,6 +88,9 @@ func build(game) -> void:
 	var sunlight := DirectionalLight3D.new()
 	sunlight.light_color = Color("#b5d5ff") if _lantern_night else Color("#ffdfae")
 	sunlight.light_energy = .85 if _lantern_night else .84
+	if level.mixed_delivery:
+		env.ambient_light_color = Color("#e3cce8")
+		sunlight.light_color = Color("#ffc481")
 	sunlight.rotation_degrees = Vector3(-57,-31,-12)
 	sunlight.shadow_enabled = true
 	sunlight.directional_shadow_max_distance = 1350
@@ -397,7 +405,9 @@ func _update_cast(forward: float) -> void:
 		var sign_edge := -1.0 if person.role in [0,3] else 1.0
 		var edge := float(level.depth.lane_at(support)) + sign_edge*float(level.depth.half_width(support))*.73
 		var along := float(person.global_position.x)
-		var receiving: bool = _delivery_art != null and person.role in [Performer.Role.FLORIST, Performer.Role.DANCER]
+		var receiving: bool = _delivery_art != null and (
+				(person.role == Performer.Role.FLORIST and support == level.quays[1]) or
+				(person.role == Performer.Role.DANCER and support == level.quays.back()))
 		if receiving:
 			# The receiver stands beside the basket, with the approach lane open.
 			var stop := 0 if person.role == Performer.Role.FLORIST else 1

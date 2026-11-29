@@ -2,14 +2,21 @@ extends RefCounted
 
 const STAGES := ["Salta", "Las corrientes", "Los faroles altos", "El espejo", "Fiesta de Xochi"]
 const SCENES := ["res://salta.tscn", "res://corrientes.tscn", "res://faroles.tscn", "res://espejo.tscn", "res://fiesta.tscn"]
-const DELIVERY_SCENES := ["res://flower_run.tscn", "res://market_canal.tscn", "res://lantern_canal.tscn"]
-const DELIVERY_TITLES := ["Reparto de flores", "Mercado flotante", "Noche de faroles"]
+const DELIVERY_SCENES := ["res://flower_run.tscn", "res://market_canal.tscn", "res://lantern_canal.tscn", "res://trenza_canal.tscn"]
+const DELIVERY_TITLES := ["Reparto de flores", "Mercado flotante", "Noche de faroles", "La trenza del canal"]
+# Stable delivery IDs keep local records and old stage links valid.
+const DELIVERY_ORDER := [0, 3, 1, 2]
 const FLOWER_LIMIT_MS := 32_000
 static var save_path := "user://salta-campaign-v1.json"
 var highest_unlocked := 0
 var cleared := false
 var flower_best_ms := 0
 var other_delivery_bests := {}
+
+func next_delivery(index: int) -> int:
+	var slot := DELIVERY_ORDER.find(index)
+	if slot < 0 or slot + 1 >= DELIVERY_ORDER.size(): return -1
+	return DELIVERY_ORDER[slot + 1]
 
 func best_for_delivery(index: int) -> int:
 	if index == 0: return flower_best_ms

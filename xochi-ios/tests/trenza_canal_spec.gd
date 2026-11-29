@@ -1,0 +1,176 @@
+extends "res://tests/salta_perspective_spec.gd"
+## Two touches drive the entire delivery. The same held thumb crosses both
+## camera seams; the wide run also drops a jump in each of the last two legs.
+var playback: AudioStreamPlayback
+var wide := false
+
+func aim(forward_x: float, lane: float) -> void:
+	if level.depth.active:
+		super(forward_x, lane)
+	else:
+		var distance := forward_x - player.position.x - player.velocity.x * .1
+		stick(signf(distance) if absf(distance) > 7.0 else 0.0, 0)
+
+func florist_turn() -> void:
+	var fiesta = level.boats.fiesta
+	var quay = level.quays[1]
+	await walk(322, level.depth.lane_at(fiesta))
+	await land(fiesta, -50)
+	await step()
+	if not check(level.delivery_leg == 1 and level.depth.active, "Take the marigolds in rear view"): return
+	await walk(fiesta.position.x + 33, -46)
+	await land(quay, 38)
+	await walk(850, 14)
+	stick(0, 1)
+	for i in 24:
+		await step()
+		if level.camera_leg == 1: break
+	if not check(level.camera_leg == 1 and level.checkpoint == 1 and level.delivery_leg == 2
+			and standing_on(quay) and not level.depth.active and level.hud.stick_finger == 0,
+			"The florist accepts the basket and turns the view with the left thumb held"): return
+	await follow_through("florist")
+
+func follow_through(seam: String) -> void:
+	var begin := player.position.x
+	var elapsed: float = level.delivery_elapsed
+	for i in 12: await step()
+	if not check(player.position.x > begin + 45 and level.delivery_elapsed > elapsed
+			and level.music.playing and level.music.get_stream_playback() == playback,
+			"Keep running on the held thumb and song through the " + seam + " turn"): return
+	mark(seam + " camera turn")
+	stick(0, 0)
+
+func approach_big_gap() -> void:
+	await walk_side(1050)
+	await land(level.boats.lirio, 24)
+	await land(level.boats.sol, 21)
+	# A standing takeoff from the painted roof leaves a full running arc in
+	# view. The far deck and its bouquet both lie beyond an ordinary jump.
+	await walk_side(level.boats.sol.position.x + 33)
+
+func walk_side(x: float) -> void:
+	for i in 185:
+		aim(x, 0)
+		await step()
+		if absf(x - player.position.x) < 15 and absf(player.velocity.x) < 45:
+			stick(0, 0)
+			return
+	check(false, "Could not settle on the side-scroll takeoff")
+
+func water_retry(next_quay: Node2D, rear: bool, leg: int) -> void:
+	if not check(level.retrying and level._miss_kind == &"water", "Miss the landing in water"): return
+	var head: float = level.music.get_playback_position()
+	var age: float = level.delivery_elapsed
+	var ticks := 0
+	stick(0, 0)
+	while level.retrying and ticks < 35:
+		OS.delay_msec(8)
+		await step()
+		ticks += 1
+	for i in 10:
+		await step()
+		if standing_on(next_quay): break
+	check(absf(ticks / 60.0 - level.RETRY_SECONDS) < .035 and standing_on(next_quay)
+			and level.depth.active == rear and level.delivery_leg == leg and level.music.playing
+			and playback == level.music.get_stream_playback() and level.music.get_playback_position() > head
+			and level.delivery_elapsed > age, "Retry in the correct camera with the order and recording intact")
+	mark("retry in %d ticks" % ticks)
+
+func bridge_turn() -> void:
+	var bridge = level.quays[2]
+	await land(bridge, 16)
+	stick(1, 0)
+	for i in 30:
+		await step()
+		if level.camera_leg == 2: break
+	if not check(level.checkpoint == 2 and level.camera_leg == 2 and level.depth.active
+			and standing_on(bridge) and level.hud.stick_finger == 0, "Turn downstream on the bridge with the dahlias"): return
+	await follow_through("bridge")
+
+func run() -> void:
+	wide = "--wide" in OS.get_cmdline_user_args()
+	movie = "--film" in OS.get_cmdline_user_args()
+	root.size = Vector2i(1560, 720) if wide else Vector2i(1280, 720)
+	change_scene_to_file("res://trenza_canal.tscn")
+	await scene_changed
+	level = current_scene
+	player = level.player
+	player.jumped.connect(func(hyper: bool):
+		if hyper: hyper_jumps += 1
+		else: jumps += 1)
+	for i in (66 if movie else 30): await step()
+	playback = level.music.get_stream_playback()
+	if not check("154a250c" in level.music.stream.tags.get("description", "") and level.music.playing
+			and level.music.get_playback_position() >= 30.0 and level.delivery_index == 3
+			and level.depth.active and not level.delivery_started, "Launch the hybrid delivery with the sung Fiesta"): return
+	await florist_turn()
+	if not wide and not movie:
+		# Replay from the side view and return through the normal starting line.
+		tap("Menu", 2)
+		for i in 5: await step()
+		if not check(level.menu_open, "Open the menu beside the florist"): return
+		tap("Replay", 2)
+		for i in 8: await step()
+		if not check(level.camera_leg == 0 and level.depth.active and level.checkpoint == 0
+				and not level.delivery_started and level.delivery_leg == 0
+				and level.music.get_stream_playback() == playback, "Replay restarts in canal view on the same playing recording"): return
+		jumps = 0
+		await florist_turn()
+	var amor = level.boats.amor
+	await approach_big_gap()
+	if wide:
+		var takeoff_x := player.position.x
+		stick(1, 0)
+		jump()
+		for i in 125:
+			await step()
+			if level.retrying: break
+		print("[Trenza] One jump splashed at x", roundi(player.position.x), " from x", roundi(takeoff_x),
+				"; Amor's stern was at ", roundi(amor.position.x - amor.width * .5))
+		await water_retry(level.quays[1], false, 2)
+		await approach_big_gap()
+	await land(amor, 18, true)
+	await step()
+	if not check(level.delivery_leg == 3 and amor.on_roof(player.position), "Double-jump onto Amor's roof for the dahlias"): return
+	await bridge_turn()
+	if wide:
+		stick(1, 0)
+		for i in 175:
+			await step()
+			if level.retrying: break
+		await water_retry(level.quays[2], true, 3)
+	if not movie:
+		# Walking back from the second checkpoint within the bridge is reversible.
+		await walk(2531, level.depth.lane_at(level.quays[2]))
+		if not check(level.camera_leg == 2 and level.depth.active, "Backing over a camera trigger must not turn again"): return
+	var luna = level.boats.luna
+	var cielo = level.boats.cielo
+	await walk(2700, -56)
+	await land(luna, -42)
+	await walk(luna.position.x + 44, -77)
+	await land(cielo, 0, true)
+	await walk(cielo.position.x + 46, 68)
+	await land(level.quays.back(), 30)
+	for i in 100:
+		aim(3750, 39)
+		await step()
+		if level.finished: break
+	if not check(level.finished and not level.delivery_timed_out and level.delivery_leg == 4 and hyper_jumps == 0
+			and level.misses == (2 if wide else 0) and level.delivery_best_ms == roundi(level.delivery_elapsed * 1000.0)
+			and level.music.get_stream_playback() == playback, "Deliver the dahlias to the mariachi on the original clock and song"): return
+	mark("mariachi handoff")
+	print("[Trenza] PASS ", root.size, ", ", roundi(level.delivery_elapsed * 1000.0), " ms; ", jumps, " jumps, ", level.misses, " misses.")
+	for i in (68 if movie else 12): await step()
+	if not movie:
+		tap("NextStage", 2)
+		await scene_changed
+		level = current_scene
+		player = level.player
+		if not check(level.scene_file_path == "res://market_canal.tscn" and level.depth.active
+				and level.delivery_leg == 0 and level.music.playing, "Continue to Mercado flotante from the results card"): return
+		print("[Trenza] Results button opened Mercado flotante.")
+	level.queue_free()
+	for i in 14:
+		OS.delay_msec(16)
+		await step()
+	quit()

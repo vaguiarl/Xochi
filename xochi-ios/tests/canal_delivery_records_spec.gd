@@ -14,13 +14,15 @@ func run() -> void:
 	campaign.complete_delivery(1, 15600)
 	campaign.complete_delivery(2, 14200)
 	campaign.complete_delivery(0, 14930)
+	if not check(campaign.best_for_delivery(3) == 0, "Existing records leave the new route unplayed"): return
+	campaign.complete_delivery(3, 20750)
 	var reopened := Campaign.new()
 	reopened.read_save()
 	if not check(reopened.highest_unlocked == 3 and not reopened.cleared, "Deliveries retain classic progress"): return
 	reopened.complete(4)
 	var finished := Campaign.new()
 	finished.read_save()
-	var times := [finished.best_for_delivery(0), finished.best_for_delivery(1), finished.best_for_delivery(2)]
-	if not check(times == [14500, 15600, 12850] and finished.cleared, "Keep three distinct records after classic finale and relaunch"): return
-	print("[CanalDeliveries] PASS old record, faster and slower runs, classic clear and three persisted personal bests.")
+	var times := [finished.best_for_delivery(0), finished.best_for_delivery(1), finished.best_for_delivery(2), finished.best_for_delivery(3)]
+	if not check(times == [14500, 15600, 12850, 20750] and finished.cleared, "Keep four distinct records after classic finale and relaunch"): return
+	print("[CanalDeliveries] PASS old record, faster and slower runs, classic clear and four persisted personal bests.")
 	quit()

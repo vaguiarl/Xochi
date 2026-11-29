@@ -7,6 +7,8 @@ const GOLD := Color("#f3bb60")
 const GLASS := Color("#ffdb78")
 var buoy: Node3D
 var _lantern: ArrayMesh
+var papers: Dictionary[Sprite3D, Sprite2D] = {}
+const Papel := preload("res://scripts/salta_papel.gd")
 
 
 func build(game, models: Dictionary) -> void:
@@ -44,7 +46,19 @@ func build(game, models: Dictionary) -> void:
 			_triangle(hull, center + Vector3.BACK*3, center.lerp(p, .32) + Vector3.BACK*2,
 				center.lerp(q, .32) + Vector3.BACK*2, Color("#ffdc62"))
 		_instance(buoy, hull.commit())
-	else:
+	elif game.mixed_delivery:
+		# The side world's two papel picado lines stand at the checkpoints.
+		# From the canal we see the same five papers strung diagonally across each quay.
+		for cord in game.world.get_children():
+			if not cord is Papel: continue
+			cord.pulse_seconds = game.reunion.beat_seconds
+			cord.pulse_origin = game.reunion.song_accent
+			for quay in game.checkpoint_quays:
+				var center: float = cord.position.x - quay.position.x
+				if center >= 0 and center <= quay.width:
+					_fiesta_gate(models[quay], center, cord)
+					break
+	elif game.delivery_index == 2:
 		_lantern = _make_lantern()
 		var roof_boat = game.boats[game.roof_pickups[0]]
 		var roof: Node3D = models[roof_boat].canopy
@@ -61,6 +75,10 @@ func build(game, models: Dictionary) -> void:
 
 
 func pose(clock: float) -> void:
+	for paper in papers:
+		var flat: Sprite2D = papers[paper]
+		paper.rotation.z = flat.skew
+		paper.scale.y = flat.scale.y / .44
 	if buoy:
 		buoy.position.y = -34.0 + 1.65 * sin(clock * 2.45)
 		buoy.rotation.z = .07 * sin(clock * 1.63)
@@ -146,3 +164,49 @@ func _hang(parent: Node3D, at: Vector3, side: int, casts_light: bool) -> void:
 		light.omni_range = 110
 		light.position = lamp.position + Vector3.UP * 14
 		bracket.add_child(light)
+
+
+func _fiesta_gate(parent: Node3D, center: float, cord: Papel) -> void:
+	var gate := Node3D.new()
+	gate.name = "PapelPicado"
+	gate.position.z = -center
+	parent.add_child(gate)
+	var wood := _mesh_surface()
+	var left := Vector3(-80, 0, 86)
+	var right := Vector3(80, 0, -86)
+	for base: Vector3 in [left, right]:
+		# A sunlit facing and three bindings keep the posts visible against the plaza.
+		var along := Vector3.RIGHT * 2.6
+		var post := Vector3.UP * 141
+		_triangle(wood, base-along, base+along, base+along+post, Color("#a86840"))
+		_triangle(wood, base-along, base+along+post, base-along+post, Color("#bf8752"))
+		for h: float in [6.0, 18.0, 133.0]:
+			var tie := base + Vector3.UP * h + Vector3.BACK
+			_triangle(wood, tie-along, tie+along, tie+along+Vector3.UP*3, Color("#ffd786"))
+			_triangle(wood, tie-along, tie+along+Vector3.UP*3, tie-along+Vector3.UP*3, Color("#ffd786"))
+	var prior := left + Vector3.UP*135
+	for n in range(1, 17):
+		var t := n / 16.0
+		var knot := left.lerp(right,t) + Vector3.UP * (135.0 - 40.0 * t * (1.0-t))
+		var drop := Vector3.DOWN * 1.6
+		_triangle(wood, prior, knot, knot+drop, Color("#edb878"))
+		_triangle(wood, prior, knot+drop, prior+drop, Color("#ab774e"))
+		prior = knot
+	_instance(gate, wood.commit())
+	for n in Papel.PAPER_COLORS.size():
+		var t := (n+.5) / float(Papel.PAPER_COLORS.size())
+		var paper := Sprite3D.new()
+		paper.texture = cord.flags[n].texture
+		paper.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		paper.modulate = Papel.PAPER_COLORS[n]
+		paper.centered = false
+		paper.offset = Vector2(-32, -46)
+		paper.pixel_size = .56
+		paper.double_sided = true
+		paper.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		paper.alpha_scissor_threshold = .36
+		paper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		paper.rotation.y = atan2(172.0, 160.0)
+		paper.position = left.lerp(right, t) + Vector3.UP * (135.0 - 40.0*t*(1.0-t))
+		gate.add_child(paper)
+		papers[paper] = cord.flags[n]

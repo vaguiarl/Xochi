@@ -1,3 +1,13 @@
+# La trenza del canal (local iOS build, 2026-11-28)
+
+The [19-second gameplay recording](tests/captures/salta/Xochi-La-trenza-del-canal.mp4) follows the full delivery. The camera turns sideways at the florist about five seconds in, then returns behind Xochi at the second paper arch around 11.4 seconds. Both turns take place with her feet on stone. The clean run used 11 ordinary jump presses, scored 16.583 seconds against a 20-second express target and delivered both bouquets. Eight samples of its stereo audio aligned to the sung *Fiesta de Xochi* master at the same 29.999-second offset across both turns.
+
+- A held thumb kept Xochi running through each 0.26-second dissolve. The jump button stayed under the second thumb, which could still press it twice during the turn. Releasing or pausing cleared the input. Replaying from the sideways section restored the launch camera, both orders and a fresh clock on the same playing song.
+- At 1560 × 720 the runner deliberately took a single jump from El Sol. It splashed 29 px short of Amor’s stern. After the second paper arch a sideways fall tested the other camera. Both returns took 17 physics ticks (0.28 s). Xochi finished in 23.533 seconds of the available 36, with the dahlias still in hand after the second fall.
+- Completing the introductory delivery opened La trenza. Its results button continued into Mercado. Reopening an existing save retained the original three times alongside the new record. The earlier manual-view Salta crossing and five-stage campaign also passed.
+
+On an iPhone 12 mini simulator running iOS 26.5, a separate instrumented test app drove the same gameplay scripts at native landscape resolution. It finished both orders in 17.150 s with zero misses and the original playback object. [Three simulator frames](tests/captures/salta/Trenza-cameras-iPhone.jpg) show departure, the side-view quay and the return through the flags. UIKit taps and a drag also opened the route, started the clock and replayed it in the regular exported app. The unsigned arm64 iPhone release compiled with the same game pack as the installed simulator build. Physical-device feel remains unmeasured.
+
 # Mercado flotante and Noche de faroles (local iOS build, 2026-11-28)
 
 | Route | Check | Result |

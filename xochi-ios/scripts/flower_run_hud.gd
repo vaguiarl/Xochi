@@ -30,6 +30,11 @@ var instruction: Label
 var order: Label
 var last_leg := -1
 var last_tenth := -1
+var guide_caption: Label
+var opening_tip := ""
+var guide_anchor := Vector2.ZERO
+var last_camera_leg := -1
+var turn_tip_until := 0.0
 var last_passed := false
 var last_ferry_cue: StringName
 var body_font := FontVariation.new()
@@ -119,16 +124,23 @@ func build(game) -> void:
 		level.words("Mercado flotante\nRide La Fiesta to the flower buoy before you jump.",
 				"Mercado flotante\nEspera en La Fiesta hasta la boya de flores para saltar."),
 		level.words("Noche de faroles\nFind the dahlias on Amor’s roof. Jump again near the top of your arc.",
-				"Noche de faroles\nBusca las dalias en el techo de Amor. Salta de nuevo en el punto más alto.")
+				"Noche de faroles\nBusca las dalias en el techo de Amor. Salta de nuevo en el punto más alto."),
+		level.words("La trenza del canal\nSteer to La Fiesta for the marigolds. Follow the paper arches.",
+				"La trenza del canal\nVe a La Fiesta por el cempasúchil. Sigue los arcos de papel.")
 	]
-	var help := _label(guide, tips[level.delivery_index], 23, IVORY)
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	opening_tip = tips[level.delivery_index]
+	guide_caption = _label(guide, opening_tip, 23, IVORY)
+	guide_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	refresh()
 
 func place(start: Vector2, safe: Rect2) -> void:
 	strip.position = start
+	guide_anchor = Vector2(safe.get_center().x, safe.end.y - 24)
+	_place_guide()
+
+func _place_guide() -> void:
 	guide.size = guide.get_combined_minimum_size()
-	guide.position = Vector2(safe.get_center().x - guide.size.x * .5, safe.end.y - 24 - guide.size.y)
+	guide.position = guide_anchor - Vector2(guide.size.x * .5, guide.size.y)
 
 func _passed_target(leg: int) -> bool:
 	var x: float = level.player.position.x
@@ -137,8 +149,25 @@ func _passed_target(leg: int) -> bool:
 			var boat = level.boats[level.delivery_boat_ids[leg >> 1]]
 			return x > boat.position.x + boat.width * .5
 		1: return x > level.delivery_counters[0].end.x
-		3: return x > level.delivery_counters[1].end.x
+		3:
+			if level.delivery_index == 3 and level.camera_leg == 1:
+				var bridge = level.quays[2]
+				return x > bridge.position.x + bridge.width
+			return x > level.delivery_counters[1].end.x
 	return false
+
+func _guide_for_turn() -> void:
+	var section: int = level.camera_leg
+	if section != last_camera_leg:
+		last_camera_leg = section
+		turn_tip_until = level.delivery_elapsed + (2.6 if section > 0 else 0.0)
+		match section:
+			0: guide_caption.text = opening_tip
+			1: guide_caption.text = level.words("Run right along the boats  →", "Corre por los barcos hacia la derecha  →")
+			2: guide_caption.text = level.words("Steer up the canal  ↑", "Sigue el canal hacia adelante  ↑")
+		# The new caption is shorter than the opening card.
+		_place_guide()
+	if section > 0: guide.visible = level.delivery_elapsed < turn_tip_until
 
 func refresh() -> void:
 	var tenths := maxi(0, ceili((level.delivery_limit - level.delivery_elapsed) * 10.0 - 0.00001))
@@ -147,9 +176,12 @@ func refresh() -> void:
 		remaining.text = "%.1f s" % (tenths * .1)
 		remaining.add_theme_color_override("font_color", ROSE if tenths <= 50 else IVORY)
 	guide.visible = not level.delivery_started or (level.delivery_elapsed < 2.0 and level.delivery_leg == 0)
+	if level.delivery_index == 3: _guide_for_turn()
 	var leg: int = level.delivery_leg
 	var passed := _passed_target(leg)
 	var cue: StringName = level.ferry_cue()
+	if level.delivery_index == 3 and leg == 3:
+		cue = &"bridge_arch" if level.camera_leg == 1 else &"bridge_band"
 	if leg == last_leg and passed == last_passed and cue == last_ferry_cue: return
 	last_ferry_cue = cue
 	last_leg = leg
@@ -181,6 +213,8 @@ func refresh() -> void:
 			order.text = level.words("DELIVERED", "ENTREGADAS")
 			instruction.text = level.words("Both bouquets", "Las dos flores")
 	match cue:
+		&"bridge_arch": instruction.text = level.words("Cross to the paper arch", "Cruza al arco de papel")
+		&"bridge_band": instruction.text = level.words("Find the mariachis", "Llega con los mariachis")
 		&"bow": instruction.text = level.words("Move to La Fiesta’s bow", "Ve a la proa de La Fiesta")
 		&"wait": instruction.text = level.words("Ride to the flower buoy", "Espera a la boya de flores")
 		&"jump": instruction.text = level.words("Double-jump to El Sol!", "¡Doble salto a El Sol!")
@@ -189,6 +223,11 @@ func refresh() -> void:
 	if passed:
 		if leg % 2 == 0:
 			var target_name: String = level.boats[level.delivery_boat_ids[leg >> 1]].display_name
-			instruction.text = level.words("Pull down toward %s", "Palanca abajo hacia %s") % target_name
+			if level.depth.active:
+				instruction.text = level.words("Pull down toward %s", "Palanca abajo hacia %s") % target_name
+			else:
+				instruction.text = level.words("Go left toward %s", "Vuelve a la izquierda a %s") % target_name
+		elif cue == &"bridge_arch":
+			instruction.text = level.words("Go left to the paper arch", "Vuelve al arco de papel")
 		else:
 			instruction.text = level.words("Pull down toward the basket", "Palanca abajo hacia la canasta")

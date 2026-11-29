@@ -31,6 +31,10 @@ func build(game) -> void:
 	_latency = AudioServer.get_output_latency()
 	claps.stream = PALMAS
 	add_child(claps)
+	if level.stage_index == 4 or (level.flower_delivery and level.delivery_index == 3):
+		trumpet = AudioStreamPlayer.new()
+		trumpet.stream = TRUMPET_CALL
+		add_child(trumpet)
 	match level.stage_index:
 		0:
 			_add(Part.BASS, "Launch", 36, 90)
@@ -38,6 +42,10 @@ func build(game) -> void:
 			_add(Part.FLORIST, "Mooring", 66, 92)
 			_rider(Part.VIOLIN, "amor", 86)
 			_add(Part.DANCER, "Arrival", 42, 94)
+			if level.flower_delivery and level.delivery_index == 3:
+				_add(Part.TRUMPET, "Mooring", 152, 94)
+				_add(Part.DANCER, "Mooring2", 101, 94)
+				_band("Arrival", 145, 92)
 		1:
 			_add(Part.FLORIST, "Launch", 48, 98)
 			_band("Launch", 212, 96)
@@ -63,9 +71,6 @@ func build(game) -> void:
 			_add(Part.TRUMPET, "Arrival", 32, 94)
 			_add(Part.BASS, "Arrival", 100, 86)
 		4:
-			trumpet = AudioStreamPlayer.new()
-			trumpet.stream = TRUMPET_CALL
-			add_child(trumpet)
 			_band("Launch", 40, 105)
 			_add(Part.DANCER, "Launch", 287, 101)
 			_rider(Part.TRUMPET, "azucena", 82)

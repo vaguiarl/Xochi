@@ -9,6 +9,8 @@ const PAPER_COLORS := [Color("#ee735b"), Color("#e6b945"), Color("#42b6ad"),
 	Color("#cd6b9a"), Color("#e8a956")]
 
 var music: AudioStreamPlayer
+var pulse_seconds := 0.0
+var pulse_origin := 0.0
 var wind_time := 0.0
 var flags: Array[Sprite2D] = []
 static var paper_texture: ImageTexture
@@ -33,7 +35,10 @@ func _process(delta: float) -> void:
 	var accent := 0.0
 	if is_instance_valid(music) and music.playing:
 		var playhead := music.get_playback_position() + AudioServer.get_time_since_last_mix()
-		if playhead >= CHORUS_ACCENTS.front() and playhead < CHORUS_ACCENTS.back() + 0.4:
+		if pulse_seconds > 0.0:
+			var age := fposmod(playhead - pulse_origin, pulse_seconds)
+			accent = exp(-age * 10.0)
+		elif playhead >= CHORUS_ACCENTS.front() and playhead < CHORUS_ACCENTS.back() + 0.4:
 			var i := CHORUS_ACCENTS.bsearch(playhead, false) - 1
 			var age := playhead - float(CHORUS_ACCENTS[i])
 			accent = maxf(1.0 - age / 0.4, 0.0) * exp(-age * 5.0)
@@ -74,4 +79,5 @@ static func _make_cutout() -> ImageTexture:
 			if v < 0.09:
 				shade *= 0.78
 			image.set_pixel(x, y, Color(shade, shade, shade, 1.0))
+	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
