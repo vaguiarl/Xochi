@@ -1,0 +1,246 @@
+extends Node3D
+## Painted boats in the rear-view canal. Local X runs across the deck, -Z points
+## towards the bow. All dimensions use the same pixels as the physics course.
+
+const CEDAR := preload("res://assets/canal-cedar.webp")
+const STONE := preload("res://assets/canal-flagstone.webp")
+const QUAY_FACE := preload("res://assets/garden-quay.png")
+const PINE := Color("#995f36")
+const GOLD := Color("#f9cb7e")
+const OCEAN := Color("#225973")
+const RED := Color("#ba4042")
+const JADE := Color("#298879")
+
+var canopy: Node3D
+var arch: Sprite3D
+var flower: Sprite3D
+var wake: MeshInstance3D
+var _sections := {}
+var _styles := {}
+var _holder: Node3D
+var _top := 0.0
+
+
+func _material(color: Color, tex: Texture2D = null) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.albedo_texture = tex
+	mat.roughness = .86
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if tex == QUAY_FACE:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.alpha_scissor_threshold = .42
+	return mat
+
+
+func _start(to: Node3D) -> void:
+	_holder = to
+	_sections.clear()
+
+
+func _face(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color, key := "paint", uv := Rect2(0,0,1,1)) -> void:
+	if not _sections.has(key):
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surface.set_material(_styles[key])
+		_sections[key] = surface
+	var target: SurfaceTool = _sections[key]
+	var points := [a,b,c,d]
+	var uvs := [uv.position,Vector2(uv.end.x,uv.position.y),uv.end,Vector2(uv.position.x,uv.end.y)]
+	var normal := (b-a).cross(c-a).normalized()
+	# Godot's clockwise triangles front-face the observer. Explicit normals
+	# keep hand-painted highlights consistent on both sides of thin rails.
+	if absf(normal.y) > .7 and normal.y < 0: normal = -normal
+	for i in [0,1,2,0,2,3]:
+		target.set_normal(normal)
+		target.set_color(tint)
+		target.set_uv(uvs[i])
+		target.add_vertex(points[i])
+
+
+func _finish() -> void:
+	for key in _sections:
+		var piece := MeshInstance3D.new()
+		piece.mesh = _sections[key].commit()
+		_holder.add_child(piece)
+	_sections.clear()
+
+
+func _box(x1: float, x2: float, z1: float, z2: float, low: float, high: float, color: Color, key := "paint", uv := Rect2(0,0,1,1)) -> void:
+	var a := Vector3(x1,high,z1)
+	var b := Vector3(x2,high,z1)
+	var c := Vector3(x2,high,z2)
+	var d := Vector3(x1,high,z2)
+	var drop := Vector3.DOWN*(high-low)
+	_face(a,b,c,d,color,key,uv)
+	_face(a+drop,b+drop,b,a,color.darkened(.12),key,uv)
+	_face(b+drop,c+drop,c,b,color.darkened(.11),key,uv)
+	_face(c+drop,d+drop,d,c,color.darkened(.18),key,uv)
+	_face(d+drop,a+drop,a,d,color.darkened(.04),key,uv)
+
+
+func _palette() -> void:
+	_styles["paint"] = _material(Color.WHITE)
+	_styles["wood"] = _material(Color.WHITE,CEDAR)
+	_styles["stone"] = _material(Color.WHITE,STONE)
+	_styles["quay"] = _material(Color.WHITE,QUAY_FACE)
+
+
+func build_quay(width: float, length: float) -> void:
+	_palette()
+	_start(self)
+	var half := width
+	# The cap is level with the physics surface. Separate repeating UVs keep
+	# the paving's scale fixed on both long launch docks and short moorings.
+	_box(-half,half,0,-length,-19,0,Color.WHITE,"stone",Rect2(0,0,width*2/200.0,length/200.0))
+	for edge in [-1.0,1.0]:
+		var x: float = half*edge
+		_face(Vector3(x,0,0),Vector3(x,0,-length),Vector3(x,-64,-length),Vector3(x,-64,0),
+			Color.WHITE,"quay",Rect2(.03,.13,.92,.83))
+	for z: float in [0,-length]:
+		_face(Vector3(-half,0,z),Vector3(half,0,z),Vector3(half,-65,z),Vector3(-half,-65,z),
+			Color.WHITE,"quay",Rect2(.02,.125,.96,.855))
+	# Light end stones and turquoise glazed inserts give both moorings readable lips.
+	for z: float in [-3,-length+4]:
+		_box(-half,half,z+2,z-2,-2,.55,Color("#e6cd92"))
+		for i in 7:
+			var cx := lerpf(-half+13,half-13,(i+.5)/7.0)
+			_box(cx-4,cx+4,z+2,z-2,.6,.95,JADE)
+	_finish()
+
+
+func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
+	_palette()
+	_styles["motif"] = _material(Color.WHITE,boat.texture)
+	_start(self)
+	var length := float(boat.width)
+	var id := str(boat.boat_id)
+	var primary := JADE if id == "amor" else (Color("#bd6932") if id == "sol" else Color("#2d6980"))
+	var trim := RED if id == "amor" else (Color("#ecc44d") if id == "sol" else Color("#df7390"))
+	var zrows := [length*.50,length*.44,-length*.27,-length*.45,-length*.50]
+	var widths := [.91,1.0,1.0,.98,.91]
+	var uv_start := 0.0
+	for i in 4:
+		var q1: float = widths[i]*half
+		var q2: float = widths[i+1]*half
+		var z1: float = zrows[i]
+		var z2: float = zrows[i+1]
+		var uv_length := (z1-z2)/138.0
+		_face(Vector3(-q1,0,z1),Vector3(q1,0,z1),Vector3(q2,0,z2),Vector3(-q2,0,z2),
+			Color("#e8c7a7"),"wood",Rect2(0,uv_start,1,uv_length))
+		uv_start += uv_length
+		for side in [-1.0,1.0]:
+			var p := Vector3(q1*side,0,z1)
+			var q := Vector3(q2*side,0,z2)
+			var lower := Vector3(-side*4,-22,0)
+			_face(p,q,q+lower,p+lower,primary)
+			_face(p+lower,q+lower,q+lower*1.43,p+lower*1.43,OCEAN.darkened(.24))
+			_face(p,q,q+Vector3.DOWN*3,p+Vector3.DOWN*3,GOLD)
+			_face(p+Vector3.UP*2,q+Vector3.UP*2,q+Vector3(-side*4,2,0),p+Vector3(-side*4,2,0),trim)
+	for z: float in [zrows[0],zrows[4]]:
+		var h := half*.91
+		_face(Vector3(-h,0,z),Vector3(h,0,z),Vector3(h-4,-23,z),Vector3(-h+4,-23,z),
+			Color.WHITE,"motif",Rect2(.30,.80,.58,.13))
+		_box(-h,h,z+1,z-1,-3,.5,GOLD)
+	# Four marigolds and a rising ribbon on the painted stern. All decoration is
+	# flush with this one panel, leaving its width and edge unambiguous.
+	for i in 4:
+		var cx := half * (-.49 + float(i)*.325)
+		var stern := length*.50+.16
+		for petal in 5:
+			var angle := petal*TAU/5.0
+			var center := Vector3(cx+2.15*cos(angle),-11.0+2.15*sin(angle),stern)
+			_face(center+Vector3(-1.65,-1.3,0),center+Vector3(1.65,-1.3,0),
+				center+Vector3(1.65,1.3,0),center+Vector3(-1.65,1.3,0),trim.lightened(.2))
+		_box(cx-1.0,cx+1.0,stern+.32,stern+.12,-12,-10,GOLD)
+	# Removable cedar bench boards sit at the sides; their open center and
+	# the painted teak floor leave Xochi's landing surface in view.
+	for side in [-1.0,1.0]:
+		var inner: float = side*(half*.68)
+		var outer: float = side*(half*.89)
+		var x1 := minf(inner,outer)
+		var x2 := maxf(inner,outer)
+		for z: float in [length*.21,-length*.19]:
+			_box(x1,x2,z+4,z-4,0,5.4,primary)
+		_box(x1-.5,x2+.5,length*.25,-length*.23,5.4,7.0,Color("#e2b77b"),"wood")
+	# Painted longitudinal rails flank a continuous deck and leave the stern
+	# open. Fine cedar grain and the brass trim survive minification.
+	for side in [-1.0,1.0]:
+		var x: float = side*(half-4)
+		_box(x-1.65,x+1.65,length*.36,-length*.29,0,3.2,trim)
+		for z: float in [length*.33,-length*.28]:
+			_box(x-2.2,x+2.2,z+1.6,z-1.6,0,5.1,GOLD)
+	# Roof and posts are exactly registered to the side level's roof collider.
+	_top = -boat.roof_y
+	var near_z := -float(boat.roof_span.x)
+	var far_z := -float(boat.roof_span.y)
+	var roof_half := half*.78
+	for x: float in [-roof_half+2,roof_half-2]:
+		for z: float in [near_z-2,far_z+2]:
+			_box(x-1.45,x+1.45,z+1.55,z-1.55,0,_top,Color("#8c4932"),"wood")
+			_box(x-1.65,x+1.65,z+1.65,z-1.65,5,8,GOLD)
+			_box(x-1.65,x+1.65,z+1.65,z-1.65,_top-10,_top-7,trim)
+	_finish()
+	canopy = Node3D.new()
+	add_child(canopy)
+	_start(canopy)
+	_box(-roof_half,roof_half,near_z,far_z,_top-3,_top,primary.lightened(.15))
+	var colors := [primary,trim,GOLD]
+	var strips := 11
+	for i in strips:
+		var x1 := lerpf(-roof_half,roof_half,float(i)/strips)
+		var x2 := lerpf(-roof_half,roof_half,float(i+1)/strips)
+		var stripe: Color = colors[2 if i%5==2 else (1 if i%3==1 else 0)]
+		_face(Vector3(x1,_top+.24,near_z),Vector3(x2,_top+.24,near_z),
+			Vector3(x2,_top+.24,far_z),Vector3(x1,_top+.24,far_z),stripe)
+	# The brocade through the center comes from this boat's original painted
+	# floral canopy. Side stripes preserve the readable landing silhouette.
+	var span := roof_half*.74
+	_face(Vector3(-span,_top+.36,near_z-3),Vector3(span,_top+.36,near_z-3),
+		Vector3(span,_top+.36,far_z+3),Vector3(-span,_top+.36,far_z+3),
+		Color.WHITE,"motif",Rect2(.48,.36,.28,.082))
+	_box(-roof_half,roof_half,near_z+1.35,near_z-1,_top-3,_top+.65,GOLD)
+	_box(-roof_half,roof_half,far_z+1,far_z-1.35,_top-3,_top+.65,GOLD)
+	_finish()
+	if arch_sheet:
+		arch = Sprite3D.new()
+		arch.texture = arch_sheet
+		arch.vframes = 3
+		arch.frame = 1 if id=="sol" else (2 if id=="amor" else 0)
+		arch.pixel_size = (roof_half*2.28)/576.0
+		arch.position = Vector3(0,_top+192*arch.pixel_size*.35,far_z)
+		arch.double_sided = true
+		arch.shaded = false
+		arch.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		arch.alpha_scissor_threshold = .36
+		canopy.add_child(arch)
+	_build_wake(half,length)
+
+
+func _build_wake(half: float, length: float) -> void:
+	wake = MeshInstance3D.new()
+	var foam := StandardMaterial3D.new()
+	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	foam.vertex_color_use_as_albedo = true
+	foam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foam.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var ripple := SurfaceTool.new()
+	ripple.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ripple.set_material(foam)
+	for side in [-1.0,1.0]:
+		for band in 2:
+			var previous := Vector3.ZERO
+			for i in 14:
+				var u := float(i)/13.0
+				var point := Vector3(side*(half*(.57+(.56+.2*band)*sin(u*PI*.78)) + 13*u*u),-23,
+					lerpf(-length*.42,length*(.72+.18*band),u))
+				if i>0:
+					var offset := Vector3(side*(1.15+sin(PI*u)*1.9),0,.7)
+					ripple.set_color(Color(.84,.98,.88,.13+.30*sin(PI*u)))
+					for v in [previous,point,point+offset,previous,point+offset,previous+offset]: ripple.add_vertex(v)
+				previous = point
+	wake.mesh = ripple.commit()
+	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(wake)

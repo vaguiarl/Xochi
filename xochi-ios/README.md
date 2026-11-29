@@ -2,6 +2,8 @@
 
 Hold an arrow to run. Tap **Salta** once to jump and again in the air for a second lift. Salta opens on the dawn canal with four painted trajineras. Short deck jumps teach the crossing, and a direct double jump to El Sol’s roof starts an optional two-flower route.
 
+In Salta, tap **Canal view** (**Vista del canal**) beside Pause to look down the water from behind Xochi. Push the left stick up to run toward the far quay, pull back to back up, and steer sideways to line up a bow. The first landing is La Fiesta on the left. El Sol is across the next gap on the right. Tap **Salta** with your other thumb to jump, then tap again to stretch or correct the landing. A ring below Xochi shows where her feet line up with the water, deck or canopy. Tap **Side view** to turn the camera back, even in midair. On a keyboard, use W/S or ↑/↓ along the canal, A/D or ←/→ across it, and Space to jump.
+
 At the far quay, tap the next stage’s name to continue. **Pause → Canal stages** reopens any stage you have reached, including after relaunching the app. Within a stage, a miss brings Xochi back to the last stone mooring in about 0.28 seconds. The song keeps its place. The painted decks and canopies are safe places to watch the next move.
 
 | Stage | What to do | Sung recording |
@@ -24,7 +26,7 @@ The earlier adventures include [The Trajinera Rescue](COMPANION-ENCOUNTER.md) an
 
 This is a standalone Godot 4.7 project in the existing Xochi repository. It uses native rendering and physics with a narrow Swift bridge for on-device speech recognition and authored Spanish speech examples. Common directions use deterministic parsing. On compatible devices, optional Apple Intelligence interprets a natural Spanish or English direction into the same bounded actions. The original `xochi-godot` campaign and earlier iOS traversal chapter remain available in source.
 
-From this directory, run `godot --headless --fixed-fps 60 --path . --script res://tests/campaign_navigation_spec.gd` for a full five-stage touch run with an isolated save profile. Add `-- --full-song` to exercise the natural ending in real time. Run the same command with `res://tests/canal_stage_spec.gd` for the two double-jump gates, `res://tests/espejo_route_spec.gd` for the duel and `res://tests/salta_route_spec.gd` for the original Salta crossing. Add `-- --wide` for a wider landscape viewport. The same command with `res://tests/salta_pole_spec.gd` compares the two landings from La Fiesta. Run `./tests/run_rescue_checks.sh` for the two companion chapters.
+From this directory, run `godot --headless --fixed-fps 60 --path . --script res://tests/campaign_navigation_spec.gd` for a full five-stage touch run with an isolated save profile. Add `-- --full-song` to exercise the natural ending in real time. Run the same command with `res://tests/canal_stage_spec.gd` for the two double-jump gates, `res://tests/espejo_route_spec.gd` for the duel and `res://tests/salta_route_spec.gd` for the original Salta crossing. Add `-- --wide` for a wider landscape viewport. The same command with `res://tests/salta_pole_spec.gd` compares the two landings from La Fiesta. Run the same command with `res://tests/salta_perspective_spec.gd` for the complete rear-view crossing and `res://tests/salta_depth_roof_spec.gd` for the narrower roof landing. Run `./tests/run_rescue_checks.sh` for the two companion chapters.
 
 ## Play
 

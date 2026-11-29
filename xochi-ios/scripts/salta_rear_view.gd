@@ -1,0 +1,454 @@
+extends Node2D
+## A second view into the live crossing. The viewport contains presentation
+## meshes only. The side world's collision, audio and checkpoint state stay live.
+
+const Crow := preload("res://scripts/salta_crow.gd")
+const Moth := preload("res://scripts/salta_moth.gd")
+const Kite := preload("res://scripts/salta_kite.gd")
+const Craft := preload("res://scripts/salta_rear_craft.gd")
+const PLATE := preload("res://assets/canal-pov.webp")
+const HERO := preload("res://assets/xochi-rear.webp")
+const ARCHES := preload("res://assets/trajinera-arches.webp")
+const FAUNA := preload("res://assets/canal-flight.webp")
+const KITE := preload("res://assets/companion/papalote-picaro.png")
+const HORIZON := 0.38
+const EYE_BACK := 365.0
+const BASELINE := 550.0
+const WATER := 584.0
+
+var level
+var surface := SubViewport.new()
+var stage := Node3D.new()
+var camera3 := Camera3D.new()
+var backdrop := TextureRect.new()
+var _waterline := ShaderMaterial.new()
+var hero: Sprite3D
+var contact: MeshInstance3D
+var _surfaces := {}
+var _creatures := {}
+var _neighbors := {}
+var _family: Array[Sprite3D] = []
+var _rings := {}
+var _flower_tex: Texture2D
+var _wet_tex: Texture2D
+var _water_marks: Array[MeshInstance3D] = []
+var _landing_ring: MeshInstance3D
+var _splash_ring: MeshInstance3D
+var _spray: Array[MeshInstance3D] = []
+var _last_splash := 0.0
+var _splash_lane := 0.0
+var _cues := ImmediateMesh.new()
+var _cue_material := StandardMaterial3D.new()
+var _eye_height := 198.0
+var _was_visible := false
+var _clock := 0.0
+var _travel := 0.0
+var _last_hero := Vector2.ZERO
+
+
+func build(game) -> void:
+	level = game
+	backdrop.texture = PLATE
+	_waterline.shader = preload("res://scripts/canal_waterline.gdshader")
+	backdrop.material = _waterline
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.show_behind_parent = true
+	add_child(backdrop)
+	surface.transparent_bg = true
+	surface.own_world_3d = true
+	surface.msaa_3d = Viewport.MSAA_2X
+	surface.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(surface)
+	surface.add_child(stage)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#ffe9cd")
+	env.ambient_light_energy = .87
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	var climate := WorldEnvironment.new()
+	climate.environment = env
+	stage.add_child(climate)
+	var sunlight := DirectionalLight3D.new()
+	sunlight.light_color = Color("#ffdfae")
+	sunlight.light_energy = .84
+	sunlight.rotation_degrees = Vector3(-57,-31,-12)
+	sunlight.shadow_enabled = true
+	sunlight.directional_shadow_max_distance = 1350
+	stage.add_child(sunlight)
+	camera3.fov = 61.0
+	camera3.near = 13.0
+	camera3.far = 3300.0
+	camera3.rotation_degrees.x = -8.0
+	stage.add_child(camera3)
+	camera3.current = true
+	_wet_tex = _radial_ink()
+	_flower_tex = _marigold()
+	for quay in level.quays:
+		var model := Craft.new()
+		stage.add_child(model)
+		model.build_quay(level.depth.half_width(quay),quay.width)
+		_surfaces[quay] = model
+	for boat in level.boats.values():
+		var model := Craft.new()
+		stage.add_child(model)
+		model.build_boat(boat,level.depth.half_width(boat),ARCHES)
+		if boat.boat_id == "fiesta":
+			var boatman := preload("res://scripts/salta_rear_boatman.gd").new()
+			model.add_child(boatman)
+			boatman.build(boat,level.depth.half_width(boat))
+		model.flower = _sprite(_flower_tex,26.0 / 64.0)
+		model.flower.reparent(model)
+		model.flower.position = Vector3(0,-boat.roof_y+13,-(boat.roof_span.x+boat.roof_span.y)*.5)
+		_surfaces[boat] = model
+	for foe in level.flyers.get_children():
+		var kite: bool = foe is Kite
+		var art := _sprite(KITE if kite else FAUNA, (86.0 / 344.0) if kite else (1.0 / 1.37))
+		if not kite:
+			art.hframes = 6
+			art.vframes = 3
+		_creatures[foe] = art
+		if foe is Moth:
+			_rings[foe] = _ring_mesh()
+	for person in level.ensemble.performers:
+		var sprite := _sprite(person.portrait.texture,person.height_scale)
+		sprite.hframes = person.portrait.hframes
+		sprite.vframes = person.portrait.vframes
+		sprite.centered = false
+		sprite.offset = Vector2(-128,-12)
+		_neighbors[person] = sprite
+	for friend in [level.reunion.get_node("Baby"),level.reunion.get_node("Rabbitbrije")]:
+		var sprite := _sprite(friend.texture,absf(friend.scale.x))
+		sprite.hframes = friend.hframes
+		sprite.vframes = friend.vframes
+		sprite.centered = false
+		sprite.offset = Vector2(friend.offset.x,-friend.texture.get_height()/float(friend.vframes)-friend.offset.y)
+		_family.append(sprite)
+	hero = _sprite(HERO,79.0/256.0)
+	hero.hframes = 4
+	hero.centered = false
+	hero.offset = Vector2(-128,-5)
+	contact = _shadow()
+	_landing_ring = _ring_mesh()
+	_splash_ring = _ring_mesh()
+	var drop := SphereMesh.new()
+	drop.radius = 1.45
+	drop.height = 4.6
+	drop.radial_segments = 6
+	drop.rings = 3
+	var water_color := _water_material()
+	water_color.albedo_texture = null
+	water_color.albedo_color = Color("#b6f2ea")
+	for i in 9:
+		var bead := MeshInstance3D.new()
+		bead.mesh = drop
+		bead.material_override = water_color
+		bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage.add_child(bead)
+		_spray.append(bead)
+	var cue_model := MeshInstance3D.new()
+	cue_model.mesh = _cues
+	_cue_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_cue_material.vertex_color_use_as_albedo = true
+	_cue_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cue_model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(cue_model)
+	for i in 22:
+		var mark := _shadow()
+		mark.material_override = _water_material()
+		_water_marks.append(mark)
+	_last_hero = level.player.position
+	_sync(0.0)
+	queue_redraw()
+
+
+func _sprite(texture: Texture2D, size: float) -> Sprite3D:
+	var sprite := Sprite3D.new()
+	sprite.texture = texture
+	sprite.pixel_size = size
+	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sprite.shaded = false
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sprite.alpha_scissor_threshold = .31
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	stage.add_child(sprite)
+	return sprite
+
+
+func _radial_ink() -> GradientTexture2D:
+	var ramp := Gradient.new()
+	ramp.colors = PackedColorArray([Color(1,1,1,.64),Color(1,1,1,.36),Color(1,1,1,0)])
+	ramp.offsets = PackedFloat32Array([0,.54,1])
+	var texture := GradientTexture2D.new()
+	texture.gradient = ramp
+	texture.width = 64
+	texture.height = 64
+	texture.fill_from = Vector2(.5,.5)
+	texture.fill_to = Vector2(.99,.5)
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	return texture
+
+
+func _shadow() -> MeshInstance3D:
+	var patch := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE
+	patch.mesh = plane
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.albedo_color = Color("#183f48")
+	ink.albedo_texture = _wet_tex
+	patch.material_override = ink
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(patch)
+	return patch
+
+
+func _water_material() -> StandardMaterial3D:
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.albedo_color = Color(.77,.88,.72,.39)
+	ink.albedo_texture = _wet_tex
+	return ink
+
+
+func _ring_mesh() -> MeshInstance3D:
+	var nodes := MeshInstance3D.new()
+	var loop := TorusMesh.new()
+	loop.inner_radius = .975
+	loop.outer_radius = 1.0
+	loop.rings = 44
+	loop.ring_segments = 5
+	nodes.mesh = loop
+	var glow := _water_material()
+	glow.albedo_texture = null
+	glow.albedo_color = Color(1,.76,.28,.85)
+	nodes.material_override = glow
+	nodes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(nodes)
+	return nodes
+
+
+func _marigold() -> ImageTexture:
+	var img := Image.create_empty(64,64,false,Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var point := Vector2(x-31.5,y-31.5)
+			var radius := point.length()
+			if radius < 19.5 + 8.0 * absf(sin(point.angle()*4.0)):
+				var tone := .47 + .53 * sin(point.angle()*8.0 + radius*.21)
+				var color := Color("#df7432").lerp(Color("#ffd563"),tone)
+				if radius < 7.0: color = Color("#ffdf80")
+				img.set_pixel(x,y,color)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+func _map3(forward: float, lateral: float, side_y: float) -> Vector3:
+	return Vector3(lateral, BASELINE-side_y, -forward)
+
+
+func project_point(forward: float, lateral: float, side_y: float) -> Vector2:
+	return camera3.unproject_position(_map3(forward,lateral,side_y))
+
+
+func depth_scale(forward: float) -> float:
+	var z := clampf(forward + camera3.position.z, camera3.near, camera3.far)
+	return surface.size.y / (2.0 * tan(deg_to_rad(camera3.fov)*.5)*z)
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(level): return
+	var showing := is_visible_in_tree()
+	# A hidden CanvasLayer does not change children’s local visible flag.
+	var owner_layer := get_canvas_layer_node()
+	if owner_layer: showing = showing and owner_layer.visible
+	if not showing:
+		surface.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_was_visible = false
+		return
+	surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_sync(delta)
+	_was_visible = true
+	queue_redraw()
+
+
+func _sync(delta: float) -> void:
+	var viewport_size := Vector2i(get_viewport_rect().size.round())
+	if viewport_size.x > 0 and viewport_size.y > 0 and viewport_size != surface.size:
+		surface.size = viewport_size
+	var feet: Vector2 = level.player.position
+	var lateral := float(level.depth.lateral)
+	var now := Vector2(feet.x,lateral)
+	if _was_visible and now.distance_to(_last_hero)<60 and level.player.is_on_floor():
+		_travel += now.distance_to(_last_hero)
+	_last_hero = now
+	_clock += delta if not level.menu_open else 0.0
+	var target_eye := 198.0 + .28*clampf(BASELINE-feet.y,0,370)
+	_eye_height = lerpf(_eye_height,target_eye,1.0-exp(-delta*4.5)) if _was_visible else target_eye
+	camera3.position = Vector3(lateral*.32,_eye_height,-feet.x+EYE_BACK)
+	for source in _surfaces:
+		var ship: Craft = _surfaces[source]
+		var lane := float(level.depth.lane_at(source))
+		ship.position = _map3(source.position.x,lane,source.position.y)
+		ship.visible = source.position.x >= feet.x-830 and source.position.x < feet.x+2300
+		if ship.canopy:
+			# Remove only the roof directly across the sightline to a deck rider.
+			# Its posts and gunwales stay visible. A rider on the higher collision
+			# surface sees the entire painted canopy underfoot.
+			var behind_roof: bool = feet.x >= source.position.x+source.roof_span.x-8 and feet.x <= source.position.x+source.roof_span.y+22
+			var under: bool = feet.y > source.position.y+source.roof_y+9
+			var near_lane: bool = absf(lateral-lane)<level.depth.half_width(source)*.81+10
+			ship.canopy.visible = not (behind_roof and under and near_lane)
+			ship.flower.visible = source.has_flower and not source.flower_taken
+			ship.wake.scale.x = 1.0 + .043*sin(_clock*2.2+source.phase_offset)
+			ship.wake.position.z = 1.8*sin(_clock*2.6+source.phase_offset)
+	hero.visible = level.player.visible
+	hero.position = _map3(feet.x,lateral,feet.y)
+	var running := absf(level.player.velocity.x) + absf(level.depth.lateral_velocity)
+	hero.frame = 3 if not level.player.is_on_floor() else (1+posmod(floori(_travel/28),2) if running>16 else 0)
+	hero.rotation.z = clampf(-level.depth.lateral_velocity*.00034,-.1,.1)
+	var ground := float(level.depth.ground_y_at(feet.x,lateral,feet.y))
+	var height := maxf(ground-feet.y,0)
+	contact.visible = hero.visible
+	contact.position = _map3(feet.x,lateral,(WATER if ground>=620.0 else ground)-.8)
+	contact.scale = Vector3(55+height*.065,1,34+height*.05)
+	_landing_ring.visible = hero.visible and height > 26.0
+	_landing_ring.position = contact.position + Vector3.UP*.35
+	_landing_ring.scale = Vector3(19,4,13)
+	_landing_ring.material_override.albedo_color = Color(.98,.83,.51,.78) if ground < 620 else Color(.64,.97,.92,.78)
+	_update_splash(lateral)
+	_update_cast(feet.x)
+	_update_telegraphs()
+	for i in _water_marks.size():
+		var spacing := 83.0
+		var index := floori((feet.x-EYE_BACK)/spacing) + i
+		var x := index * spacing + 5.0*sin(_clock + index)
+		var side := 247.0*sin(index*1.92) + 94.0*cos(index*.49)
+		var mark := _water_marks[i]
+		mark.position = _map3(x,side,WATER)
+		mark.scale = Vector3(14+9*sin(index*.7),1,3.4)
+	var view := get_viewport_rect().size
+	var zoom := maxf((view.x+40.0)/PLATE.get_width(),view.y/PLATE.get_height())
+	backdrop.size = PLATE.get_size()*zoom
+	backdrop.position = Vector2((view.x-backdrop.size.x)*.5-lateral*.035,
+		clampf(view.y*HORIZON-backdrop.size.y*.4,view.y-backdrop.size.y,0.0))
+	_waterline.set_shader_parameter("journey",clampf((feet.x-160)/2155.0,0,1))
+	_waterline.set_shader_parameter("strafe",lateral/235.0)
+	_waterline.set_shader_parameter("wake_time",_clock)
+
+
+func _update_cast(forward: float) -> void:
+	for foe in _creatures:
+		var sprite: Sprite3D = _creatures[foe]
+		var lane := float(level.depth.lane_at(foe))
+		sprite.position = _map3(foe.position.x,lane,foe.position.y)
+		var relative := float(foe.position.x)-forward
+		var fade := smoothstep(-66.0,-12.0,relative)
+		sprite.visible = fade > .03 and relative < 2000
+		sprite.modulate = Color(1,1,1,fade)
+		if foe is Crow:
+			var tick := floori(foe.phase*10.0)
+			match foe.state:
+				&"warning": sprite.frame = 4+tick%2
+				&"dive": sprite.frame = 6
+				&"recover": sprite.frame = 7+tick%3
+				_: sprite.frame = tick%4
+			sprite.flip_h = foe.facing < 0
+		elif foe is Moth:
+			sprite.frame = 10+floori(foe.phase/.07)%4 if foe.state!=&"gather" else 14+clampi(floori(foe._gather*4),0,3)
+			var ring: MeshInstance3D = _rings[foe]
+			ring.visible = sprite.visible and foe.state == &"puff"
+			if ring.visible:
+				ring.position = sprite.position
+				# The pollen forms a hoop in the up/forward plane of the lane.
+				ring.rotation = Vector3(PI/2,.42,0)
+				ring.scale = Vector3.ONE * maxf(foe.ring_radius,1)
+		else:
+			sprite.rotation.z = foe.rotation
+			if foe.state == &"warning": sprite.modulate = Color(1,.8,.60,fade)
+	for person in _neighbors:
+		var sprite: Sprite3D = _neighbors[person]
+		var support = person.get_parent()
+		var sign_edge := -1.0 if person.role in [0,3] else 1.0
+		var edge := float(level.depth.lane_at(support)) + sign_edge*float(level.depth.half_width(support))*.73
+		sprite.position = _map3(person.global_position.x,edge,person.global_position.y+person.portrait.position.y)
+		sprite.frame = person.portrait.frame
+		sprite.flip_h = person.portrait.scale.x < 0
+		sprite.rotation.z = person.portrait.rotation
+		var relative := float(person.global_position.x)-forward
+		# Neighbors cheer from the edge. When camera, performer and Xochi align,
+		# keep the agency and landing of the playable character visible.
+		var screen_gap := absf(edge-float(level.depth.lateral)) + maxf(relative,0)*.75
+		var fade := maxf(.14,smoothstep(28.0,84.0,screen_gap)) if relative < 55 else 1.0
+		sprite.modulate.a = fade
+		sprite.visible = relative > -EYE_BACK+108 and relative < 2000
+	for i in _family.size():
+		var actor := level.reunion.get_child(i) as Sprite2D
+		var sprite := _family[i]
+		sprite.position = _map3(actor.global_position.x,(-1 if i==0 else 1)*44.0,actor.global_position.y)
+		sprite.frame = actor.frame
+		sprite.flip_h = actor.scale.x < 0
+
+
+func _update_splash(lane: float) -> void:
+	var left := float(level._splash_left)
+	if left > _last_splash: _splash_lane = lane
+	_last_splash = left
+	var wet: bool = left > 0 and level._miss_kind == &"water"
+	_splash_ring.visible = wet
+	for bead in _spray: bead.visible = wet
+	if not wet: return
+	var t := .49 - left
+	var center := _map3(level._splash_at.x,_splash_lane,WATER)
+	_splash_ring.position = center
+	_splash_ring.scale = Vector3(8+86*t,2,6+72*t)
+	_splash_ring.material_override.albedo_color = Color(.73,.98,.95,left/.49)
+	for i in _spray.size():
+		var ray := Vector2.from_angle(i*TAU/_spray.size())
+		var radius := t * (48.0 + (i*23)%60)
+		_spray[i].position = center+Vector3(ray.x*radius,maxf(0,t*(120+(i*47)%96)-340*t*t),ray.y*radius)
+
+
+func _cue_strip(a: Vector3, b: Vector3, width: float, color: Color) -> void:
+	var side := (b-a).cross(camera3.global_position-a).normalized()*width*.5
+	_cues.surface_set_color(color)
+	for v in [a-side,a+side,b+side,a-side,b+side,b-side]: _cues.surface_add_vertex(v)
+
+
+func _update_telegraphs() -> void:
+	_cues.clear_surfaces()
+	var drawing := false
+	for crow in level.crows:
+		if crow.state != &"warning" or crow.position.x < level.player.position.x-60: continue
+		if not drawing:
+			_cues.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_cue_material)
+			drawing = true
+		var lane := float(level.depth.lane_at(crow))
+		for i in 8:
+			var t := (i+1)/9.0
+			var a: Vector2 = crow._dive_point(t-.012)
+			var b: Vector2 = crow._dive_point(t+.012)
+			_cue_strip(_map3(a.x,lane,a.y),_map3(b.x,lane,b.y),3.4,Color("#ffe295"))
+	for kite in level.kites:
+		if kite.position.x < level.player.position.x-60: continue
+		if not drawing:
+			_cues.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_cue_material)
+			drawing = true
+		var lane := float(level.depth.lane_at(kite))
+		var last_point: Vector2 = kite.position+kite._ribbon_point(0)
+		for i in range(1,10):
+			var point: Vector2 = kite.position+kite._ribbon_point(i/9.0)
+			_cue_strip(_map3(last_point.x,lane,last_point.y),_map3(point.x,lane,point.y),
+				5.8 if kite.state == &"snare" else 3.2,Color("#e988a0"))
+			last_point = point
+	if drawing: _cues.surface_end()
+
+
+func _draw() -> void:
+	if is_instance_valid(level):
+		draw_texture_rect(surface.get_texture(),Rect2(Vector2.ZERO,get_viewport_rect().size),false)

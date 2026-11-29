@@ -1,0 +1,114 @@
+--- a/platform/ios/SCsub
++++ b/platform/ios/SCsub
+@@ -17,6 +17,8 @@
+ ]
+
+ env_ios = env.Clone()
++if env["simulator"]:
++    env_ios.Prepend(CPPPATH=["#thirdparty/angle/include"])
+ ios_lib = env_ios.add_library("ios", ios_lib)
+
+ # (iOS) Enable module support
+--- a/platform/ios/display_layer_ios.h
++++ b/platform/ios/display_layer_ios.h
+@@ -51,8 +51,12 @@
+ @end
+
+ #if defined(GLES3_ENABLED)
++#if TARGET_OS_SIMULATOR
++@interface GDTOpenGLLayer : CAMetalLayer <GDTDisplayLayer>
++#else
+ API_DEPRECATED("OpenGLES is deprecated", ios(2.0, 12.0))
+ @interface GDTOpenGLLayer : CAEAGLLayer <GDTDisplayLayer>
++#endif
+
+ @end
+ #endif
+--- a/platform/ios/display_layer_ios.mm
++++ b/platform/ios/display_layer_ios.mm
+@@ -72,4 +72,7 @@
+ @end
+
+ #if defined(GLES3_ENABLED)
++#if TARGET_OS_SIMULATOR
++#include "xochi_angle_layer.inc"
++#else
+ @implementation GDTOpenGLLayer {
+@@ -192,4 +195,5 @@
+ }
+
+ @end
+-#endif
++#endif // TARGET_OS_SIMULATOR
++#endif // GLES3_ENABLED
+--- /dev/null
++++ b/platform/ios/xochi_angle_layer.inc
+@@ -0,0 +1,68 @@
++#define EGL_EGLEXT_PROTOTYPES 1
++#include <EGL/egl.h>
++#include <EGL/eglext.h>
++#include <EGL/eglext_angle.h>
++
++@implementation GDTOpenGLLayer {
++	EGLDisplay display;
++	EGLContext context;
++	EGLSurface surface;
++}
++
++- (void)initializeDisplayLayer {
++	self.opaque = YES;
++	const EGLint backend[] = { EGL_PLATFORM_ANGLE_TYPE_ANGLE, EGL_PLATFORM_ANGLE_TYPE_METAL_ANGLE, EGL_NONE };
++	display = eglGetPlatformDisplayEXT(EGL_PLATFORM_ANGLE_ANGLE, nullptr, backend);
++	if (display == EGL_NO_DISPLAY || !eglInitialize(display, nullptr, nullptr)) {
++		NSLog(@"ANGLE Metal display unavailable: 0x%x", eglGetError());
++		return;
++	}
++	const EGLint framebuffer[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
++		EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 24,
++		EGL_STENCIL_SIZE, 8, EGL_NONE };
++	EGLConfig config = nullptr;
++	EGLint count = 0;
++	if (!eglChooseConfig(display, framebuffer, &config, 1, &count) || count < 1) {
++		NSLog(@"ANGLE Metal framebuffer unavailable: 0x%x", eglGetError());
++		return;
++	}
++	const EGLint attrs[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE };
++	context = eglCreateContext(display, config, EGL_NO_CONTEXT, attrs);
++	surface = eglCreateWindowSurface(display, config, (__bridge void *)self, nullptr);
++	if (context == EGL_NO_CONTEXT || surface == EGL_NO_SURFACE || !eglMakeCurrent(display, surface, surface, context)) {
++		NSLog(@"ANGLE Metal window unavailable: 0x%x", eglGetError());
++		return;
++	}
++	GLES3::TextureStorage::system_fbo = 0;
++	NSLog(@"Simulator graphics: %s", glGetString(GL_RENDERER));
++}
++
++- (void)layoutDisplayLayer {
++	self.drawableSize = CGSizeMake(self.bounds.size.width * self.contentsScale, self.bounds.size.height * self.contentsScale);
++}
++
++- (void)startRenderDisplayLayer {
++	if (context != EGL_NO_CONTEXT) {
++		eglMakeCurrent(display, surface, surface, context);
++	}
++}
++
++- (void)stopRenderDisplayLayer {
++	if (surface != EGL_NO_SURFACE) {
++		eglSwapBuffers(display, surface);
++	}
++}
++
++- (void)dealloc {
++	if (display != EGL_NO_DISPLAY) {
++		eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
++		if (surface != EGL_NO_SURFACE) {
++			eglDestroySurface(display, surface);
++		}
++		if (context != EGL_NO_CONTEXT) {
++			eglDestroyContext(display, context);
++		}
++		eglTerminate(display);
++	}
++}
++@end

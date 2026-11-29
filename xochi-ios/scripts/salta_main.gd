@@ -32,6 +32,9 @@ const RETRY_SECONDS := 0.27
 var finish_x := 2315.0
 var course_width := 2670.0
 
+const CanalDepth := preload("res://scripts/salta_depth.gd")
+var depth: CanalDepth
+var rear_layer: CanvasLayer
 var player: Player
 var music := AudioStreamPlayer.new()
 var effect := AudioStreamPlayer.new()
@@ -112,10 +115,35 @@ func _ready() -> void:
 	add_child(front)
 	hud.name = "HUD"
 	front.add_child(hud)
+	if stage_index == 0:
+		depth = CanalDepth.new()
+		depth.build(self)
 	hud.build(self)
 	add_child(ensemble)
 	ensemble.build(self)
 	music.play(song_start)
+
+func toggle_canal_view() -> void:
+	if depth == null or menu_open or finished or retrying: return
+	hud.clear_touches()
+	player.clear_input()
+	depth.set_active(not depth.active)
+	player.canal_controls = depth.active
+	if rear_layer == null:
+		rear_layer = CanvasLayer.new()
+		rear_layer.name = "CanalCamera"
+		rear_layer.layer = 2
+		add_child(rear_layer)
+		var view = load("res://scripts/salta_rear_view.gd").new()
+		rear_layer.add_child(view)
+		view.build(self)
+	world.visible = not depth.active
+	scenery.visible = not depth.active
+	rear_layer.visible = depth.active
+	hud.show_perspective()
+
+func _in_canal_lane(body: Node2D) -> bool:
+	return depth == null or not depth.active or depth.on_lane(body)
 
 func _quay(id: String, x: float, y: float, width: float) -> void:
 	var quay := Quay.new()
@@ -195,20 +223,21 @@ func _over_open_water(x: float) -> bool:
 	# Shelter follows the painted hull, including its lip and canopy. A boat
 	# passing under Xochi can rescue a near landing during an enemy's attack.
 	for boat: Boat in boats.values():
-		if absf(x - boat.position.x) <= boat.width * 0.5 + 14.0: return false
+		if _in_canal_lane(boat) and absf(x - boat.position.x) <= boat.width * 0.5 + 14.0: return false
 	for quay in quays:
-		if x >= quay.position.x - 14.0 and x <= quay.position.x + quay.width + 14.0: return false
+		if _in_canal_lane(quay) and x >= quay.position.x - 14.0 and x <= quay.position.x + quay.width + 14.0: return false
 	return true
 
 func _air_encounter(previous_feet: Vector2) -> void:
 	var feet := player.position
 	if player.invulnerable > 0.0 or not _over_open_water(feet.x): return
 	for crow in crows:
-		if crow.threatens(feet):
+		if _in_canal_lane(crow) and crow.threatens(feet):
 			crow_catches += 1
 			_miss(&"crow")
 			return
 	for flier in kites:
+		if not _in_canal_lane(flier): continue
 		if player.velocity.y > 0 and flier.can_bounce(previous_feet, feet):
 			flier.bounced()
 			ensemble.salute(feet)
@@ -219,7 +248,7 @@ func _air_encounter(previous_feet: Vector2) -> void:
 			_miss(&"kite")
 			return
 	for moth in moths:
-		if moth.puff_reaches(feet):
+		if _in_canal_lane(moth) and moth.puff_reaches(feet):
 			player.brush_pollen(moth.brush(feet))
 			return
 
@@ -233,6 +262,7 @@ func _play_effect(clip: AudioStream, volume: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if menu_open or finished: return
+	if depth and depth.active and not retrying: depth.before_physics(delta)
 	for foe in flyers.get_children(): foe.advance(delta)
 	var previous_feet := _previous_feet
 	_previous_feet = player.position
@@ -244,6 +274,7 @@ func _physics_process(delta: float) -> void:
 		if _retry_left <= 0:
 			retrying = false
 			player.reset_at(respawns[checkpoint])
+			if depth and depth.active: depth.reset_to_checkpoint()
 			_after_retry()
 			_previous_feet = player.position
 			player.show()
@@ -264,6 +295,7 @@ func _physics_process(delta: float) -> void:
 		var floor_hit := player.get_slide_collision(i)
 		if floor_hit.get_normal().y > -.8: continue
 		var surface := floor_hit.get_collider()
+		if not _in_canal_lane(surface): continue
 		var pole_boat := surface as Boat
 		if pole_boat != null and pole_boat.can_stroke:
 			if player.supporting_boat != pole_boat and pole_boat.board():
@@ -393,6 +425,7 @@ func replay() -> void:
 		boat.frozen = false
 		boat.flower_taken = false
 	player.reset_at(respawns[0])
+	if depth and depth.active: depth.reset_to_checkpoint()
 	_previous_feet = player.position
 	player.show()
 	hud.clear_touches()

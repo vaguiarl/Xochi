@@ -1,3 +1,13 @@
+# Salta from behind Xochi (local iOS build, 2026-11-28)
+
+- Two-finger touch runs at 1280 × 720 and 1560 × 720 switched cameras during a jump and aboard La Fiesta. Both runs crossed all four trajineras, reached the reunion and entered Las corrientes. The camera switches preserved position, velocity, flowers, checkpoint and the same audio playback.
+- At the middle mooring the runner steered sideways into the canal at the same forward position. Xochi returned to the mooring’s lane in 17 physics ticks (0.28 s at 60 Hz) while Salta kept playing. At El Sol a second touch route reached the flower on the canopy, then stepped off its narrow side and landed on the wider moving deck.
+- A Spanish-language run used **Vista del canal**, paused, resumed on the stick and replayed from the first mooring. In the recording, samples before and after the fall matched the original Salta master at the same 34.00-second offset.
+- In the installed iPhone 12 mini simulator app (iOS 26.5), UIKit taps changed cameras both ways. A diagonal thumb drag moved Xochi from 50.0% to 57.0% of the screen width. Built from a clean engine cache, the GPU-backed simulator presented 463 changing frames in eight seconds after warm-up (57.9 fps), with a median interval of 16.7 ms and a 95th percentile of 18.3 ms. The first camera switch compiled shaders and briefly hitched.
+- Xcode compiled an unsigned arm64 release for a generic iPhone. The game pack in the compiled app matched the exported pack. Physical iPhone frame rate and thumb comfort still need a device playthrough.
+
+The [17-second local gameplay recording](tests/captures/salta/Xochi-canal-view.mp4) follows the first boat, a missed landing at the checkpoint and the double jump from Amor to Luna with the sung recording playing.
+
 # Harder crossings and the mariachi (local iOS build, 2026-11-28)
 
 | Encounter | Touch-play result |

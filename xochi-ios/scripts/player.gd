@@ -25,6 +25,7 @@ const ATTACK_DURATION := 0.25
 const ATTACK_COOLDOWN := 0.38
 
 var active := true
+var canal_controls := false
 var facing := 1.0
 var hyper_charges := 2
 var reserve_available := false
@@ -139,8 +140,12 @@ func _physics_process(delta: float) -> void:
 	if _keyboard_blocked and not _any_game_key_pressed():
 		_keyboard_blocked = false
 	if not _keyboard_blocked:
-		horizontal = float(Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A))
-		running = Input.is_physical_key_pressed(KEY_SHIFT)
+		if canal_controls:
+			horizontal = float(Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S))
+			running = true
+		else:
+			horizontal = float(Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A))
+			running = Input.is_physical_key_pressed(KEY_SHIFT)
 	if is_zero_approx(horizontal):
 		horizontal = _touch_direction
 		running = _touch_running
@@ -300,6 +305,7 @@ func _notification(what: int) -> void:
 
 
 func _any_game_key_pressed() -> bool:
+	if canal_controls and (Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S)): return true
 	for key in [KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D, KEY_UP, KEY_W, KEY_SPACE, KEY_X, KEY_Z, KEY_SHIFT]:
 		if Input.is_physical_key_pressed(key):
 			return true
@@ -343,8 +349,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			clear_guidance()
 			manual_input.emit()
 		match event.physical_keycode:
-			KEY_SPACE, KEY_UP, KEY_W:
+			KEY_SPACE:
 				jump_normal()
+			KEY_UP, KEY_W:
+				if not canal_controls: jump_normal()
 			KEY_X:
 				jump_hyper()
 			KEY_Z:
@@ -398,6 +406,7 @@ func _drag_touch(pos: Vector2) -> void:
 	if displacement.length() < SWIPE_DISTANCE:
 		return
 	_touch_used = true
+	if canal_controls: return
 	if displacement.y < -25.0 and not _touch_jumped:
 		_touch_jumped = true
 		jump_normal()

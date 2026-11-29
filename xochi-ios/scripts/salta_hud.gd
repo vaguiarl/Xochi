@@ -15,6 +15,10 @@ var hint: Label
 var heading: Label
 var shade: TextureRect
 var menu: Button
+var view_button: Button
+const CanalStick := preload("res://scripts/canal_stick.gd")
+var stick: CanalStick
+var stick_finger := -1
 var pads: Array[Panel] = []
 var held: Dictionary = {}
 var overlay: ColorRect
@@ -50,6 +54,15 @@ func build(game) -> void:
 	menu.name = "Menu"
 	menu.tooltip_text = level.words("Pause", "Pausa")
 	add_child(menu)
+	if level.depth:
+		view_button = _button(level.words("Canal view", "Vista del canal"), level.toggle_canal_view)
+		view_button.name = "CanalView"
+		add_child(view_button)
+		stick = CanalStick.new()
+		stick.name = "CanalStick"
+		stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(stick)
+		stick.hide()
 	resized.connect(_layout)
 	_layout()
 	show_instruction()
@@ -129,9 +142,16 @@ func _layout() -> void:
 	jump.size = Vector2(154, 88)
 	menu.position = Vector2(safe.end.x - 108, top + 6)
 	menu.size = Vector2(76, 66)
+	if stick:
+		stick.size = Vector2(156,156)
+		stick.position = Vector2(x, bottom - stick.size.y)
+		view_button.size = Vector2(maxf(170, view_button.get_combined_minimum_size().x),66)
+		view_button.position = Vector2(menu.position.x - view_button.size.x - 12, menu.position.y)
 
 func show_instruction() -> void:
 	default_hint = level.words(level.hint_en, level.hint_es)
+	if level.depth and level.depth.active:
+		default_hint = level.words("Push up to run. Steer toward a deck. Tap Salta twice.", "Empuja hacia arriba, apunta a la cubierta y toca Salta dos veces.")
 	hint.text = default_hint
 	status_time = 0
 
@@ -145,14 +165,44 @@ func _process(delta: float) -> void:
 		if status_time <= 0:
 			hint.text = default_hint
 
+func show_perspective() -> void:
+	var rear: bool = level.depth.active
+	stick.visible = rear
+	left.visible = not rear
+	right.visible = not rear
+	view_button.text = level.words("Side view", "Vista lateral") if rear else level.words("Canal view", "Vista del canal")
+	_layout()
+	show_instruction()
+
 func _pad_at(point: Vector2) -> Panel:
 	for pad in pads:
 		if pad.visible and pad.get_global_rect().has_point(point):
 			return pad
 	return null
 
+func _handle_stick(event: InputEvent) -> bool:
+	if not stick or not stick.visible: return false
+	if event is InputEventScreenTouch:
+		if event.pressed and stick_finger == -1 and stick.get_global_rect().has_point(event.position):
+			stick_finger = event.index
+			stick.set_point(event.position)
+		elif not event.pressed and event.index == stick_finger:
+			stick_finger = -1
+			stick.neutral()
+		else:
+			return false
+	elif event is InputEventScreenDrag and event.index == stick_finger:
+		stick.set_point(event.position)
+	else:
+		return false
+	return true
+
 func _input(event: InputEvent) -> void:
 	if not is_instance_valid(level) or is_instance_valid(overlay): return
+	if _handle_stick(event):
+		refresh_direction()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			var pad := _pad_at(event.position)
@@ -175,12 +225,19 @@ func _input(event: InputEvent) -> void:
 func refresh_direction() -> void:
 	var values := held.values()
 	if level.player.active:
-		level.player.set_pad_direction(float(values.has(right)) - float(values.has(left)))
+		if stick and level.depth.active:
+			level.depth.steer(stick.axis.x,-stick.axis.y)
+		else:
+			level.player.set_pad_direction(float(values.has(right)) - float(values.has(left)))
 	for pad in pads:
 		pad.modulate = Color("fff1bf") if values.has(pad) else Color.WHITE
 
 func clear_touches() -> void:
 	held.clear()
+	stick_finger = -1
+	if stick:
+		stick.neutral()
+		if level.depth.active: level.depth.steer(0.0,0.0)
 	refresh_direction()
 
 func _card_column(complete: bool) -> VBoxContainer:
@@ -189,6 +246,9 @@ func _card_column(complete: bool) -> VBoxContainer:
 		overlay.queue_free()
 	clear_touches()
 	for pad in pads: pad.hide()
+	if stick:
+		stick.hide()
+		view_button.hide()
 	menu.hide()
 	shade.hide()
 	heading.hide()
@@ -269,6 +329,9 @@ func show_stage_picker() -> void:
 func show_fiesta_dance() -> void:
 	clear_touches()
 	for pad in pads: pad.hide()
+	if stick:
+		stick.hide()
+		view_button.hide()
 	menu.hide()
 	announce(level.words("Rabbitbrije saved you a dance.", "Rabbitbrije te guardó un baile."), 999)
 	var finish := _action(self, "FinishFiesta", level.words("Finish fiesta", "Terminar la fiesta"), level.finish_fiesta)
@@ -283,6 +346,11 @@ func close_card() -> void:
 		overlay.queue_free()
 		overlay = null
 	for pad in pads: pad.show()
+	if stick:
+		stick.visible = level.depth.active
+		left.visible = not level.depth.active
+		right.visible = not level.depth.active
+		view_button.show()
 	menu.show()
 	shade.show()
 	heading.show()
