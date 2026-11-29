@@ -32,6 +32,8 @@ At the far quay, tap the next stage’s name to continue. **Pause → Canal stag
 
 A trumpet, violin and guitarrón play from the stone quays and passing trajineras. Watch the dancer change her skirt step with the song and the florist offer Xochi a marigold as she approaches. Successful landings and checkpoints draw a local response, including thrown petals and two handclaps on the beat. In Fiesta, a visible trumpeter plays a short three-note answer at two phrases in the original recording.
 
+The [product review](PRODUCT-REVIEW.md) records the local playtest verdict and the two questions still open for a broad iPhone release.
+
 The [soundtrack guide](../design/soundtrack/README.md) identifies the original Suno masters and vocal passages. **Pause → Other adventures** opens the earlier Spanish-guided chapters.
 
 **The boatman’s shortcut.** On the first trajinera, La Fiesta, watch the boatman at the stern. Jump right immediately to reach El Sol. Let him plant his pole, then jump into the push to sail over El Sol to the middle mooring. The ordinary air jump is yours to spend on a correction. Across the canal, a baby and Rabbitbrije wait beneath the papel picado. Reach them and the three dance to the playing recording.

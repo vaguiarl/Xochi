@@ -4,12 +4,26 @@ extends "res://scripts/flower_run.gd"
 
 var camera_leg := 0
 
+func _ready() -> void:
+	super()
+	if DisplayServer.get_name() == "headless": return
+	# Draw the side scene once behind the opaque canal while Xochi is on
+	# the starting quay. The same materials are ready for the first turn.
+	world.show()
+	scenery.show()
+	RenderingServer.frame_post_draw.connect(_after_warm_draw, CONNECT_ONE_SHOT)
+
+func _after_warm_draw() -> void:
+	if camera_leg == 0 and depth.active and _view_dissolve == null:
+		world.hide()
+		scenery.hide()
+
 func _configure_course() -> void:
 	super()
 	mixed_delivery = true
 	delivery_index = 3
 	stage_title = "La trenza del canal"
-	song = preload("res://assets/audio/music/fiesta_de_xochi.ogg")
+	song = load("res://assets/audio/music/fiesta_de_xochi.ogg")
 	song_start = 30.0
 	delivery_limit = 36.0
 	delivery_express_seconds = 20.0

@@ -5,15 +5,13 @@ var anchor := Vector2.ZERO
 var amplitude := Vector2.ZERO
 var time := 0.0
 var tint := Color("247b83")
-var quay_texture: Texture2D
-var boat_texture: Texture2D
+var texture: Texture2D
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if ResourceLoader.exists("res://assets/garden-quay.png"):
-		quay_texture = load("res://assets/garden-quay.png")
-	if ResourceLoader.exists("res://assets/trajinera.png"):
-		boat_texture = load("res://assets/trajinera.png")
+	var path := "res://assets/trajinera.png" if boat else "res://assets/garden-quay.png"
+	if ResourceLoader.exists(path):
+		texture = load(path)
 
 func configure(rect: Rect2, is_boat: bool, motion: Vector2 = Vector2.ZERO) -> void:
 	position = rect.position
@@ -43,8 +41,8 @@ func reset_state() -> void:
 
 func _draw() -> void:
 	if boat:
-		if boat_texture:
-			draw_texture_rect_region(boat_texture,Rect2(-10,-19,width+20,55),Rect2(0,180,boat_texture.get_width(),335))
+		if texture:
+			draw_texture_rect_region(texture,Rect2(-10,-19,width+20,55),Rect2(0,180,texture.get_width(),335))
 			draw_line(Vector2(0,0),Vector2(width,0),Color("f3d49f"),3)
 			return
 		# A sharp golden deck is the collision surface. Decoration stays below it.
@@ -57,11 +55,11 @@ func _draw() -> void:
 		draw_line(Vector2(0,3),Vector2(width,3),Color("ebc378"),7)
 		draw_line(Vector2(10,50),Vector2(width-10,50),Color("67b9aa"),2)
 	else:
-		if quay_texture:
+		if texture:
 			var start := 0.0
 			while start < width:
 				var span = minf(650,width-start)
-				draw_texture_rect_region(quay_texture,Rect2(start,-2,span,190),Rect2(0,84,quay_texture.get_width()*span/650,quay_texture.get_height()-84))
+				draw_texture_rect_region(texture,Rect2(start,-2,span,190),Rect2(0,84,texture.get_width()*span/650,texture.get_height()-84))
 				start += span
 			draw_line(Vector2(0,0),Vector2(width,0),Color("f3d49f"),3)
 			return

@@ -8,11 +8,10 @@ const Background := preload("res://scripts/scenery.gd")
 const Crow := preload("res://scripts/salta_crow.gd")
 const Moth := preload("res://scripts/salta_moth.gd")
 const Kite := preload("res://scripts/salta_kite.gd")
-const SONG := preload("res://assets/audio/music/music_upscroller.ogg")
 const JUMP := preload("res://assets/audio/sfx/jump_small.ogg")
 const AIR := preload("res://assets/audio/sfx/jump_super.ogg")
 const FLOWER := preload("res://assets/audio/sfx/flower.ogg")
-var song: AudioStreamOggVorbis = SONG
+var song: AudioStreamOggVorbis
 var song_start := 34.0
 var loop_song := true
 var stage_index := 0
@@ -84,12 +83,18 @@ func _ready() -> void:
 	back.layer = -10
 	add_child(back)
 	scenery.corner_foliage = false
+	var plates := ["res://assets/canal-dawn.png", "res://assets/canal-mercado.webp", "res://assets/canal-moonwake.png", "res://assets/canal-espejo.webp", "res://assets/canal-fiesta.webp"]
+	if flower_delivery and not mixed_delivery:
+		# These routes always use the canal camera.
+		scenery.plate_path = ""
+	else:
+		var side_stage := 4 if mixed_delivery else stage_index
+		scenery.plate_path = plates[side_stage]
+		scenery.preserve_plate_aspect = side_stage > 0
 	back.add_child(scenery)
-	var plates := ["", "res://assets/canal-mercado.webp", "res://assets/canal-moonwake.png", "res://assets/canal-espejo.webp", "res://assets/canal-fiesta.webp"]
-	if stage_index > 0:
-		scenery.texture = load(plates[stage_index])
-		scenery.preserve_plate_aspect = true
 	music.name = "SaltaSong"
+	if song == null:
+		song = load("res://assets/audio/music/music_upscroller.ogg")
 	var recording := song.duplicate() as AudioStreamOggVorbis
 	recording.loop = loop_song
 	music.stream = recording

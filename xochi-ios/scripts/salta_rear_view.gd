@@ -7,7 +7,7 @@ const Moth := preload("res://scripts/salta_moth.gd")
 const Kite := preload("res://scripts/salta_kite.gd")
 const Performer := preload("res://scripts/canal_performer.gd")
 const Craft := preload("res://scripts/salta_rear_craft.gd")
-const PLATE := preload("res://assets/canal-pov.webp")
+const PLATE := "res://assets/canal-pov.webp"
 const MARKET_PLATE := "res://assets/mercado-pov.webp"
 const NIGHT_PLATE := "res://assets/faroles-pov.webp"
 const FIESTA_PLATE := "res://assets/trenza-pov.webp"
@@ -35,7 +35,9 @@ var _family: Array[Sprite3D] = []
 var _rings := {}
 var _flower_tex: Texture2D
 var _wet_tex: Texture2D
-var _water_marks: Array[MeshInstance3D] = []
+const GLINT_COUNT := 22
+const GLINT_SPACING := 83.0
+var _water_marks := MultiMeshInstance3D.new()
 var _landing_ring: MeshInstance3D
 var _splash_ring: MeshInstance3D
 var _spray: Array[MeshInstance3D] = []
@@ -55,15 +57,14 @@ var _lantern_night := false
 func build(game) -> void:
 	level = game
 	_lantern_night = level.flower_delivery and level.delivery_index == 2
-	backdrop.texture = PLATE
+	var plate_path := PLATE
 	if _lantern_night:
-		backdrop.texture = load(NIGHT_PLATE)
+		plate_path = NIGHT_PLATE
 	elif level.flower_delivery and level.delivery_index == 1:
-		backdrop.texture = load(MARKET_PLATE)
+		plate_path = MARKET_PLATE
 	elif level.mixed_delivery:
-		backdrop.texture = load(FIESTA_PLATE)
-		level.scenery.texture = load("res://assets/canal-fiesta.webp")
-		level.scenery.preserve_plate_aspect = true
+		plate_path = FIESTA_PLATE
+	backdrop.texture = load(plate_path)
 	_waterline.shader = preload("res://scripts/canal_waterline.gdshader")
 	backdrop.material = _waterline
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -176,10 +177,22 @@ func build(game) -> void:
 	_cue_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cue_model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(cue_model)
-	for i in 22:
-		var mark := _shadow()
-		mark.material_override = _water_material()
-		_water_marks.append(mark)
+	var glint_plane := PlaneMesh.new()
+	glint_plane.size = Vector2.ONE
+	glint_plane.material = _water_material()
+	# The glints sit on the water underneath the hull wakes and Xochi's contact ring.
+	glint_plane.material.render_priority = -1
+	var glints := MultiMesh.new()
+	glints.transform_format = MultiMesh.TRANSFORM_3D
+	glints.mesh = glint_plane
+	glints.instance_count = GLINT_COUNT
+	# A batch follows the camera by whole glint intervals. Its local bounds
+	# cover the lateral sine waves and the longest glint even at their extremes.
+	glints.custom_aabb = AABB(Vector3(-360, -1, -GLINT_COUNT * GLINT_SPACING),
+			Vector3(720, 2, GLINT_COUNT * GLINT_SPACING + 12))
+	_water_marks.multimesh = glints
+	_water_marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(_water_marks)
 	_last_hero = level.player.position
 	_sync(0.0)
 	queue_redraw()
@@ -296,13 +309,15 @@ func _process(delta: float) -> void:
 	surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_sync(delta)
 	_was_visible = true
-	queue_redraw()
 
 
 func _sync(delta: float) -> void:
 	var viewport_size := Vector2i(get_viewport_rect().size.round())
 	if viewport_size.x > 0 and viewport_size.y > 0 and viewport_size != surface.size:
 		surface.size = viewport_size
+		# The draw command holds a live ViewportTexture. Only its rectangle
+		# changes when the viewport resizes.
+		queue_redraw()
 	var feet: Vector2 = level.player.position
 	var lateral := float(level.depth.lateral)
 	var now := Vector2(feet.x,lateral)
@@ -352,14 +367,15 @@ func _sync(delta: float) -> void:
 	_update_splash(lateral)
 	_update_cast(feet.x)
 	_update_telegraphs()
-	for i in _water_marks.size():
-		var spacing := 83.0
-		var index := floori((feet.x-EYE_BACK)/spacing) + i
-		var x := index * spacing + 5.0*sin(_clock + index)
-		var side := 247.0*sin(index*1.92) + 94.0*cos(index*.49)
-		var mark := _water_marks[i]
-		mark.position = _map3(x,side,WATER)
-		mark.scale = Vector3(14+9*sin(index*.7),1,3.4)
+	var first_glint := floori((feet.x - EYE_BACK) / GLINT_SPACING)
+	_water_marks.position = _map3(first_glint * GLINT_SPACING, 0, WATER)
+	for i in GLINT_COUNT:
+		var index := first_glint + i
+		var offset := i * GLINT_SPACING + 5.0 * sin(_clock + index)
+		var side := 247.0 * sin(index * 1.92) + 94.0 * cos(index * .49)
+		var scale_ := Vector3(14 + 9 * sin(index * .7), 1, 3.4)
+		var glint := Transform3D(Basis.from_scale(scale_), Vector3(side, 0, -offset))
+		_water_marks.multimesh.set_instance_transform(GLINT_COUNT - 1 - i, glint)
 	var view := get_viewport_rect().size
 	var zoom := maxf((view.x+40.0)/backdrop.texture.get_width(),view.y/backdrop.texture.get_height())
 	backdrop.size = backdrop.texture.get_size()*zoom

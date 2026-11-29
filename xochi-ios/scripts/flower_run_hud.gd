@@ -43,6 +43,9 @@ var title_font := FontVariation.new()
 func _init() -> void:
 	var weight := TextServerManager.get_primary_interface().name_to_tag("wght")
 	body_font.base_font = BODY
+	# Both turn arrows live in the bundled title face. Use its glyphs when
+	# the guide changes direction without asking iOS for another font.
+	body_font.fallbacks = [TITLE]
 	body_font.variation_opentype = {weight: 570}
 	title_font.base_font = TITLE
 	title_font.variation_opentype = {weight: 560}
@@ -119,8 +122,8 @@ func build(game) -> void:
 	_panel(guide, Color("aec4a68c"), 18, 8)
 	guide.name = "StartGuide"
 	var tips := [
-		level.words("Push up to start the clock. Steer toward a boat.\nTap Salta again in the air for a double jump.",
-				"Empuja hacia arriba para iniciar el reloj. Apunta al barco.\nToca Salta en el aire para dar un doble salto."),
+		level.words("Steer up and left toward La Fiesta’s flower flag.\nTap Salta to jump, then tap again in the air.",
+				"Avanza a la izquierda hacia la bandera de La Fiesta.\nToca Salta para brincar y otra vez en el aire."),
 		level.words("Mercado flotante\nRide La Fiesta to the flower buoy before you jump.",
 				"Mercado flotante\nEspera en La Fiesta hasta la boya de flores para saltar."),
 		level.words("Noche de faroles\nFind the dahlias on Amor’s roof. Jump again near the top of your arc.",

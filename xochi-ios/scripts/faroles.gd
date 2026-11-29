@@ -9,7 +9,7 @@ const STONE := preload("res://assets/garden-quay.png")
 func _configure_course() -> void:
 	stage_index = 2
 	stage_title = "Los faroles altos"
-	song = preload("res://assets/audio/music/music_night.ogg")
+	song = load("res://assets/audio/music/music_night.ogg")
 	song_start = 14.0
 	course_width = 4480
 	finish_x = 4145

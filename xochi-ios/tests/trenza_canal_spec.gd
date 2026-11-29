@@ -87,10 +87,14 @@ func bridge_turn() -> void:
 			and standing_on(bridge) and level.hud.stick_finger == 0, "Turn downstream on the bridge with the dahlias"): return
 	await follow_through("bridge")
 
-func run() -> void:
+func configure_run() -> void:
 	wide = "--wide" in OS.get_cmdline_user_args()
 	movie = "--film" in OS.get_cmdline_user_args()
 	root.size = Vector2i(1560, 720) if wide else Vector2i(1280, 720)
+
+
+func run() -> void:
+	configure_run()
 	change_scene_to_file("res://trenza_canal.tscn")
 	await scene_changed
 	level = current_scene

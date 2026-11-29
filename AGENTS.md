@@ -11,3 +11,7 @@ Start a music or platformer design task with the [vocal soundtrack index](design
 - Run the check relevant to the change. A music-label correction needs a tag comparison. A jump-window change needs an actual crossing, one missed jump, a retry with continuous music, and a phone feel check. Record the result and open decision in a few lines.
 
 This adapts Victor’s research-model-router and Spotify Engineering’s bulk-reader / scoped-writer approach. Its local named roles request Luna for bounded reading and writing. Fresh contexts and short receipts keep the catalog and entire conversation out of repeated prompts. For a cost comparison, record total usage including workers and retries when the client exposes it. Report unknown when it does not.
+
+## Product review
+
+Ask the project agent `xochi_product_manager` to vet a candidate for a named audience, for example “Vet this build for broad iPhone release.” Give it the revision and the latest [iOS test receipts](xochi-ios/TEST-RESULTS.md). A HOLD records the player-facing problem and the evidence needed to reconsider it. Victor decides when to release.

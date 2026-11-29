@@ -2,7 +2,6 @@ extends Node2D
 ## Articulates the approved transparent crow at its shoulder and sword arm.
 ## All attachment points below are in the 600 × 549 registration view.
 
-const ART := preload("res://assets/companion/crowquistador.png")
 const REGISTRATION := Vector2(600, 549)
 const CENTER := Vector2(322, 318)
 const SHOULDER := Vector2(299, 337)
@@ -34,6 +33,7 @@ const HAND := [
 	Vector2(366,449), Vector2(372,426), Vector2(386,414), Vector2(397,391), Vector2(404,366)
 ]
 
+@onready var _art: Texture2D = load("res://assets/companion/crowquistador.png")
 var _motion: StringName = &"patrol"
 var _facing := 1.0
 var _age := 0.0
@@ -73,11 +73,11 @@ func _cutout(points: Array, pivot: Vector2, surface: Array = []) -> Polygon2D:
 	var part := Polygon2D.new()
 	var shape := PackedVector2Array()
 	var texels := PackedVector2Array()
-	var ratio := ART.get_size() / REGISTRATION
+	var ratio := _art.get_size() / REGISTRATION
 	for i in points.size():
 		shape.append(points[i] - pivot)
 		texels.append((points[i] if surface.is_empty() else surface[i]) * ratio)
-	part.texture = ART
+	part.texture = _art
 	part.polygon = shape
 	part.uv = texels
 	part.position = pivot - CENTER

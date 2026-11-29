@@ -2,13 +2,14 @@ extends Node2D
 var scroll := 0.0
 var time := 0.0
 var completed := false
+var plate_path := "res://assets/canal-dawn.png"
 var texture: Texture2D
 var corner_foliage := true
 var preserve_plate_aspect := false
 
 func _ready() -> void:
-	if ResourceLoader.exists("res://assets/canal-dawn.png"):
-		texture = load("res://assets/canal-dawn.png")
+	if not plate_path.is_empty() and ResourceLoader.exists(plate_path):
+		texture = load(plate_path)
 
 func _process(delta: float) -> void:
 	time += delta

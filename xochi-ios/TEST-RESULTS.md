@@ -1,3 +1,33 @@
+# Product review · iPhone memory, pacing and launch (28 November 2026)
+
+The reference was commit `eb20cd4`. Fresh fixture installs on an iPhone 12 mini simulator running iOS 26.5 visited all four deliveries three times and then completed both Trenza handoffs with the same touch driver. The profile measures intervals between game frames. Display presentation, thermal behavior and play on a physical iPhone remain unmeasured.
+
+| Same simulator itinerary | Reference | Optimized |
+| --- | ---: | ---: |
+| Trenza settled process footprint, third visit | 131.4 MiB | 79.5 MiB |
+| Process peak across the itinerary and race | 181.7 MiB | 110.5 MiB |
+| Godot texture allocation at the intro quay | 117.6 MiB | 103.6 MiB |
+| Godot texture allocation at Mercado / Noche | 123.6 MiB each | 95.6 MiB each |
+| Godot texture allocation at Trenza | 123.6 MiB | 101.6 MiB |
+| Draw calls at Trenza’s quay, third visit | 155 | 138 |
+| Active Trenza frame interval, p95 / p99 | 19.5 / 35.0 ms | 17.9 / 28.7 ms |
+| Longest interval during the race | 337.9 ms | 83.1 ms |
+| In-race intervals over 100 ms | 2 | 0 |
+| Exported game data pack | 85,768,964 bytes | 82,520,488 bytes |
+
+The host sampled the simulator process every 100 ms and took the median just before leaving each quay. The peak comes from the OS lifetime peak counter. Process footprint varies across launches. Godot’s texture counter measures the allocated texture resources independently. The installed simulator game pack matched the unsigned arm64 iPhone release byte for byte. A packed-resource smoke test loaded 12 scenes and eight current recordings and confirmed the older unused instrumental and the QA entry were excluded.
+
+**First camera turn.** A matched pair of fresh installs started immediately in Trenza. With the same font and assets, drawing the side view behind the starting quay once cut the worst interval across the first dissolve from 287 to 90 ms. After the three tours, the matched result was 337 to 43 ms. The extra draw cost about 0.28 s on first opening Trenza, before the run. The wide and standard touch routes, held direction through each turn, double jump, misses and continuous music passed. A desktop comparison of the rear-view rendering changes matched 77 frames. The lowest structural similarity score was 0.999 rounded to three places. The game still uses the original paintings and vocal masters.
+
+**Time to the first playable screen.** A separate fresh simulator app with the unmodified production game pack reached the visible Flower Run HUD 16.68–17.34 s after issuing the normal launch command. Relaunch took 3.56–4.23 s. These bounds come from the last screenshot without the HUD and the first with it. Input latency requires a separate touch measurement. This wait is the first question for a signed build on a physical phone. [PM decision and acceptance tests](PRODUCT-REVIEW.md)
+
+To repeat the delivery profile, build with `ios/export_simulator.sh` and run these commands from `xochi-ios` with the identifier of a booted simulator and new output directories. Each run creates a temporary QA app with an isolated save and writes `result.json` and `foot.csv`.
+
+```sh
+python3 tests/profile_deliveries_ios.py "$UDID" ios/build/product-review/run-1
+python3 tests/profile_deliveries_ios.py "$UDID" ios/build/product-review/first-1 --first-race
+```
+
 # La trenza del canal (local iOS build, 2026-11-28)
 
 The [19-second gameplay recording](tests/captures/salta/Xochi-La-trenza-del-canal.mp4) follows the full delivery. The camera turns sideways at the florist about five seconds in, then returns behind Xochi at the second paper arch around 11.4 seconds. Both turns take place with her feet on stone. The clean run used 11 ordinary jump presses, scored 16.583 seconds against a 20-second express target and delivered both bouquets. Eight samples of its stereo audio aligned to the sung *Fiesta de Xochi* master at the same 29.999-second offset across both turns.

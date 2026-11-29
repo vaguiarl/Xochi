@@ -2,7 +2,7 @@ extends RefCounted
 ## Small, versioned save. Invalid or interrupted writes fall back to safe defaults.
 const PATH = "user://song-home-v1.json"
 var save_path := PATH
-var data: Dictionary = {"version":1, "locale":"en", "checkpoint":0, "completed":false, "music":true, "deaths":0, "courage":false, "flowers":[]}
+var data: Dictionary = {"version":1, "locale":"es" if OS.get_locale_language() == "es" else "en", "checkpoint":0, "completed":false, "music":true, "deaths":0, "courage":false, "flowers":[]}
 
 func _init(path: String = PATH) -> void:
 	save_path = path

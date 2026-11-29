@@ -3,7 +3,7 @@ extends RefCounted
 const PATH := "user://companion-learning-v1.json"
 const INTENTS := ["come", "wait", "boat", "bridge", "jump", "distract", "light_amarillo", "light_azul", "light_rosa"]
 var save_path := PATH
-var data := {"version":1, "locale":"en", "voice_language":"es", "music":true, "completed":false, "used_intents":[], "independent_choices":[], "spoken_practice":0, "typed_practice":0, "interpreted_spoken_practice":0, "interpreted_typed_practice":0}
+var data := {"version":1, "locale":"es" if OS.get_locale_language() == "es" else "en", "voice_language":"es", "music":true, "completed":false, "used_intents":[], "independent_choices":[], "spoken_practice":0, "typed_practice":0, "interpreted_spoken_practice":0, "interpreted_typed_practice":0}
 
 func _init(path: String = PATH) -> void:
 	save_path = path
