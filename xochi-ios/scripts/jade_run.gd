@@ -1,8 +1,7 @@
 extends "res://scripts/flower_run.gd"
-## A single dahlia order from the florist's mooring. Both lines use the
-## same roof, basket and clock. The jade stomp briefly accelerates Xochi.
+## A full Salta refrain from the florist, across the chinampas, to the fiesta.
 
-const JADE_RECORD := "user://jade-run-v1.json"
+const JADE_RECORD := "user://jade-chorus-v1.json"
 var used_jade_shortcut := false
 var jade_best_ms := 0
 var previous_jade_best_ms := 0
@@ -15,16 +14,22 @@ func _configure_course() -> void:
 	auto_run = true
 	stage_title = "Jade run"
 	next_scene = ""
-	course_width = 2110
+	finish_x = 8440
+	course_width = 8840
 	respawns[0] = Vector2(100, 548)
 	delivery_leg = 2
 	delivery_limit = INF
 	delivery_boat_ids = ["lirio", "amor"]
 	roof_pickups = ["amor"]
-	delivery_counters = [Rect2(55, -110, 105, 195), Rect2(1665, -100, 370, 185)]
+	delivery_counters = [Rect2(55, -110, 105, 195), Rect2(8340, -117, 470, 207)]
 	canal_lanes = {"Launch": Vector2(0, 115), "Mooring": Vector2(0, 148),
 			"lirio": Vector2(99, 78), "sol": Vector2(100, 78),
-			"amor": Vector2(-22, 95), "Arrival": Vector2(-12, 120)}
+			"amor": Vector2(-22, 95), "Mercado": Vector2(-18, 126),
+			"jacaranda": Vector2(-69, 80), "palma": Vector2(-57, 88),
+			"Chinampa": Vector2(-5, 132), "luna": Vector2(-72, 69),
+			"lucero": Vector2(-10, 110), "cielo": Vector2(46, 94),
+			"nube": Vector2(60, 72), "Embarcadero": Vector2(18, 125), "azucena": Vector2(36, 106),
+			"Arrival": Vector2(-14, 122)}
 
 func _build_course() -> void:
 	_quay("Launch", -365, 550, 355)
@@ -46,11 +51,37 @@ func _build_course() -> void:
 	# The flower shade reaches toward El Sol's approach. A runner who flicks
 	# on the last hop can land on its stern; later jumps reach the floral arch.
 	boats.amor.set_canopy(Vector2(-200, 126), 89)
-	_quay("Arrival", 1645, 532, 465)
-	_place_reunion(Vector2(1730, 532))
+	# The former finish is a broad market landing. Let the roof's momentum
+	# carry Xochi through the handoff into two close, alternating hulls.
+	_quay("Mercado", 1645, 532, 604)
+	_boat("jacaranda", "Jacaranda", Vector2(2575, 539), Vector2(13, 3), 514, 3, .3, false)
+	boats.jacaranda.cross_drift = 18.0
+	boats.jacaranda.cross_frequency = 1.4
+	_boat("palma", "La Palma", Vector2(3183, 541), Vector2(13, 3), 592, 2, 1.8, false)
+	boats.palma.cross_drift = -12.0
+	boats.palma.cross_frequency = 1.3
+	_quay("Chinampa", 3455, 548, 740)
+
+	# The second jade crow takes the open right channel. A low path
+	# on Luna's left deck rejoins it on Lucero without spending a jump.
+	_boat("luna", "La Luna", Vector2(4518, 552), Vector2(11, 3), 493, 1, .8, false)
+	_boat("lucero", "Lucero", Vector2(5070, 551), Vector2(13, 4), 548, 3, 2.1, false)
+	_boat("cielo", "Cielo", Vector2(5680, 549), Vector2(14, 3), 588, 2, .4, false)
+	_boat("nube", "Nube", Vector2(6286, 550), Vector2(9, 3), 419, 3, .9, false)
+	_quay("Embarcadero", 6478, 554, 807)
+	_boat("azucena", "Azucena", Vector2(7744, 552), Vector2(16, 4), 687, 1, 1.7, false)
+
+	# The last stretch of open water is too wide for a deck hop. The
+	# final bow leaves room to read the quay, flick, then correct in air.
+	_quay("Arrival", 8340, 530, course_width - 8340)
+	_place_reunion(Vector2(8482, 530))
 	_crow(754, 792, 531, .45)
 	crows[0].shortcut = true
-	_pennants(Vector2(1700, 532))
+	_crow(4465, 4503, 571, .25, true)
+	crows[1].shortcut = true
+	_pennants(Vector2(1840, 532))
+	_pennants(Vector2(3640, 548))
+	_pennants(Vector2(8600, 530))
 
 func _physics_process(delta: float) -> void:
 	if not menu_open and not finished and not retrying:
@@ -61,14 +92,14 @@ func _physics_process(delta: float) -> void:
 			return
 		if not delivery_started:
 			delivery_started = true
+			if not music.playing: music.play(song_start)
 			for boat: Boat in boats.values(): boat.frozen = false
 	super(delta)
 
 func _course_tick(delta: float) -> void:
-	var previous_leg := delivery_leg
+	if not used_jade_shortcut:
+		used_jade_shortcut = crows[0].defeated or crows[1].defeated
 	super(delta)
-	if previous_leg == 2 and delivery_leg == 3:
-		used_jade_shortcut = crows[0].defeated
 
 func _after_retry() -> void:
 	_splash_left = 0
@@ -78,7 +109,7 @@ func _on_course_replay() -> void:
 	super()
 	delivery_leg = 2
 	used_jade_shortcut = false
-	crows[0].reset_flight()
+	for crow in crows: crow.reset_flight()
 
 func _read_record(path: String) -> int:
 	var file := FileAccess.open(path, FileAccess.READ)

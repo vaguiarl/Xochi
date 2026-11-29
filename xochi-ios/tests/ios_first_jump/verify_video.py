@@ -1,5 +1,7 @@
 """Verify visible movement on a simulator recording independently of Godot and XCTest."""
 import json
+import re
+from datetime import datetime
 from pathlib import Path
 import subprocess
 import sys
@@ -59,10 +61,24 @@ def find_arc(poses):
 def verify_arc(output):
     video = output / "jump.mp4"
     size = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
-                                    "-show_entries", "stream=width,height", "-of", "json", video])
-    stream = json.loads(size)["streams"][0]
+                                    "-show_entries", "stream=width,height:format_tags=creation_time:format=duration",
+                                    "-of", "json", video])
+    metadata = json.loads(size)
+    stream = metadata["streams"][0]
     rotations = ("transpose=clock,", "transpose=cclock,") if stream["height"] > stream["width"] else ("", "hflip,vflip,")
-    read = ["ffmpeg", "-v", "error", "-noautorotate", "-i", video, "-vf"]
+    # Seek into the landscape game after the portrait launcher. A simulator
+    # movie can contain display-mode changes before the indicated gesture.
+    offset = 0
+    clip = []
+    created = metadata.get("format", {}).get("tags", {}).get("creation_time")
+    log = output / "xctest.log"
+    cue = re.search(r"XOCHI_OS open-water upward flick at (\d+(?:\.\d+)?)", log.read_text()) if log.exists() else None
+    if cue and created:
+        seconds = float(cue.group(1)) - datetime.fromisoformat(created.replace("Z", "+00:00")).timestamp()
+        if 0 < seconds < float(metadata["format"]["duration"]):
+            offset = max(0, int(seconds) - 2)
+            clip = ["-ss", str(offset), "-t", "8"]
+    read = ["ffmpeg", "-v", "error", *clip, "-noautorotate", "-i", video, "-vf"]
     output_args = ["-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
     for rotation in rotations:
         filters = rotation + f"fps={FPS},scale={WIDTH}:{HEIGHT}"
@@ -82,10 +98,10 @@ def verify_arc(output):
         for j, (phase, index) in enumerate(zip(("On quay", "Airborne", "Landed"), indices)):
             image = Image.frombytes("RGB", (WIDTH, HEIGHT), frames[j * FRAME_BYTES:(j + 1) * FRAME_BYTES])
             sheet.paste(image, (WIDTH * j, 0))
-            ImageDraw.Draw(sheet).text((WIDTH * j + 10, HEIGHT + 4), f"{phase}   {index / FPS:.2f}s", fill="white")
+            ImageDraw.Draw(sheet).text((WIDTH * j + 10, HEIGHT + 4), f"{phase}   {offset + index / FPS:.2f}s", fill="white")
         sheet.save(output / "native-jump.jpg", quality=92)
         heights = [poses[i][1] for i in indices]
-        result = {"video_times_s": [i / FPS for i in indices], "hero_center_y_fraction": heights,
+        result = {"video_times_s": [offset + i / FPS for i in indices], "hero_center_y_fraction": heights,
                   "visible_rise_pct_height": round((heights[0] - heights[1]) * 100, 1)}
         (output / "jump-result.json").write_text(json.dumps(result, indent=2) + "\n")
         return result

@@ -42,7 +42,12 @@ func build(game) -> void:
 			_add(Part.FLORIST, "Mooring", 66, 92)
 			_rider(Part.VIOLIN, "amor", 86)
 			_add(Part.DANCER, "Arrival", 42, 94)
-			if level.flower_delivery and level.delivery_index == 3:
+			if level.auto_run:
+				_add(Part.DANCER, "Mercado", 195, 96)
+				_add(Part.VIOLIN, "Chinampa", 102, 91)
+				_add(Part.BASS, "Embarcadero", 145, 98)
+				_band("Arrival", 185, 96)
+			elif level.flower_delivery and level.delivery_index == 3:
 				_add(Part.TRUMPET, "Mooring", 152, 94)
 				_add(Part.DANCER, "Mooring2", 101, 94)
 				_band("Arrival", 145, 92)

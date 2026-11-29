@@ -37,6 +37,10 @@ func build(game, models: Dictionary, hero: Sprite3D) -> void:
 		# when she comes straight in along the mooring's centerline.
 		var counter: Rect2 = game.delivery_counters[i]
 		var along := counter.position.x + minf(20 if i == 0 else 15, counter.size.x * .25)
+		if game.auto_run and i == 1:
+			# A short or long final jump can enter the same counter. Keep the
+			# basket with the waiting family, visible beyond the landing ring.
+			along = clampf(game.reunion.position.x - 16.0, counter.position.x, counter.end.x - 25.0)
 		var across := counter.position.y + counter.size.y * .79
 		basket.position = Vector3(across - game.depth.lane_at(quay), 0, quay.position.x - along)
 		receivers.append(Vector2(minf(along + 22, counter.end.x - 3), counter.end.y - 4))
@@ -44,7 +48,7 @@ func build(game, models: Dictionary, hero: Sprite3D) -> void:
 		var flowers := _prop(models[quay], i, 54)
 		flowers.position = basket.position + Vector3(0, 13, -2)
 		deposited.append(flowers)
-	if game.delivery_index > 0:
+	if game.delivery_index > 0 or game.auto_run:
 		landmarks = preload("res://scripts/delivery_landmarks.gd").new()
 		add_child(landmarks)
 		landmarks.build(game, models)

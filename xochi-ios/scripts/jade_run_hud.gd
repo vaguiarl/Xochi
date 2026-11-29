@@ -1,5 +1,7 @@
 extends "res://scripts/flower_run_hud.gd"
 
+var last_section := -1
+
 func refresh_control_tip() -> void:
 	if level.campaign.button_controls:
 		opening_tip = level.words("Steer toward a nearby deck to hop across. Pull down to brake.\nTap Salta for roofs. Tap again in the air.",
@@ -27,7 +29,15 @@ func refresh() -> void:
 	elif guide.visible:
 		_set_guide_text(route_tip)
 	var passed := _passed_target(level.delivery_leg)
-	if level.delivery_leg == last_leg and passed == last_passed: return
+	var x: float = level.player.position.x
+	var section := 0
+	if level.delivery_leg == 3:
+		if x >= 7450: section = 4
+		elif x >= 4960: section = 3
+		elif x >= 3420: section = 2
+		else: section = 1
+	if level.delivery_leg == last_leg and passed == last_passed and section == last_section: return
+	last_section = section
 	last_leg = level.delivery_leg
 	last_passed = passed
 	mark.petals = ROSE
@@ -36,4 +46,10 @@ func refresh() -> void:
 	if last_leg == 2:
 		instruction.text = level.words("Drag down to return to Amor", "Tira hacia abajo para volver a Amor") if passed else level.words("Land on Amor’s roof", "Cae en el techo de Amor")
 	else:
-		instruction.text = level.words("Deliver to the fiesta", "Entrega en la fiesta")
+		order.text = level.words("CARRY THE DAHLIAS", "LLEVA LAS DALIAS")
+		match section:
+			1: instruction.text = level.words("Follow the boats to the left", "Sigue los barcos a la izquierda")
+			2: instruction.text = level.words("Left deck · right jade crow", "Cubierta izquierda · cuervo derecho")
+			3: instruction.text = level.words("Bear right toward the band", "Ve a la derecha hacia el mariachi")
+			4: instruction.text = level.words("Jump from the bow to the fiesta", "Salta de la proa a la fiesta")
+			_: instruction.text = level.words("Dahlias delivered", "Dalias entregadas")

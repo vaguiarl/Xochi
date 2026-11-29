@@ -9,6 +9,14 @@ const PINE := Color("#995f36")
 const GOLD := Color("#f9cb7e")
 const OCEAN := Color("#225973")
 const RED := Color("#ba4042")
+# The floral carvings are shared. The second fleet each paint their own roof
+# and lettered cartouche, so the route is readable from the next landing.
+const CHORUS_LIVERIES := {
+	"jacaranda": Color("#765288"), "palma": Color("#338765"),
+	"luna": Color("#454e89"), "lucero": Color("#b15c37"),
+	"cielo": Color("#37879e"), "nube": Color("#6985ac"), "azucena": Color("#bb516e"),
+}
+const LETTERING := preload("res://assets/title.ttf")
 const JADE := Color("#298879")
 
 # Every craft in the same canal view shares these immutable surface materials.
@@ -141,13 +149,17 @@ func build_quay(width: float, length: float, water_depth := 65.0) -> void:
 	_finish()
 
 
-func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
+func build_boat(boat: Node, half: float, arch_sheet: Texture2D, chorus := false) -> void:
 	var motif := _materials.motif(boat.motif_painting)
 	_start(self)
 	var length := float(boat.width)
 	var arch_frame := int(boat.arch_frame)
 	var primary: Color = [Color("#2d6980"), Color("#bd6932"), JADE][arch_frame]
 	var trim: Color = [Color("#df7390"), Color("#ecc44d"), RED][arch_frame]
+	var named := chorus and CHORUS_LIVERIES.has(boat.boat_id)
+	if named:
+		primary = CHORUS_LIVERIES[boat.boat_id]
+		trim = GOLD if boat.boat_id == "azucena" else trim.lerp(primary, .26)
 	var zrows := [length*.50,length*.44,-length*.27,-length*.45,-length*.50]
 	var widths := [.91,1.0,1.0,.98,.91]
 	var uv_start := 0.0
@@ -245,7 +257,42 @@ func build_boat(boat: Node, half: float, arch_sheet: Texture2D) -> void:
 		arch.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		arch.alpha_scissor_threshold = .36
 		canopy.add_child(arch)
+		if named: _paint_name(boat.display_name, primary)
 	_build_wake(half,length)
+
+
+func _paint_name(boat_name: String, color: Color) -> void:
+	# Keep the carved flowers and finials on the original arch. The new
+	# enameled nameplate covers the original lettering, including its shadow.
+	var plate := Node3D.new()
+	plate.position.z = 1.2
+	plate.scale = Vector3.ONE * arch.pixel_size
+	arch.add_child(plate)
+	_start(plate)
+	for rim in [true, false]:
+		var half := 155.0 if rim else 151.0
+		var z := 0.0 if rim else 1.2
+		var pigment := GOLD if rim else color.darkened(.48)
+		for i in 12:
+			var a := (i / 6.0) - 1.0
+			var b := ((i + 1) / 6.0) - 1.0
+			var low := -14.0 if rim else -10.0
+			var high := 65.0 if rim else 61.0
+			_face(Vector3(a*half, low+8*a*a, z), Vector3(b*half, low+8*b*b, z),
+					Vector3(b*half, high-26*b*b, z), Vector3(a*half, high-26*a*a, z), pigment)
+	_finish()
+	var nameboard := Label3D.new()
+	nameboard.text = boat_name.to_upper()
+	nameboard.font = LETTERING
+	nameboard.font_size = 55
+	nameboard.pixel_size = minf(1.0, 274.0 / LETTERING.get_string_size(nameboard.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 55).x)
+	nameboard.outline_size = 4
+	nameboard.modulate = Color("#ffe699")
+	nameboard.outline_modulate = Color("#542f27")
+	nameboard.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	nameboard.position = Vector3(0, 24, 2.8)
+	nameboard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plate.add_child(nameboard)
 
 
 func _build_wake(half: float, length: float) -> void:

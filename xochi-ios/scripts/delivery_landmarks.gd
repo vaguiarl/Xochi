@@ -46,14 +46,13 @@ func build(game, models: Dictionary) -> void:
 			_triangle(hull, center + Vector3.BACK*3, center.lerp(p, .32) + Vector3.BACK*2,
 				center.lerp(q, .32) + Vector3.BACK*2, Color("#ffdc62"))
 		_instance(buoy, hull.commit())
-	elif game.mixed_delivery:
-		# The side world's two papel picado lines stand at the checkpoints.
-		# From the canal we see the same five papers strung diagonally across each quay.
+	elif game.mixed_delivery or game.auto_run:
+		# Each visible cord belongs to the quay that carries its poles.
 		for cord in game.world.get_children():
 			if not cord is Papel: continue
 			cord.pulse_seconds = game.reunion.beat_seconds
 			cord.pulse_origin = game.reunion.song_accent
-			for quay in game.checkpoint_quays:
+			for quay in game.quays:
 				var center: float = cord.position.x - quay.position.x
 				if center >= 0 and center <= quay.width:
 					_fiesta_gate(models[quay], center, cord)

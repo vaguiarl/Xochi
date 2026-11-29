@@ -155,7 +155,7 @@ func build(game) -> void:
 	for boat in level.boats.values():
 		var model := Craft.new(craft_materials)
 		stage.add_child(model)
-		model.build_boat(boat,level.depth.half_width(boat),ARCHES)
+		model.build_boat(boat,level.depth.half_width(boat),ARCHES,level.auto_run)
 		if boat.can_stroke:
 			var boatman := preload("res://scripts/salta_rear_boatman.gd").new()
 			model.add_child(boatman)
@@ -493,19 +493,24 @@ func _sync(delta: float) -> void:
 	var back := EYE_BACK
 	if level.auto_run:
 		back += 1.82 * maxf(0.0, _eye_height - 239.0)
+	var focus_x := feet.x
 	camera3.position = Vector3(lateral*.32,_eye_height,-feet.x+back)
 	if level.auto_run and (level.finished or _fiesta_reveal > 0.0):
-		# Swing clear of Amor's painted arch to see the handoff on the quay.
+		# Swing past the boat arches to see the flower handoff on the quay.
 		# Replay immediately restores the running camera at the florist.
 		_fiesta_reveal = minf(1.0, _fiesta_reveal + delta / .52) if level.finished else 0.0
 		var reveal := smoothstep(0.0, 1.0, _fiesta_reveal)
-		camera3.position += Vector3(105, 105, -68) * reveal
+		# A late air jump can land beyond the family. Let Xochi run into
+		# the wide shot while the camera stays with the flowers and receiver.
+		focus_x = lerpf(feet.x, minf(feet.x, level.reunion.position.x), reveal)
+		camera3.position += Vector3(105 * reveal, 105 * reveal, feet.x - focus_x - 68 * reveal)
 		camera3.rotation_degrees = Vector3(-8.0 - 20.0 * reveal, 16.0 * reveal, 0)
 	for source in _surfaces:
 		var ship: Craft = _surfaces[source]
+		ship.visible = source.position.x >= feet.x-830 and source.position.x < feet.x+2300
+		if not ship.visible: continue
 		var lane := float(level.depth.lane_at(source))
 		ship.position = _map3(source.position.x,lane,source.position.y)
-		ship.visible = source.position.x >= feet.x-830 and source.position.x < feet.x+2300
 		if ship.canopy:
 			# Remove only the roof directly across the sightline to a deck rider.
 			# Its posts and gunwales stay visible. A rider on the higher collision
@@ -551,7 +556,7 @@ func _sync(delta: float) -> void:
 		_landing_over_water = over_water
 		_landing_paint.set_shader_parameter("over_water", over_water)
 	_update_splash(lateral)
-	_update_cast(feet.x)
+	_update_cast(focus_x)
 	_update_telegraphs()
 	var first_glint := floori((feet.x - EYE_BACK) / GLINT_SPACING)
 	if first_glint != _first_glint:

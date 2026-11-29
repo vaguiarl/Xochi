@@ -121,17 +121,20 @@ func run() -> void:
 	level = current_scene
 	player = level.player
 	var launch := player.position.x
-	var song: AudioStreamPlayback = level.music.get_stream_playback()
 	await frames(30)
 	tap("Menu", 0)
 	await step()
 	if not check(level.menu_open and not level.auto_run_started, "Pause consumes the opening tap"): return
 	tap("Resume", 0)
 	await frames(12)
-	if not check(player.position.x == launch and not level.auto_run_started, "Wait on the launch after resume"): return
+	if not check(player.position.x == launch and not level.auto_run_started and not level.music.playing, "Reading the controls and resuming keeps the downbeat for the first stride"): return
 
 	touch(true)
 	touch(false)
+	await step()
+	var song: AudioStreamPlayback = level.music.get_stream_playback()
+	if not check(song != null and absf(level.music.get_playback_position() - level.song_start) < 0.15,
+			"First touch starts Salta at the authored lead-in"): return
 	await frames(18)
 	if not check(level.auto_run_started and player.is_on_floor() and player.hyper_charges == 2
 			and player.velocity.x == player.RUN_SPEED, "A tap starts a hands-free ground stride"): return

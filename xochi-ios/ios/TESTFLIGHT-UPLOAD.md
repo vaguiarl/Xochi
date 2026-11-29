@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 16 · 29 November 2026
+## Latest successful upload — build 17 · 29 November 2026
+
+Apple accepted **Xochi: The Song Home 0.1.0 (17)** for `com.vaguiarl.xochi.songhome` at 09:57 local time and reported that the package was processing. Jade Run carries the flowers through a full sung chorus. The iPhone 12 mini simulator delivered in 25.68 s and replayed with one tap. The signed IPA and archive match the tested game pack at SHA-256 `41cf0dc6c79c2a108efb1c6423e8b14e7f3bb47c890f20f48c0dd03d7870089c`. The physical iPhone was offline. [Apple upload receipt](build/chorus-17/ship/upload.log) · [Signed package](build/chorus-17/ship/verified-package.txt) · [Playtest and performance](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 16 · 29 November 2026
 
 Apple accepted **Xochi: The Song Home 0.1.0 (16)** for `com.vaguiarl.xochi.songhome` at 09:22 Pacific and reported that the package was processing. Build 16 revises the El Sol–Amor crossing, midair steering and the delivery and replay in Jade Run. Native touch on an iPhone 12 mini simulator delivered the dahlias in 5.08 s and started the next race in one tap. The signed package matched the tested release pack at SHA-256 `8d5cbccf97d81112fda8c340a488fb61f3df4450567a2c0996a369685b22725c`. Physical-device installation remains unverified. [Apple upload receipt](build/flow-16/release/upload.log) · [Signed package](build/flow-16/release/verified-package.txt) · [Gameplay and simulator evidence](../TEST-RESULTS.md)
 

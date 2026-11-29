@@ -63,6 +63,18 @@ final class FirstJumpTests: XCTestCase {
         return nil
     }
 
+    // Use the visible race clock to schedule the next gesture. The simulator
+    // can spend a variable amount of time recognizing a screenshot.
+    func waitForRaceTime(_ target: Double) throws {
+        let taken = ProcessInfo.processInfo.systemUptime
+        let snapshot = XCUIScreen.main.screenshot()
+        let time = try XCTUnwrap(clockSeconds(from: snapshot))
+        XCTAssertGreaterThan(time, 0.0, "Xochi must still be on her delivery")
+        let wait = target - time - (ProcessInfo.processInfo.systemUptime - taken)
+        XCTAssertGreaterThan(wait, -0.20, "Late for the next boat")
+        if wait > 0 { Thread.sleep(forTimeInterval: wait) }
+    }
+
     func findCaption(_ text: String) throws -> CGVector {
         let deadline = Date().addingTimeInterval(35)
         var seen = ""
@@ -89,19 +101,41 @@ final class FirstJumpTests: XCTestCase {
         XCTAssertEqual(try clockSeconds(), 0.0)
         attach("Jade Run waits for the player")
         let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.72))
+        let launch = ProcessInfo.processInfo.systemUptime
+        func atLaunchTime(_ seconds: Double) {
+            let remaining = launch + seconds - ProcessInfo.processInfo.systemUptime
+            if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
+        }
         // One horizontal nudge, then hands off. The old approach splashed
         // and reset the race clock by the time this deck reaches the rider.
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 47, dy: 0)),
                     withVelocity: .fast, thenHoldForDuration: 0.40)
-        Thread.sleep(forTimeInterval: 1.35)
-        let crossing = XCUIScreen.main.screenshot()
-        // Send the roof gesture while the boats are still approaching. OCR
-        // runs after the input so its latency cannot change takeoff timing.
-        Thread.sleep(forTimeInterval: 0.70)
+        // Leave the opening input sequence uninterrupted. Screen capture and
+        // OCR can each take longer than the physical window on El Sol.
+        atLaunchTime(2.98)
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: -26, dy: -54)),
                     withVelocity: .fast, thenHoldForDuration: 0.37)
-        attach("Jade Run riding the moving boats after one sideways steer", snapshot: crossing)
-        XCTAssertGreaterThanOrEqual(try XCTUnwrap(clockSeconds(from: crossing)), 1.7)
+        // Carry the roof landing left across Mercado before the bank ends.
+        atLaunchTime(5.30)
+        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: -36, dy: 0)),
+                    withVelocity: .fast, thenHoldForDuration: 0.25)
+        let carrying = XCUIScreen.main.screenshot()
+        XCTAssertTrue(try words(carrying).contains { $0.0.contains("carry the dahlias") })
+        attach("Carrying Amor’s dahlias past the former finish", snapshot: carrying)
+        // Carry momentum across Lucero toward the right-hand pair of boats.
+        try waitForRaceTime(14.4)
+        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 35, dy: 0)),
+                    withVelocity: .fast, thenHoldForDuration: 0.55)
+        // Sample the clock on the approach. Reading the last cue via OCR
+        // at the lip would spend the jump window in the test runner.
+        Thread.sleep(forTimeInterval: 3.3)
+        try waitForRaceTime(23.48)
+        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -56)),
+                    withVelocity: .fast, thenHoldForDuration: 0)
+        // A second native flick also verifies the optional finishing air jump.
+        Thread.sleep(forTimeInterval: 0.14)
+        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -56)),
+                    withVelocity: .fast, thenHoldForDuration: 0)
         let replay = try findCaption("race again")
         attach("Dahlias delivered and the fiesta still visible")
         game.coordinate(withNormalizedOffset: replay).tap()

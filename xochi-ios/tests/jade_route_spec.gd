@@ -80,8 +80,10 @@ func replay_from_fiesta(song: AudioStreamPlayback) -> bool:
 			and level.music.get_stream_playback() == song and player.hyper_charges == 2,
 			"The result button starts the next race directly on the current playback")
 
-func race(shortcut: bool, steer_ticks := 24) -> float:
+func race(shortcut: bool, steer_ticks := 24, skip_last_jump := false) -> float:
 	var launches := [280, 410, 1015] if shortcut else [1140]
+	if shortcut: launches.append(4168)
+	if not skip_last_jump: launches.append(8004)
 	var launch := 0
 	var initial_jumps := jumps
 	var initial_misses: int = level.misses
@@ -92,7 +94,8 @@ func race(shortcut: bool, steer_ticks := 24) -> float:
 	var stomp_x := 0.0
 	var boosted_ticks := 0
 	var bird = level.crows[0]
-	for frame in 420:
+	var arrival_at := 0.0
+	for frame in 1680:
 		var x := player.position.x
 		if not shortcut and x < 1070:
 			# One ordinary nudge, then thumb off through both moving decks.
@@ -102,11 +105,14 @@ func race(shortcut: bool, steer_ticks := 24) -> float:
 			elif frame == steer_ticks:
 				lift()
 		else:
-			lane(-52 if shortcut else -45)
+			if x < 3200: lane(-52 if shortcut and x < 1200 else -45)
+			elif x < 4640: lane(42 if shortcut else -55)
+			elif x < 5160: lane(-6)
+			else: lane(22)
 		if launch < launches.size() and x >= launches[launch]:
 			if shortcut and launch == 0 and not check(is_equal_approx(player.velocity.x, player.RUN_SPEED),
 					"The helmet approach starts at ordinary stride"): return 0
-			if not shortcut or launch == 0:
+			if not shortcut or launch == 0 or launch >= 3:
 				if not check(player.is_on_floor(), "Ground jumps should leave a supporting deck"): return 0
 			elif launch == 2:
 				if not check(bird.defeated and not player.is_on_floor() and player._air_jump_available and landed.size() == 1,
@@ -140,17 +146,28 @@ func race(shortcut: bool, steer_ticks := 24) -> float:
 			if support == level.boats.amor:
 				if not check(support.on_roof(player.position), "Dahlias require a physical landing on Amor's canopy"): return 0
 				roof_at = level.delivery_elapsed
+			if support == level.quays.back(): arrival_at = level.delivery_elapsed
 		if level.finished or level.retrying: break
 	lift()
-	var expected := [level.quays[1], level.boats.amor, level.quays.back()]
-	if not shortcut: expected = [level.quays[1], level.boats.lirio, level.boats.sol, level.boats.amor, level.quays.back()]
-	if not check(level.finished and level.delivery_leg == 4 and landed == expected
-			and level.used_jade_shortcut == shortcut and bird.defeated == shortcut and level.misses == initial_misses
+	if skip_last_jump:
+		if not check(level.retrying and level._miss_kind == &"water" and level.delivery_leg == 3 and not level.finished,
+				"The final open water takes a deliberate jump, even with the dahlias"): return 0
+		return level.delivery_elapsed
+	var expected := [level.quays[1]]
+	if not shortcut: expected.append_array([level.boats.lirio, level.boats.sol])
+	expected.append_array([level.boats.amor, level.quays[2], level.boats.jacaranda, level.boats.palma, level.quays[3]])
+	if not shortcut: expected.append(level.boats.luna)
+	expected.append_array([level.boats.lucero, level.boats.cielo, level.boats.nube, level.quays[4], level.boats.azucena, level.quays.back()])
+	if not check(level.finished and level.delivery_leg == 4 and landed == expected and arrival_at > 0
+			and level.delivery_elapsed - arrival_at <= .035 and level.used_jade_shortcut == shortcut
+			and bird.defeated == shortcut and level.crows[1].defeated == shortcut and level.misses == initial_misses
 			and (boosted_ticks == 30 if shortcut else boosted_ticks == 0)
-			and launch == launches.size() and jumps - initial_jumps == 3 and hyper_jumps == 0 and level.music.playing,
-			"Two automatic hops and one roof flick, or three manual helmet flicks, must deliver without a miss"): return 0
+			and launch == launches.size() and jumps - initial_jumps >= launches.size() and hyper_jumps == 0 and level.music.playing,
+			"The entire chorus must deliver on landing with the chosen deck or double-helmet line. Surfaces %s" % str(landed)): return 0
+	if not shortcut and not check(absf(level.delivery_elapsed - 24.83) < .16,
+			"The clean deck line should land on the return of the band at source 58.83 s"): return 0
 	print("[Jade] %s: peak %.1f, roof %.3f s, fiesta %.3f s" % [
-			"helmet" if shortcut else "decks", peak_speed, roof_at, level.delivery_elapsed])
+			"two helmets" if shortcut else "decks", peak_speed, roof_at, level.delivery_elapsed])
 	return level.delivery_elapsed
 
 func miss_and_return(song: AudioStreamPlayback) -> void:
@@ -204,6 +221,8 @@ func run() -> void:
 	seed.complete_delivery(2, 17000)
 	var campaign_path: String = seed.save_path
 	var saved := FileAccess.get_file_as_bytes(campaign_path)
+	var sprint_path := "user://jade-run-v1.json"
+	replace_record(sprint_path, '{"version":1,"best_ms":4720}')
 	change_scene_to_file("res://flower_run.tscn")
 	await scene_changed
 	level = current_scene
@@ -220,14 +239,15 @@ func run() -> void:
 	player.jumped.connect(func(hyper: bool):
 		if hyper: hyper_jumps += 1
 		else: jumps += 1)
-	var song: AudioStreamPlayback = level.music.get_stream_playback()
 	if not check(level.scene_file_path == "res://jade_run.tscn" and level.depth.active and level.player.one_hand_controls
-			and level.auto_run and level.crows[0].shortcut and level.song_start == 34 and level.music.playing
+			and level.auto_run and level.crows[0].shortcut and level.song_start == 34 and not level.music.playing
 			and SUNO_ID in level.song.tags.get("description", ""), "The stage picker opens the one-thumb run on the sung Salta cue"): return
 	var path: String = level.JADE_RECORD
-	if not check(level.jade_best_ms == 0 and level.previous_jade_best_ms == 0 and not FileAccess.file_exists(path),
+	if not check(level.jade_best_ms == 0 and level.previous_jade_best_ms == 0 and not FileAccess.file_exists(path) and level._read_record(sprint_path) == 4720,
 			"A fresh profile has no Jade time"): return
 	await wait_at_florist()
+	var song: AudioStreamPlayback = level.music.get_stream_playback()
+	if not check(song != null and level.music.playing, "The first tap starts Salta with the race"): return
 	var safe := await race(false, 18)
 	if safe <= 0: return
 	var safe_ms := roundi(safe * 1000.0)
@@ -253,6 +273,12 @@ func run() -> void:
 			and FileAccess.get_file_as_bytes(campaign_path) == saved and level.campaign.best_for_delivery(0) == 13000
 			and level.campaign.best_for_delivery(2) == 17000 and level.campaign.highest_unlocked == 1,
 			"A slower replay preserves the Jade best, regular campaign and song"): return
+	if not await replay_from_fiesta(song): return
+	if await race(false, 24, true) <= 0: return
+	for i in 20: await step()
+	if not check(not level.auto_run_started and level.music.get_stream_playback() == song
+			and level._read_record(sprint_path) == 4720 and FileAccess.get_file_as_bytes(path) == best_record,
+			"Missing the final jump restores the florist, preserves both records and keeps the vocal playing"): return
 	if not check_relaunch(fast_ms): return
 	# All corruption fixtures live under this test's disposable user directory.
 	var backup := FileAccess.get_file_as_bytes(path + ".bak")

@@ -136,7 +136,7 @@ func _ready() -> void:
 	hud.build(self)
 	add_child(ensemble)
 	ensemble.build(self)
-	music.play(song_start)
+	if not auto_run: music.play(song_start)
 
 func start_auto_run() -> void:
 	if auto_run and not menu_open and not retrying and not finished and not _opening_route:

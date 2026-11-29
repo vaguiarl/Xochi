@@ -41,10 +41,11 @@ func run() -> void:
 	if not check(level.boats.lirio.display_name == "La Fiesta" and level.boats.sol.display_name == "El Sol",
 			"The two passing boats should carry the names on their painted arches"): return
 	player.jumped.connect(takeoff)
-	var song: AudioStreamPlayback = level.music.get_stream_playback()
 	var sequence: Array[String] = []
 	var landed_on_sol := false
 	await new_run()
+	await step()
+	var song: AudioStreamPlayback = level.music.get_stream_playback()
 	press(ANCHOR, true)
 	drag(ANCHOR + Vector2.RIGHT * 67.0)
 	for i in 30: await step()
