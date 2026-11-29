@@ -241,6 +241,7 @@ func _draw() -> void:
 	draw_circle(_gesture_origin, 3, Color("fff2d6c0"), true, -1, true)
 
 func show_perspective() -> void:
+	if race: race.last_leg = -1
 	_show_play_controls()
 	_layout()
 	show_instruction()
@@ -260,7 +261,7 @@ func _show_play_controls() -> void:
 	view_button.text = level.words("Side view", "Vista lateral") if rear else level.words("Canal view", "Vista del canal")
 	view_button.accessibility_name = level.words("Switch to side view", "Cambiar a vista lateral") if rear else level.words("Switch to canal view", "Cambiar a vista del canal")
 	view_button.show()
-	lane_key.text = level.words("Drag sideways to steer the gold dot\ninto the jade band.", "Arrastra de lado para llevar el punto\ndorado a la franja jade.")
+	lane_key.text = level.words("Steer left for the near boats.\nSteer right for the far boats.", "Izquierda para los barcos cercanos.\nDerecha para los del fondo.")
 	lane_key.visible = level.manual_view and not rear and lane_key_left > 0
 
 func _pad_at(point: Vector2) -> Panel:

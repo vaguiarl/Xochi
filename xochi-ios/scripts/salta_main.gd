@@ -23,7 +23,7 @@ var stage_index := 0
 var flower_delivery := false
 var mixed_delivery := false
 var manual_view := false
-var _side_marks_ready := false
+var side_stage: Node2D
 @export var near_deck_hops := false
 var auto_run := false
 var auto_run_started: bool:
@@ -80,6 +80,7 @@ var menu_open := false
 var locale := "en"
 var _retry_left := 0.0
 var _splash_at := Vector2.ZERO
+var _splash_lane := 0.0
 var _splash_left := 0.0
 
 func words(en: String, es: String) -> String:
@@ -139,6 +140,7 @@ func _ready() -> void:
 	hud.build(self)
 	add_child(ensemble)
 	ensemble.build(self)
+	if depth and not flower_delivery: _ensure_side_marks()
 	if not auto_run: music.play(song_start)
 
 func start_auto_run() -> void:
@@ -162,17 +164,19 @@ func _use_canal_controls(enabled: bool) -> void:
 	player.change_gesture_view(enabled)
 
 func _ensure_side_marks() -> void:
-	if _side_marks_ready: return
-	_side_marks_ready = true
-	var marks := preload("res://scripts/salta_side_lanes.gd").new()
-	marks.level = self
-	world.add_child(marks)
+	if side_stage: return
+	side_stage = preload("res://scripts/salta_side_lanes.gd").new()
+	side_stage.name = "SideStage"
+	world.add_child(side_stage)
+	side_stage.build(self)
 
 func _set_canal_view(enabled: bool, dissolve := false) -> void:
 	if _view_dissolve:
 		_view_dissolve.kill()
 		_view_dissolve = null
-	if not enabled: _ensure_side_marks()
+	if not enabled:
+		_ensure_side_marks()
+		side_stage.sync()
 	depth.active = enabled
 	if rear_layer == null:
 		rear_layer = CanvasLayer.new()
@@ -415,6 +419,7 @@ func _miss(kind: StringName = &"water") -> void:
 	_retry_left = RETRY_SECONDS
 	_splash_left = 0.49
 	_splash_at = Vector2(player.position.x, minf(player.position.y, WATER_LINE))
+	_splash_lane = depth.lateral if depth else 0.0
 	player.active = false
 	player.clear_input()
 	if auto_run:
@@ -449,6 +454,9 @@ func _move_camera(delta: float, snap: bool) -> void:
 	if snap: camera.reset_smoothing()
 
 func _draw() -> void:
+	if not side_stage: draw_miss(self, _splash_at)
+
+func draw_miss(art: Node2D, origin: Vector2) -> void:
 	if _splash_left <= 0: return
 	var t := .49 - _splash_left
 	if _miss_kind != &"water":
@@ -458,15 +466,15 @@ func _draw() -> void:
 		tint.a = _splash_left / .49
 		for i in 9:
 			var direction := Vector2.from_angle(TAU * i / 9)
-			var at := _splash_at + Vector2(0, -25 + 120*t*t) + direction * (9 + 95*t)
-			draw_line(at, at + direction.rotated(.5) * 6, tint, 3.0, true)
+			var at := origin + Vector2(0, -25 + 120*t*t) + direction * (9 + 95*t)
+			art.draw_line(at, at + direction.rotated(.5) * 6, tint, 3.0, true)
 		return
 	for i in 12:
 		var spread := (float(i % 6) + 1) * 30.0
 		var impulse := Vector2(spread if i % 2 else -spread, -125.0 - (i * 37) % 210)
-		var at := _splash_at + impulse * t + Vector2(0, 450.0 * t * t)
-		draw_circle(at, 4 * _splash_left / .49, Color("c8fff3"))
-	draw_arc(_splash_at, 6 + 60 * t, PI + .2, TAU - .2, 16, Color(.75,1,.93,_splash_left), 2.5)
+		var at := origin + impulse * t + Vector2(0, 450.0 * t * t)
+		art.draw_circle(at, 4 * _splash_left / .49, Color("c8fff3"))
+	art.draw_arc(origin, 6 + 60 * t, PI + .2, TAU - .2, 16, Color(.75,1,.93,_splash_left), 2.5)
 
 func _finish() -> void:
 	if finished: return

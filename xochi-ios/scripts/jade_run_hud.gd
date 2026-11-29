@@ -27,7 +27,8 @@ func refresh() -> void:
 	elif hit_tip:
 		_set_guide_text(contact_tip)
 	elif guide.visible:
-		_set_guide_text(route_tip)
+		_set_guide_text(route_tip if level.depth.active else level.words(
+				"Far boats or the jade crow up front.", "Barcos al fondo o cuervo de jade al frente."))
 	var passed := _passed_target(level.delivery_leg)
 	var x: float = level.player.position.x
 	var section := 0
@@ -48,8 +49,11 @@ func refresh() -> void:
 	else:
 		order.text = level.words("CARRY THE DAHLIAS", "LLEVA LAS DALIAS")
 		match section:
-			1: instruction.text = level.words("Follow the boats to the left", "Sigue los barcos a la izquierda")
-			2: instruction.text = level.words("Left deck · right jade crow", "Cubierta izquierda · cuervo derecho")
-			3: instruction.text = level.words("Bear right toward the band", "Ve a la derecha hacia el mariachi")
+			1:
+				instruction.text = level.words("Follow the boats to the left", "Sigue los barcos a la izquierda") if level.depth.active else level.words("Follow the near boats", "Sigue los barcos cercanos")
+			2:
+				instruction.text = level.words("Left deck · right jade crow", "Cubierta izquierda · cuervo derecho") if level.depth.active else level.words("Near deck · far jade crow", "Barco cercano · cuervo al fondo")
+			3:
+				instruction.text = level.words("Bear right toward the band", "Ve a la derecha hacia el mariachi") if level.depth.active else level.words("Take the far boats to the band", "Ve por el fondo hacia el mariachi")
 			4: instruction.text = level.words("Jump from the bow to the fiesta", "Salta de la proa a la fiesta")
 			_: instruction.text = level.words("Dahlias delivered", "Dalias entregadas")

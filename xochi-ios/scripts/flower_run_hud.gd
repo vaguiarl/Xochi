@@ -137,8 +137,8 @@ func refresh_control_tip() -> void:
 		first_tip = level.words("Steer toward La Fiesta, up and left. Xochi hops aboard.\nTap Salta for a higher jump. Tap again in the air.",
 				"Guía a Xochi hacia La Fiesta, arriba a la izquierda. Ella sube de un salto.\nToca Salta para ir más alto. Toca otra vez en el aire.")
 	else:
-		first_tip = level.words("Drag up and left toward La Fiesta. Xochi hops aboard.\nFlick up for a higher jump. Flick again in the air.",
-				"Arrastra hacia La Fiesta, arriba a la izquierda. Xochi sube de un salto.\nDesliza rápido hacia arriba para ir más alto. Repite en el aire.")
+		first_tip = level.words("Drag up-left to board La Fiesta.\nFlick up to jump. Flick again in the air.",
+				"Arrastra en diagonal arriba a la izquierda para subir a La Fiesta.\nDesliza rápido hacia arriba para saltar. Repite en el aire.")
 	var tips := [
 		first_tip,
 		level.words("Mercado flotante\nRide La Fiesta to the flower buoy before you jump.",
@@ -170,7 +170,15 @@ func place(start: Vector2, safe: Rect2) -> void:
 
 func _place_guide() -> void:
 	guide.size = guide.get_combined_minimum_size()
-	guide.position = guide_anchor - Vector2(guide.size.x * .5, guide.size.y)
+	if level.depth and not level.depth.active:
+		# The near decks pass along the bottom edge of the side camera.
+		var corner := strip.position + Vector2.DOWN * (strip.get_combined_minimum_size().y + 8)
+		var key: Label = level.hud.lane_key
+		if key and key.visible and Rect2(corner, guide.size).intersects(key.get_rect()):
+			corner.y = key.get_rect().end.y + 8
+		guide.position = corner
+	else:
+		guide.position = guide_anchor - Vector2(guide.size.x * .5, guide.size.y)
 
 func _passed_target(leg: int) -> bool:
 	var x: float = level.player.position.x

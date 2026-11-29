@@ -23,6 +23,7 @@ var cross_frequency := 0.0
 var cross_phase := 0.0
 var roof_y := 0.0
 var painted_roof_y := 0.0
+var separate_awnings := false
 var roof_span := Vector2.ZERO
 var has_flower := false
 var flower_taken := false
@@ -133,23 +134,39 @@ func on_roof(feet: Vector2) -> bool:
 	var local := to_local(feet)
 	return absf(local.y - roof_y) < 6 and local.x >= roof_span.x - 14 and local.x <= roof_span.y + 14
 
-func _draw_raised_canopy() -> void:
-	# For Amor's custom roof, keep the original hull at water level and hang
-	# the painted brocade and arch at the actual height of the one-way ledge.
+# Render the painted arch and supports on the canopy's near edge. The hull
+# front lives farther toward the camera, at the near edge of the full deck.
+func draw_awning(art: Node2D) -> void:
+	if not texture: return
 	var full := texture.get_size()
-	var hull := Rect2(0, .67, 1, .33)
-	draw_texture_rect_region(texture, Rect2(painted_origin + hull.position * painted_size, hull.size * painted_size),
-			Rect2(hull.position * full, hull.size * full))
-	for x: float in [roof_span.x + 6, roof_span.y - 6]:
-		draw_line(Vector2(x, roof_y + 7), Vector2(x, 0), Color("#794037"), 6, true)
-		draw_line(Vector2(x - 1, roof_y + 7), Vector2(x - 1, 0), Color("#dcaa6a"), 2, true)
-	var cloth := Rect2(.43, .277, .38, .22)
-	draw_texture_rect_region(texture, Rect2(roof_span.x, roof_y, roof_span.y - roof_span.x, painted_size.y * cloth.size.y),
-			Rect2(cloth.position * full, cloth.size * full))
-	var arch := Rect2(.215, 0, .214, .655)
-	var arch_at := painted_origin + arch.position * painted_size + Vector2(0, roof_y - painted_roof_y)
-	draw_texture_rect_region(texture, Rect2(arch_at, arch.size * painted_size),
-			Rect2(arch.position * full, arch.size * full))
+	if is_equal_approx(roof_y, painted_roof_y):
+		var height := -painted_origin.y
+		var region := Rect2(0, 0, full.x, height * full.y / painted_size.y)
+		art.draw_texture_rect_region(texture, Rect2(painted_origin, Vector2(painted_size.x, height)), region)
+	else:
+		for x: float in [roof_span.x + 6, roof_span.y - 6]:
+			art.draw_line(Vector2(x, roof_y + 7), Vector2(x, 0), Color("#794037"), 6, true)
+			art.draw_line(Vector2(x - 1, roof_y + 7), Vector2(x - 1, 0), Color("#dcaa6a"), 2, true)
+		var cloth := Rect2(.43, .277, .38, .22)
+		art.draw_texture_rect_region(texture, Rect2(roof_span.x, roof_y, roof_span.y - roof_span.x, painted_size.y * cloth.size.y),
+				Rect2(cloth.position * full, cloth.size * full))
+		var arch := Rect2(.215, 0, .214, .655)
+		var arch_at := painted_origin + arch.position * painted_size + Vector2(0, roof_y - painted_roof_y)
+		art.draw_texture_rect_region(texture, Rect2(arch_at, arch.size * painted_size),
+				Rect2(arch.position * full, arch.size * full))
+	art.draw_line(Vector2(roof_span.x, roof_y), Vector2(roof_span.y, roof_y), Color("fff0b6"), 2, true)
+	if has_flower and not flower_taken:
+		var p := Vector2((roof_span.x + roof_span.y) * .5, roof_y - 29 + 3 * sin(clock * 3))
+		for i in 8:
+			art.draw_circle(p + Vector2.from_angle(i * TAU / 8) * 6, 4.7, Color("ffab48"))
+		art.draw_circle(p, 5, Color("ffdb73"))
+		art.draw_circle(p, 2, Color("8c5831"))
+
+func _draw_hull() -> void:
+	var full := texture.get_size()
+	var start := -painted_origin.y / painted_size.y
+	draw_texture_rect_region(texture, Rect2(painted_origin.x, 0, painted_size.x, painted_size.y * (1.0 - start)),
+			Rect2(0, full.y * start, full.x, full.y * (1.0 - start)))
 
 func _draw() -> void:
 	if not texture: return
@@ -162,20 +179,10 @@ func _draw() -> void:
 		Rect2(0, texture.get_height() * .76, texture.get_width(), texture.get_height() * .24),
 		Color(.62, .84, .83, .22))
 	draw_set_transform(Vector2.ZERO)
-	# The open sky between canopy and deck keeps passengers visible.
-	if is_equal_approx(roof_y, painted_roof_y):
-		draw_texture_rect(texture, Rect2(painted_origin, painted_size), false)
-	else:
-		_draw_raised_canopy()
+	_draw_hull()
+	if not separate_awnings: draw_awning(self)
 	draw_line(Vector2(-width * .49, 0), Vector2(width * .49, 0), Color("ffe0a0"), 3, true)
-	draw_line(Vector2(roof_span.x, roof_y), Vector2(roof_span.y, roof_y), Color("fff0b6"), 3, true)
 	for i in 3:
 		var x := sin(clock * .85 + i * 3.0) * 7
 		var p := Vector2(-width * .44 + i * width * .35 + x, painted_origin.y + painted_size.y + i * 3)
 		draw_line(p, p + Vector2(width * .19, 0), Color(.82, 1.0, .92, .52 - i * .11), 2, true)
-	if has_flower and not flower_taken:
-		var p := Vector2((roof_span.x + roof_span.y) * .5, roof_y - 29 + 3 * sin(clock * 3))
-		for i in 8:
-			draw_circle(p + Vector2.from_angle(i * TAU / 8) * 6, 4.7, Color("ffab48"))
-		draw_circle(p, 5, Color("ffdb73"))
-		draw_circle(p, 2, Color("8c5831"))

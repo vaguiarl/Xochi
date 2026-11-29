@@ -153,6 +153,7 @@ func _instance(parent: Node3D, mesh: Mesh) -> MeshInstance3D:
 func _hang(parent: Node3D, at: Vector3, side: int, casts_light: bool, support: Node2D) -> void:
 	var flat := SideMark.new()
 	flat.name = "Farol"
+	flat.set_meta(&"side_lane_offset", at.x)
 	flat.arm = side
 	flat.glow = casts_light
 	flat.position = Vector2(-at.z, -at.y)

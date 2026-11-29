@@ -14,15 +14,15 @@ func build(game, pickup_marks: Array[Sprite3D], basket_marks: Array[Sprite3D]) -
 	for i in pickup_marks.size():
 		var boat: Node = game.boats[game.delivery_boat_ids[i]]
 		var mark := pickup_marks[i].position
-		pickups.append(_sprite(boat, i, 64, Vector2(-mark.z, -mark.y)))
+		pickups.append(_sprite(boat, i, 64, Vector2(-mark.z, -mark.y), mark.x))
 		var quay: Node = game.quays[1] if i == 0 else game.quays.back()
 		var at := Vector2(-basket_marks[i].position.z, 0)
-		_sprite(quay, 2, 68, at)
-		fills.append(_sprite(quay, i, 52, at + Vector2(1, -12)))
+		_sprite(quay, 2, 68, at, basket_marks[i].position.x)
+		fills.append(_sprite(quay, i, 52, at + Vector2(1, -12), basket_marks[i].position.x))
 	carried = _sprite(game.player, 0, 34, Vector2(-12, -17))
 	_process(0)
 
-func _sprite(parent: Node2D, frame: int, height: float, at: Vector2) -> Sprite2D:
+func _sprite(parent: Node2D, frame: int, height: float, at: Vector2, lane_offset := 0.0) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	sprite.texture = PROPS
 	sprite.hframes = 3
@@ -33,6 +33,7 @@ func _sprite(parent: Node2D, frame: int, height: float, at: Vector2) -> Sprite2D
 	sprite.scale = Vector2.ONE * (height / 256)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.z_index = 1
+	sprite.set_meta(&"side_lane_offset", lane_offset)
 	parent.add_child(sprite)
 	return sprite
 

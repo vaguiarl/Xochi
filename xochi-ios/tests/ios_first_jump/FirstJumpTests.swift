@@ -185,6 +185,8 @@ final class FirstJumpTests: XCTestCase {
         game.launch()
         try waitForStartingQuay()
         XCTAssertEqual(try clockSeconds(), 32.0)
+        camera.tap()
+        _ = try findCaption("canal view")
         let steer = game.coordinate(withNormalizedOffset: CGVector(dx: 0.39, dy: 0.75))
         let forward = steer.withOffset(CGVector(dx: -12, dy: -48))
         print("XOCHI_OS one-thumb slow drag at", Date().timeIntervalSince1970)
@@ -194,7 +196,10 @@ final class FirstJumpTests: XCTestCase {
         XCTAssertGreaterThan(seconds, 0.0)
         XCTAssertLessThan(seconds, 32.0)
         _ = try findCaption("florist")
-        attach("One steady drag boarded La Fiesta and picked up marigolds")
+        attach("Near row boarding and marigold pickup")
+        camera.tap()
+        _ = try findCaption("side view")
+        _ = try findCaption("florist")
         print("XOCHI_OS clock after steer", seconds)
     }
 }

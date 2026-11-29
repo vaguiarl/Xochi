@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 18 · 29 November 2026
+## Latest successful upload — build 19 · 29 November 2026
+
+Apple accepted Xochi 0.1.0 (19) for `com.vaguiarl.xochi.songhome` at 16:14 MST and reported that the package was processing. Side view now has playable near, middle and far trajineras. On the iPhone 12 mini simulator, Xochi collected the near-boat marigolds and completed a separate Jade Run in 25.72 s. The tested game pack matched the archive and distribution-signed IPA at SHA-256 `c2f138743978920e1fb9e038132e9570c2430ec458f8abd1a9ddc5eca303fdd0`. [Apple upload receipt](build/rows-19/final/upload.log) · [Verified package](build/rows-19/final/verified-package.txt) · [Playtest results](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 18 · 29 November 2026
 
 Apple accepted Xochi 0.1.0 (18) for `com.vaguiarl.xochi.songhome` at 15:04 MST and reported the package was processing. The simulator crossed Mercado with the dahlias in side view, finished in 25.67 s and replayed with one tap. The final device pack matched the tested pack and distribution-signed IPA at SHA-256 `e2fa5c05d3cd70693ed537b59303b841d612e8c4165c18f7a1a02099b5c74d6c`. Installation on the paired iPhone remains unverified. [Apple upload receipt](build/views-18/final/upload.log) · [Verified package](build/views-18/final/verified-package.txt) · [Camera and performance tests](../TEST-RESULTS.md)
 
