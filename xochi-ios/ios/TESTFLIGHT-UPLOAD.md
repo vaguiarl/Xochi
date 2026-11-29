@@ -1,5 +1,11 @@
 # TestFlight upload receipt
 
+## Latest successful upload — build 12 · 29 November 2026
+
+Apple accepted **Xochi: The Song Home 0.1.0 (12)** for bundle `com.vaguiarl.xochi.songhome`. Xcode reported `Upload succeeded` and `Uploaded package is processing`. Before upload, the exported IPA passed strict signature verification for the distribution team, and its game pack matched the tested build 12 SHA-256, `9ab90dff2fa1fc334f9428232e741724349cc65c880db96481c19b020da967e7`. This is the canal game with the build 12 splash fix. [Upload receipt](build/testflight-12.MwLlno/upload.log) · [Signed package verification](build/testflight-12.MwLlno/verified-package.txt)
+
+The upload included an advisory that Apple will require the iOS 27 SDK from April 2027. TestFlight processing and availability to testers are separate from the accepted upload.
+
 ## Build 12 distribution check · 29 November 2026
 
 Xcode attempted a local App Store Connect distribution export of the tested 0.1.0 (12) iPhone archive with automatic provisioning. Apple returned `Unable to process request - PLA Update available`, and Xcode also reported `No signing certificate "iOS Distribution" found`. The export stopped before producing a distributable build. Build 5 remains the latest confirmed upload. [Build 12 distribution log](build/connect-12.QCBo7j/distribution.log)
@@ -25,7 +31,7 @@ The simulator build of 0.1.0 (7) installed and launched on the iPhone 12 mini si
 Chapter 2, **La noche de los faroles**, is implemented and pushed in commit `6195229`. Native plugin and simulator builds passed, including actual Simulator UI chapter selection and first-lantern completion. The release export is complete, and `ios/build/testflight-build-upload-6.log` currently stops at the archive’s `codesign` invocation. The queued command will continue to archive/export/upload once the user approves signing-key access. **Build 6 has not uploaded yet; build 5 remains the latest verified upload.**
 
 
-## Latest successful upload — build 5
+## Earlier successful upload — build 5
 
 - App: **Xochi: The Song Home**
 - Version/build: **0.1.0 (5)**
