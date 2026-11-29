@@ -22,6 +22,8 @@ On the iPhone 12 mini simulator (iOS 26.5), the ordinary app responded to a nati
 
 The 206.97-second endurance test completed six races with twelve same-song recoveries. All six met p95 ≤20 ms and p99 ≤33.3 ms. A 434.5 ms frame gap at 16.57 s in the first race’s final rear-view leg recurred near build 10’s 401.5 ms gap at 16.55 s. The candidate warrants local playtesting. This first-race stall and the lack of signed physical-iPhone measurements keep broad release on hold. Peak simulator process footprint during the soak was 168.8 MiB. The separate private mip-size limits were exercised in 52 host cases using the patched loader branch with native codecs and lightweight adapters. [Endurance results](ios/build/product-review/soak-build-11/result.json) · [Size-limit receipt](ios/build/product-review/routing-11/mip-limits-host.log)
 
+An isolated three-race test replaced just the nine batched spray beads with individual mesh instances. The first race still had a 401.1 ms gap at 16.58 s. Later race maxima were 43.0 and 40.8 ms. The regular build retains batching. The cause of the first-race gap remains open. [Splash comparison](ios/build/product-review/routing-11/splash-ab/result.json)
+
 # iOS build 0.1.0 (10) · canal renderer
 
 | Measurement | Build 9 | Build 10 |
