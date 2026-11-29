@@ -39,6 +39,7 @@ var world := Node2D.new()
 var scenery := Background.new()
 var camera := Camera2D.new()
 var hud := Hud.new()
+var ensemble := preload("res://scripts/canal_ensemble.gd").new()
 var reunion := preload("res://scripts/salta_reunion.gd").new()
 var boats := {}
 var quays: Array[Quay] = []
@@ -112,6 +113,8 @@ func _ready() -> void:
 	hud.name = "HUD"
 	front.add_child(hud)
 	hud.build(self)
+	add_child(ensemble)
+	ensemble.build(self)
 	music.play(song_start)
 
 func _quay(id: String, x: float, y: float, width: float) -> void:
@@ -208,6 +211,7 @@ func _air_encounter(previous_feet: Vector2) -> void:
 	for flier in kites:
 		if player.velocity.y > 0 and flier.can_bounce(previous_feet, feet):
 			flier.bounced()
+			ensemble.salute(feet)
 			player.bounce_from_kite()
 			_play_effect(AIR, -23)
 			return
@@ -271,18 +275,22 @@ func _physics_process(delta: float) -> void:
 			if surface.has_flower and not surface.flower_taken and surface.on_roof(player.position):
 				surface.flower_taken = true
 				roof_flowers[surface.boat_id] = true
+				ensemble.salute(player.position)
 				_tips_seen[surface.boat_id] = true
 				_play_effect(FLOWER, -17)
 				hud.announce(words("Canopy flower", "Flor del techo") + "   %d / %d" % [roof_flowers.size(), flower_total])
 			elif not _tips_seen.has(surface.boat_id):
 				_tips_seen[surface.boat_id] = true
 				match surface.boat_id:
+					"jacaranda":
+						ensemble.salute(player.position)
 					"sol":
 						hud.announce(words("Farolilla’s pollen gives you a push.", "El polen de Farolilla te empuja."), 2.4)
 					"amor":
 						hud.announce(words("Papalote Pícaro! Bounce off his back.", "¡Papalote Pícaro! Rebota en su lomo."), 2.4)
 		elif checkpoint_quays.get(surface, 0) > checkpoint:
 			checkpoint = checkpoint_quays[surface]
+			ensemble.salute(player.position)
 			hud.default_hint = ""
 			hud.announce(words("Mooring reached", "Llegaste al embarcadero"))
 		elif surface.name == &"Arrival" and player.position.x >= finish_x and _can_finish():
@@ -352,6 +360,7 @@ func _finish() -> void:
 	player.velocity = Vector2.ZERO
 	player.facing = 1.0
 	reunion.greet()
+	if stage_index != 4: ensemble.salute(reunion.global_position)
 	campaign.complete(stage_index)
 	hud.show_card(true)
 
@@ -377,6 +386,7 @@ func replay() -> void:
 	for foe in flyers.get_children(): foe.reset_flight()
 	roof_flowers.clear()
 	reunion.reset_greeting()
+	ensemble.reset()
 	_on_course_replay()
 	if boats.has("fiesta"): boats["fiesta"].reset_stroke()
 	for boat in boats.values():

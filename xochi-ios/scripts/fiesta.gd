@@ -10,7 +10,7 @@ func _configure_course() -> void:
 	song = preload("res://assets/audio/music/fiesta_de_xochi.ogg")
 	song_start = 0
 	loop_song = false
-	course_width = 2260
+	course_width = 2370
 	finish_x = 1885
 	hint_en = "Follow the flowers to Rabbitbrije’s dance."
 	hint_es = "Sigue las flores hasta el baile de Rabbitbrije."
@@ -53,6 +53,7 @@ func _finish() -> void:
 	player.velocity = Vector2.ZERO
 	player.facing = 1.0
 	reunion.greet()
+	ensemble.salute(reunion.global_position)
 	hud.show_fiesta_dance()
 
 func _physics_process(delta: float) -> void:

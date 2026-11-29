@@ -46,6 +46,8 @@ func press(id: String) -> void:
 
 func stage_is(index: int) -> bool:
 	var audio := level.music.stream as AudioStreamOggVorbis
+	if not check(is_instance_valid(level.ensemble) and not level.ensemble.performers.is_empty(),
+			"Meet the stage's onlookers: " + STAGE_NAMES[index]): return false
 	return check(level.stage_index == index and level.scene_file_path == level.campaign.SCENES[index]
 			and level.music.playing and audio != null and SONG_IDS[index] in audio.tags.get("description", ""),
 			"Enter the expected stage with its authored Suno recording: " + STAGE_NAMES[index])
@@ -95,6 +97,13 @@ func ride_mango() -> void:
 	await leap(boat, -58)
 	run_direction(0)
 	for i in 15: await step()
+	var passenger: Node2D
+	for actor in level.ensemble.performers:
+		if actor.get_parent() == boat:
+			passenger = actor
+			break
+	if not check(is_instance_valid(passenger), "Mango must carry its dancer"): return
+	var rider_position := boat.to_local(passenger.global_position)
 	var feet := boat.to_local(player.position)
 	var start := boat.position
 	var travel := 0.0
@@ -102,7 +111,8 @@ func ride_mango() -> void:
 		await step()
 		travel = maxf(travel, start.distance_to(boat.position))
 	if not check(travel > 12 and standing_on(boat) and feet.distance_to(boat.to_local(player.position)) < 15
-			and level.misses == 0, "Waiting on the moving regatta deck should be safe"): return
+			and rider_position.distance_to(boat.to_local(passenger.global_position)) < 5 and level.misses == 0,
+			"Xochi and the dancer should ride the moving regatta deck together"): return
 	await picker(1)
 	await press("Stage_1")
 
@@ -118,7 +128,20 @@ func play_intro() -> void:
 	await leap(fiesta, -75)
 	await leap(sol, -75)
 	await walk_to(sol.position.x + 62)
+	var salutes_before: int = level.ensemble.salutes
+	var claps_before: int = level.ensemble.claps_played
+	var song: AudioStreamPlayback = level.music.get_stream_playback()
 	await leap(mooring, 70)
+	run_direction(0)
+	# The crowd schedules a clap on the next actual song beat. The mixer uses
+	# wall time when the physics test is running with --fixed-fps.
+	for frame in 150:
+		OS.delay_msec(10)
+		await step()
+		if level.ensemble.claps_played > claps_before: break
+	if not check(level.ensemble.claps_played > claps_before, "The checkpoint should sound its beat-timed palmas"): return
+	if not check(level.checkpoint == 1 and level.ensemble.salutes > salutes_before and level.music.get_stream_playback() == song,
+			"Reaching the mooring should draw a salute while the same song plays"): return
 	await walk_to(1320)
 	await next_cue(level.crows[1], &"recover")
 	await leap(amor, -58)
@@ -193,13 +216,14 @@ func campaign() -> void:
 			if not check(level.finished, "Did not finish " + STAGE_NAMES[index]): return
 			await press("NextStage")
 
-	if not check(level.dancing and not level.finished and level.music.playing,
+	if not check(level.dancing and not level.finished and level.music.playing and level.ensemble.salutes > 0,
 			"Fiesta arrival should begin the dance over its continuing recording"): return
 	await press("FinishFiesta")
 	if not check(level.finished and level.campaign.cleared and level.find_child("CampaignComplete", true, false) != null,
 			"Voluntary finish must show campaign completion and save it"): return
 	await press("Replay")
-	if not check(level.stage_index == 4 and not level.finished and not level.dancing, "Replay must restart Fiesta"): return
+	if not check(level.stage_index == 4 and not level.finished and not level.dancing and level.ensemble.salutes == 0,
+			"Replay must restart Fiesta and restore its waiting ensemble"): return
 	await picker(4)
 	await press("Stage_0")
 	if not stage_is(0): return
@@ -225,5 +249,7 @@ func natural_fiesta() -> void:
 			last = now
 	if not check(not ended.is_empty() and level.finished and last >= song.get_length() - .8
 			and level.find_child("CampaignComplete", true, false) != null, "The actual end of the recording should finish Fiesta"): return
-	print("[Campaign] OGG ended at ", snappedf(last, .01), " / ", snappedf(song.get_length(), .01), " s.")
+	if not check(level.ensemble.calls_played == 2, "Both visible-trumpet answers should sound during the uninterrupted Fiesta"): return
+	print("[Campaign] OGG ended at ", snappedf(last, .01), " / ", snappedf(song.get_length(), .01),
+			" s with ", level.ensemble.calls_played, " trumpet answers.")
 	playback = null

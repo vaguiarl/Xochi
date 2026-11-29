@@ -1,3 +1,16 @@
+# Harder crossings and the mariachi (local iOS build, 2026-11-28)
+
+| Encounter | Touch-play result |
+| --- | --- |
+| Corrientes, flower buoy | Launching from the westbound ferry with the old two presses fell over 260 px short. The same presses on the outward pass caught El Sol. Successful launches 0.72 s apart on the approach showed that the buoy affords a readable window. |
+| Faroles, high lantern gallery | A direct double jump peaked at y=175, beneath the y=145 gallery. A descending landing on Papalote followed by the restored jump reached the upper stone. Both stages completed with the flyers active and zero hyper jumps. Deliberate misses restored the previous berth and advancing song. |
+| El espejo, third flower | Staying on the first contact point missed the returning flower by 124 px. Two-thumb routes followed the petal trail through both directions and completed the encounter at 1280 × 720 and 1560 × 720. A failed return preserved both earlier knots. |
+| Canal life | All five levels loaded their cast through the shared game entry point. Real touch runs checked the moving-boat passenger and a checkpoint salute on the original running song. Two claps follow the beat. The final flower cues the ensemble, and replay resets the celebration. |
+| Audible performance | The two original three-note trumpet responses sound in Fiesta at 0:10.29 and 0:36.74. Waveform comparison against the recorded game mix located them at 10.295 and 36.737 s. The trumpeter stays silent with music muted or the menu open. |
+| iOS simulator | The updated unsigned build ran on the iPhone 12 mini simulator with iOS 26.5. All five scenes and their recordings loaded from the exported pack. The installed app matched that pack. |
+
+The local 41-second reel is in `tests/captures/campaign/Xochi-mariachis-and-the-flower-buoy.mp4`. These touch routes establish that the harder moves are possible and that a stale attempt fails. Thumb comfort and perceived difficulty still need human play on an iPhone.
+
 # Local five-stage canal campaign (2026-11-28)
 
 | Check | Observed result |

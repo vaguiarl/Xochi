@@ -32,6 +32,7 @@ func _build_course() -> void:
 	world.add_child(duel)
 	duel.cue.connect(_on_duel_cue)
 	duel.released.connect(_on_flower_released)
+	duel.echo_launched.connect(_on_echo_launched)
 
 
 func _course_tick(delta: float) -> void:
@@ -65,8 +66,16 @@ func _on_duel_cue(id: StringName) -> void:
 			hud.announce(words("Golden flower! Land on it.", "¡Flor dorada! Cae sobre ella."), 1.8)
 		&"high":
 			hud.announce(words("Golden flower! Jump again in the air.", "¡Flor dorada! Salta otra vez en el aire."), 2.0)
+		&"echo":
+			hud.announce(words("Double jump to the flower. Follow its trail.", "Salta dos veces hasta la flor. Sigue sus pétalos."), 2.2)
 		&"locked":
 			hud.announce(words("Her flower is back over the canal.", "Su flor está atrás, sobre el canal."), 2.2)
+
+
+func _on_echo_launched() -> void:
+	player.bounce_from_kite()
+	_play_effect(AIR, -22)
+	hud.announce(words("Catch her flower again before you land!", "¡Alcanza otra vez la flor antes de tocar tierra!"), 1.8)
 
 
 func _on_flower_released(count: int) -> void:
@@ -75,4 +84,6 @@ func _on_flower_released(count: int) -> void:
 	match count:
 		1: hud.announce(words("One knot lifted. Follow her past Luna.", "Un nudo menos. Síguela más allá de Luna."), 2.2)
 		2: hud.announce(words("Two! Land on the far stone quay.", "¡Dos! Llega al muelle de piedra."), 2.2)
-		3: hud.announce(words("She can breathe. Together, to the fiesta!", "Ya puede respirar. ¡Juntas a la fiesta!"), 3.0)
+		3:
+			ensemble.salute(player.global_position)
+			hud.announce(words("She can breathe. Together, to the fiesta!", "Ya puede respirar. ¡Juntas a la fiesta!"), 3.0)

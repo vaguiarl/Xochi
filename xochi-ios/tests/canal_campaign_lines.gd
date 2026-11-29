@@ -27,46 +27,107 @@ static func reach_first_mooring(d, stage_index: int) -> void:
 	d.check(stage.checkpoint == 1, "The first stable berth must set its checkpoint")
 
 static func cross_from_mooring(d, stage_index: int) -> void:
-	if stage_index == 1: await _race(d)
-	else: await _climb(d)
+	await reach_final_berth(d, stage_index)
+	await finish_from_berth(d, stage_index)
+
+static func reach_final_berth(d, stage_index: int) -> void:
+	var stage = d.level
+	if stage_index == 1:
+		var fiesta: Node2D = stage.boats.bugambilia
+		await d.walk_to(1525)
+		await d.leap(fiesta, -64, true, 48)
+		await d.walk_to(fiesta.position.x + 45)
+		await d.leap(stage.quays[2], 70, true)
+	else:
+		var estrella: Node2D = stage.boats.estrella
+		await d.walk_to(1160)
+		await d.leap(stage.quays[2], 31, true, 34)
+		await d.step()
+		d.check(stage.checkpoint == 2, "Reach the lower mirador with an ordinary double jump")
+		await d.walk_to(1705)
+		await d.leap(estrella, 30)
+		await d.walk_to(estrella.position.x + 50)
+		await d.leap(stage.quays[3], 45, true)
+	await d.step()
+	d.check(stage.checkpoint == (2 if stage_index == 1 else 3), "Set the checkpoint before the final sequence")
+
+static func board_amor(d) -> void:
+	var donor: Node2D = d.level.boats.nopal
+	await d.walk_to(2680)
+	await d.leap(donor, 10, true, 40)
+	await settle_on_boat(d, donor)
+
+static func settle_on_boat(d, boat: Node2D) -> void:
+	d.run_direction(0)
+	# Counter the horizontal momentum at touchdown, then ride hands-free.
+	for i in 40:
+		d.steer(boat.position.x + 16)
+		await d.step()
+	d.run_direction(0)
+
+static func await_ferry_pass(d, eastbound: bool) -> void:
+	var donor = d.level.boats.nopal
+	var marker: float = 3270.0 - donor.width / 2.0 if eastbound else 2975.0
+	var previous: float = donor.position.x
+	for frame in 385:
+		await d.step()
+		if not d.check(d.standing_on(donor), "It must be safe to wait aboard the ferry"): return
+		var x: float = donor.position.x
+		if (eastbound and previous <= marker and marker < x) or (not eastbound and previous >= marker and marker > x):
+			return
+		previous = x
+	d.check(false, "The ferry must reach its marked pass")
+
+static func finish_from_berth(d, stage_index: int) -> void:
+	var stage = d.level
+	if stage_index == 1:
+		await board_amor(d)
+		await await_ferry_pass(d, true)
+		var takeoff: Vector2 = d.player.position
+		await d.leap(stage.boats.jacaranda, 12, true, 40)
+		print("[Corrientes] Rightward buoy pass: ", takeoff.round(), " to El Sol at ", d.player.position.round())
+		await settle_on_boat(d, stage.boats.jacaranda)
+		await d.next_cue(stage.crows[1], &"recover")
+		await d.leap(stage.quays.back(), 62, true, 42)
+	else:
+		await kite_climb(d)
+		await d.walk_to(3445)
+		await d.next_cue(stage.crows[0], &"recover")
+		await d.leap(stage.quays.back(), 52, true, 42)
 	d.run_direction(1)
 	for i in 180:
 		await d.step()
-		if d.level.finished: break
+		if stage.finished: break
 	d.run_direction(0)
-	d.check(d.level.finished, "Reach the arrival dock through real jumps")
+	d.check(stage.finished, "Reach the arrival dock through real jumps")
 
-static func _race(d) -> void:
+static func kite_climb(d) -> void:
 	var stage = d.level
-	var fiesta: Node2D = stage.boats.bugambilia
-	var nopal: Node2D = stage.boats.nopal
-	var jacaranda: Node2D = stage.boats.jacaranda
-	await d.walk_to(1525)
-	await d.leap(fiesta, -64, true, 48)
-	await d.walk_to(fiesta.position.x + 45)
-	await d.leap(stage.quays[2], 70, true)
-	await d.step()
-	d.check(stage.checkpoint == 2, "The regatta's last boat chain starts from a safe mooring")
-	await d.walk_to(2680)
-	await d.leap(nopal, -48, true)
-	d.run_direction(0)
-	await d.next_cue(stage.crows[1], &"recover")
-	await d.leap(jacaranda, 25, true)
-	await d.leap(stage.quays.back(), 62, true)
-
-static func _climb(d) -> void:
-	var stage = d.level
-	var estrella: Node2D = stage.boats.estrella
-	await d.walk_to(1160)
-	await d.leap(stage.quays[2], 31, true, 34)
-	await d.step()
-	d.check(stage.checkpoint == 2, "The lantern mirador must accept the double jump")
-	await d.walk_to(1705)
-	await d.leap(estrella, 30)
-	await d.walk_to(estrella.position.x + 50)
-	await d.leap(stage.quays[3], 45, true)
+	var papalote = stage.kites[1]
+	var gallery: Node2D = stage.quays[4]
 	await d.walk_to(2618)
-	await d.leap(stage.quays[4], 32, true, 35)
-	await d.walk_to(3155)
-	await d.next_cue(stage.crows[0], &"recover")
-	await d.leap(stage.quays.back(), 50, true)
+	var misses: int = stage.misses
+	var jumps: int = d.jumps
+	d.run_direction(1)
+	d.jump()
+	var bounced_at := -1
+	var previous_vy: float
+	for frame in 200:
+		previous_vy = d.player.velocity.y
+		await d.step()
+		if not d.check(stage.misses == misses, "Papalote climb must avoid a fall or snare"): return
+		if bounced_at < 0 and previous_vy > 0 and d.player.velocity.y < -420:
+			bounced_at = frame
+			print("[Faroles] Landed on Papalote's spar at ", d.player.position.round())
+		if bounced_at >= 0 and frame == bounced_at + 32:
+			d.jump()
+		if frame > 6 and d.standing_on(gallery):
+			d.run_direction(0)
+			await d.step()
+			d.check(bounced_at >= 0 and d.jumps == jumps + 2 and stage.checkpoint == 4,
+				"Use the actual spring and its fresh airborne jump to reach the high lantern")
+			print("[Faroles] Rebound and second tap reached the gallery at ", d.player.position.round())
+			return
+		if bounced_at < 0: d.steer(papalote.position.x + 4)
+		else: d.steer(gallery.position.x + 45)
+	d.check(false, "Timed out reaching the high lantern")

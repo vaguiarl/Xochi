@@ -1,9 +1,9 @@
 extends "res://scripts/salta_main.gd"
 
 const LAMPS := [Vector2(300,550), Vector2(1005,480), Vector2(1620,275),
-		Vector2(2495,435), Vector2(3100,300), Vector2(3720,445)]
+		Vector2(2495,435), Vector2(3300,145), Vector2(4180,420)]
 const TERRACES := [Rect2(950,480,235,0), Rect2(1555,275,215,0), Rect2(2455,435,195,0),
-		Rect2(3020,300,180,0), Rect2(3570,445,450,0)]
+		Rect2(3225,145,260,0), Rect2(4030,420,450,0)]
 const STONE := preload("res://assets/garden-quay.png")
 
 func _configure_course() -> void:
@@ -11,8 +11,8 @@ func _configure_course() -> void:
 	stage_title = "Los faroles altos"
 	song = preload("res://assets/audio/music/music_night.ogg")
 	song_start = 14.0
-	course_width = 4020
-	finish_x = 3685
+	course_width = 4480
+	finish_x = 4145
 	next_scene = "res://espejo.tscn"
 	hint_en = "Follow the lanterns. Jump again near the top of your arc."
 	hint_es = "Sigue los faroles. Salta otra vez cerca del punto más alto."
@@ -24,20 +24,36 @@ func _build_course() -> void:
 	# amber lantern on approach and can start the climb again at the lower quay.
 	_checkpoint_quay(1555, 275, 215, 1600)
 	_checkpoint_quay(2455, 435, 195, 2510)
-	_quay("Azotea", 3020, 300, 180)
-	_quay("Arrival", 3570, 445, course_width - 3570)
+	# The braided spar lies between this berth and the rooftop. At 290px
+	# above the berth, the gallery requires height from a real rebound.
+	_checkpoint_quay(3225, 145, 260, 3305)
+	_quay("Arrival", 4030, 420, course_width - 4030)
 	for quay in quays: quay.modulate = Color("b7c6db")
 
 	_boat("jazmin", "El Sol", Vector2(632,525), Vector2(38,6), 198, 2, .4, true)
 	_boat("estrella", "La Fiesta", Vector2(2080,545), Vector2(52,8), 206, 1, 2.1, false)
-	_boat("nardo", "Amor", Vector2(2870,545), Vector2(32,6), 174, 3, 1.2, true)
+	_boat("nardo", "Amor", Vector2(2748,545), Vector2(18,6), 134, 3, 1.2, true)
 	for boat in boats.values(): boat.modulate = Color("c9d5e9")
 
 	_kite(1810, 1950, 411, 2.4)
-	_kite(2710, 2800, 425, .35)
+	_kite(2860, 2970, 368, .35)
 	_moth(Vector2(2280,369), 2.1)
-	_crow(3300, 3470, 371, 0.65)
-	_place_reunion(Vector2(3805,445))
+	_crow(3650, 3865, 273, 0.65)
+	_place_reunion(Vector2(4250,420))
+
+func _physics_process(delta: float) -> void:
+	var before := checkpoint
+	super(delta)
+	if before != checkpoint and checkpoint == 3:
+		hud.announce(words("Land on the kite. Jump again as it bounces you up.",
+				"Cae sobre el papalote. Salta de nuevo cuando te impulse."), 4.5)
+
+func _move_camera(delta: float, snap: bool) -> void:
+	var previous_height := camera.position.y
+	super(delta, snap)
+	# Keep Xochi and the next warm lantern in frame on the high gardens.
+	var target_height := clampf(player.position.y + 46, 195, 360)
+	camera.position.y = target_height if snap else lerpf(previous_height, target_height, 1 - exp(-delta * 5))
 
 func _draw() -> void:
 	# Build the high gardens down to the canal so their upper ledges read as

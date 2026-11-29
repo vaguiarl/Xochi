@@ -7,10 +7,12 @@ At the far quay, tap the next stage’s name to continue. **Pause → Canal stag
 | Stage | What to do | Sung recording |
 | --- | --- | --- |
 | **Salta** | Cross the four trajineras. Try the boatman’s push for a shortcut on a second run. | *Salta*, from 0:34 |
-| **Las corrientes** | Run along the first stone mooring. Carry your speed into the wide channel and use the second jump to catch the drifting bow. Read the Crowquistador’s dive before the final pair of boats. | *Xochi la Oaxalota*, from 0:36 |
-| **Los faroles altos** | Follow warm lamps up the stone terraces. Delay the second tap until near the top of the first arc to gain the height for the mirador. Descend through Papalote’s patrol, then climb again. | *Noche*, from 0:14 |
-| **El espejo** | Watch Dark Xochi sweep and dive from the safety of a deck. When the golden flower opens above the canal, land on it from above. Three flowers loosen three knots and open the mirror gate. Earned knots stay untied through a retry. | *Xochi, guerrera azteca*, from 0:39 |
+| **Las corrientes** | Run along the first stone mooring. Carry your speed into the wide channel and use the second jump to catch the drifting bow. Ride Amor outward until her bow passes the marigold buoy. Jump again in the air to catch El Sol as she returns. | *Xochi la Oaxalota*, from 0:36 |
+| **Los faroles altos** | Follow warm lamps up the stone terraces. Delay the second tap until near the top of the first arc to gain the height for the mirador. At the upper garden, land on Papalote’s spar over the water. Use the jump his rebound gives back to reach the high gallery. | *Noche*, from 0:14 |
+| **El espejo** | Watch Dark Xochi sweep and dive from the safety of a deck. When the golden flower opens above the canal, land on it from above. The last flower springs Xochi back into the air and moves along a petal trail. Chase it and land on it again before touching down to open the mirror gate. Earned knots stay untied through a retry. | *Xochi, guerrera azteca*, from 0:39 |
 | **Fiesta de Xochi** | Cross the festival boats and join the baby, Rabbitbrije and the freed reflection for the last dance. Stay through the end of the recording or tap **Finish fiesta**. | *Fiesta de Xochi*, from the beginning |
+
+A trumpet, violin and guitarrón play from the stone quays and passing trajineras. Watch the dancer change her skirt step with the song and the florist offer Xochi a marigold as she approaches. Successful landings and checkpoints draw a local response, including thrown petals and two handclaps on the beat. In Fiesta, a visible trumpeter plays a short three-note answer at two phrases in the original recording.
 
 The [soundtrack guide](../design/soundtrack/README.md) identifies the original Suno masters and vocal passages. **Pause → Other adventures** opens the earlier Spanish-guided chapters.
 
