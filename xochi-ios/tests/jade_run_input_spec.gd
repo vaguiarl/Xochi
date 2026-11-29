@@ -67,6 +67,53 @@ func check_jade_boost() -> bool:
 	level.replay()
 	return check(player.jade_boost_fraction == 0 and player.velocity.x == 0, "A new attempt starts without boost")
 
+func check_held_flicks() -> bool:
+	level.replay()
+	await frames(5)
+	touch(true)
+	var apex := THUMB + Vector2.UP * 60
+	drag(apex)
+	await frames(2)
+	if not check(player.velocity.y < -400 and player._air_jump_available, "First planted-thumb flick uses the ground jump"): return false
+	var beyond := apex + Vector2.UP * 28
+	drag(beyond)
+	await frames(3)
+	drag(beyond + Vector2.RIGHT * 70)
+	await frames(2)
+	if not check(player.canal_gesture_axis.x > 0.98 and absf(player.canal_gesture_axis.y) < 0.02
+			and player._air_jump_available, "A held flick can turn fully sideways without lifting or spending the air jump"): return false
+	drag(beyond)
+	await step()
+	var reset := beyond + Vector2.DOWN * 24
+	drag(reset)
+	await step()
+	if not check(player._pad_axis == 1.0 and player._air_jump_available,
+			"Relaxing the thumb after takeoff keeps the stride and leaves the kick available"): return false
+	drag(reset + Vector2(-48, -65))
+	await step()
+	if not check(not player._air_jump_available and player._air_jump_flash > 0 and player.canal_gesture_axis.x < -0.48,
+			"A second up-left stroke on the same finger spends the air jump and steers left"): return false
+	touch(false, reset + Vector2(-48, -65))
+
+	level.replay()
+	await frames(4)
+	touch(true)
+	drag(apex)
+	await frames(8)
+	drag(apex + Vector2.DOWN * 48)
+	await step()
+	if not check(is_zero_approx(player._pad_axis) and player._air_jump_available,
+			"A deliberate downward drag after a jump brakes immediately"): return false
+	drag(apex + Vector2.DOWN * 82)
+	await step()
+	if not check(player._pad_axis < -0.98, "Pulling farther reverses on the same touch"): return false
+	# Replaying while still touching invalidates any stored stroke before the new attempt.
+	level.replay()
+	drag(THUMB + Vector2.UP * 80)
+	await frames(2)
+	return check(not level.auto_run_started and player.velocity.x == 0 and player._air_jump_available,
+			"A drag from the retired touch cannot launch or spend the new run's jump")
+
 func run() -> void:
 	root.size = Vector2i(1280, 720)
 	change_scene_to_file("res://jade_run.tscn")
@@ -139,6 +186,7 @@ func run() -> void:
 	tap("Replay", 0)
 	await frames(10)
 	if not check(not level.auto_run_started and player.position.x == launch and level.misses == 0, "Replay rearms the start"): return
+	if not await check_held_flicks(): return
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_W
 	key.pressed = true
@@ -159,7 +207,7 @@ func run() -> void:
 	if not check(level.auto_run_started and player.velocity.y < -400 and player.hyper_charges == 2,
 			"The on-screen jump can start the run and take off"): return
 	if not await check_jade_boost(): return
-	print("[JadeInput] PASS: one-thumb controls, keyboard, jump button, pause/retry/replay, earned boost and braking.")
+	print("[JadeInput] PASS: one-thumb steering and held double flick, keyboard, jump button, pause/retry/replay, earned boost and braking.")
 	song = null
 	level.queue_free()
 	for i in 14:

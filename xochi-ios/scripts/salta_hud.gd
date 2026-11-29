@@ -341,7 +341,7 @@ func clear_touches() -> void:
 		if level.depth.active: level.depth.steer(0.0,0.0)
 	refresh_direction()
 
-func _card_column(complete: bool) -> VBoxContainer:
+func _card_column(complete: bool, scenic_finish := false) -> VBoxContainer:
 	if is_instance_valid(overlay):
 		remove_child(overlay)
 		overlay.queue_free()
@@ -359,13 +359,15 @@ func _card_column(complete: bool) -> VBoxContainer:
 		race.hide()
 	overlay = ColorRect.new()
 	overlay.name = "Card"
-	overlay.color = Color.TRANSPARENT if complete and not race else Color("0a2824b5")
+	overlay.color = Color.TRANSPARENT if scenic_finish or (complete and not race) else Color("0a2824b5")
 	add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
 	overlay.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if complete and not race:
+	if scenic_finish:
+		center.anchor_bottom = .30
+	elif complete and not race:
 		# Keep the friends, pennants and Xochi's feet in view at the quay.
 		center.anchor_bottom = 0.47
 	var panel := PanelContainer.new()
@@ -439,21 +441,33 @@ func _race_result(column: VBoxContainer) -> void:
 		primary.add_theme_color_override("font_color" if state == "normal" else "font_%s_color" % state, JADE)
 	_action(column, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
 
+func _jade_result(column: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	column.add_child(row)
+	var delivery := VBoxContainer.new()
+	delivery.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(delivery)
+	_caption(delivery, level.words("Dahlias delivered!", "¡Entregaste las dalias!"), 31, TITLE)
+	if level.used_jade_shortcut:
+		_caption(delivery, level.words("Jade helmet shortcut", "Atajo del cuervo de jade"), 20, BODY)
+	_finish_stat(row, level.words("FINISH TIME", "TU TIEMPO"), "%.2f s" % level.delivery_elapsed)
+	var new_best: bool = level.previous_jade_best_ms > 0 and level.jade_best_ms < level.previous_jade_best_ms
+	var best_caption: String = level.words("NEW BEST", "NUEVO RÉCORD") if new_best else level.words("LOCAL BEST", "MEJOR TIEMPO")
+	_finish_stat(row, best_caption, "%.2f s" % (level.jade_best_ms * .001))
+	_action(row, "Replay", level.words("Race again", "Volver a correr"), _replay_jade).custom_minimum_size.y = 86
+	_action(row, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker).custom_minimum_size.y = 86
+
+func _replay_jade() -> void:
+	level.replay()
+	level.start_auto_run()
+
 func show_card(complete: bool) -> void:
-	var column := _card_column(complete)
-	if level.auto_run and complete:
-		_caption(column, level.words("Dahlias delivered!", "¡Entregaste las dalias!"), 46, TITLE)
-		var stats := HBoxContainer.new()
-		stats.alignment = BoxContainer.ALIGNMENT_CENTER
-		column.add_child(stats)
-		_finish_stat(stats, level.words("FINISH TIME", "TU TIEMPO"), "%.2f s" % level.delivery_elapsed)
-		var new_best: bool = level.previous_jade_best_ms > 0 and level.jade_best_ms < level.previous_jade_best_ms
-		var best_caption: String = level.words("NEW BEST", "NUEVO RÉCORD") if new_best else level.words("LOCAL BEST", "MEJOR TIEMPO")
-		_finish_stat(stats, best_caption, "%.2f s" % (level.jade_best_ms * 0.001))
-		if level.used_jade_shortcut:
-			_caption(column, level.words("Jade helmet shortcut", "Atajo del cuervo de jade"), 23, BODY)
-		_action(column, "Replay", level.words("Race again", "Volver a correr"), level.replay)
-		_action(column, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
+	var jade_finish: bool = level.auto_run and complete
+	var column := _card_column(complete, jade_finish)
+	if jade_finish:
+		_jade_result(column)
 		return
 	if race and complete:
 		_race_result(column)

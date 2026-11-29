@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 15 · 29 November 2026
+## Latest successful upload — build 16 · 29 November 2026
+
+Apple accepted **Xochi: The Song Home 0.1.0 (16)** for `com.vaguiarl.xochi.songhome` at 09:22 Pacific and reported that the package was processing. Build 16 revises the El Sol–Amor crossing, midair steering and the delivery and replay in Jade Run. Native touch on an iPhone 12 mini simulator delivered the dahlias in 5.08 s and started the next race in one tap. The signed package matched the tested release pack at SHA-256 `8d5cbccf97d81112fda8c340a488fb61f3df4450567a2c0996a369685b22725c`. Physical-device installation remains unverified. [Apple upload receipt](build/flow-16/release/upload.log) · [Signed package](build/flow-16/release/verified-package.txt) · [Gameplay and simulator evidence](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 15 · 29 November 2026
 
 Apple accepted **Xochi: The Song Home 0.1.0 (15)** at 09:00 local time for `com.vaguiarl.xochi.songhome` and reported that the package was processing. Build 15 adds short hops to nearby moving boats in Flower Run and Jade Run. On Jade Run, La Fiesta and El Sol now pass across the canal and carry the rider sideways. The independent gamer and product reviewer recommended the build for Victor’s personal TestFlight. Both iPhone 12 mini simulator touch tests passed. The distribution-signed game pack matched the route-test SHA-256, `21ee12ba1b615869639f04b9fdbaeef989a4c856f048e5d39cd983f30f01414b`. Physical-device installation remains unverified. [Apple upload receipt](build/trajinera-15/release/upload.log) · [Signed package](build/trajinera-15/release/verified-package.txt) · [Gameplay and simulator evidence](../TEST-RESULTS.md)
 

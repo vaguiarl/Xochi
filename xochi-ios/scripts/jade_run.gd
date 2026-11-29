@@ -24,7 +24,7 @@ func _configure_course() -> void:
 	delivery_counters = [Rect2(55, -110, 105, 195), Rect2(1665, -100, 370, 185)]
 	canal_lanes = {"Launch": Vector2(0, 115), "Mooring": Vector2(0, 148),
 			"lirio": Vector2(99, 78), "sol": Vector2(100, 78),
-			"amor": Vector2(-45, 95), "Arrival": Vector2(-12, 120)}
+			"amor": Vector2(-22, 95), "Arrival": Vector2(-12, 120)}
 
 func _build_course() -> void:
 	_quay("Launch", -365, 550, 355)
@@ -42,7 +42,10 @@ func _build_course() -> void:
 	boats.sol.cross_drift = -49.0
 	boats.sol.cross_frequency = 2.05
 	boats.sol.cross_phase = 2.5
-	_boat("amor", "Amor", Vector2(1465, 536), Vector2(5, 3), 475, 3, .6, false)
+	_boat("amor", "Amor", Vector2(1433, 536), Vector2(5, 3), 475, 3, .6, false)
+	# The flower shade reaches toward El Sol's approach. A runner who flicks
+	# on the last hop can land on its stern; later jumps reach the floral arch.
+	boats.amor.set_canopy(Vector2(-200, 126), 89)
 	_quay("Arrival", 1645, 532, 465)
 	_place_reunion(Vector2(1730, 532))
 	_crow(754, 792, 531, .45)

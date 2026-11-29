@@ -67,6 +67,19 @@ func wait_at_florist() -> void:
 	for i in boats_at.size():
 		if not check(level.boats.values()[i].position.distance_to(boats_at[i]) < 4, "No deck may warp on the starting tap"): return
 
+func replay_from_fiesta(song: AudioStreamPlayback) -> bool:
+	await process_frame
+	var button: Button = level.hud.overlay.find_child("Replay", true, false)
+	var bounds := button.get_global_rect()
+	if not check(level.hud.overlay.color.a == 0.0 and bounds.end.y < root.size.y * .45
+			and bounds.size.y >= 85 and level.hud.get_global_rect().encloses(bounds),
+			"The finish keeps the fiesta visible below the controls"): return false
+	tap("Replay", 0)
+	await step()
+	return check(level.auto_run_started and level.delivery_started and level.delivery_elapsed > 0.0
+			and level.music.get_stream_playback() == song and player.hyper_charges == 2,
+			"The result button starts the next race directly on the current playback")
+
 func race(shortcut: bool, steer_ticks := 24) -> float:
 	var launches := [280, 410, 1015] if shortcut else [1140]
 	var launch := 0
@@ -219,8 +232,7 @@ func run() -> void:
 	if safe <= 0: return
 	var safe_ms := roundi(safe * 1000.0)
 	if not check(level.jade_best_ms == safe_ms and level.previous_jade_best_ms == 0, "Record the first completed delivery"): return
-	tap("Replay", 0)
-	await wait_at_florist()
+	if not await replay_from_fiesta(song): return
 	var first_record := FileAccess.get_file_as_bytes(path)
 	tap("Menu", 0)
 	for i in 30: await step()
@@ -234,8 +246,7 @@ func run() -> void:
 	var fast_ms := roundi(fast * 1000.0)
 	if not check(level.jade_best_ms == fast_ms and level.previous_jade_best_ms == safe_ms, "The helmet line improves the local best"): return
 	var best_record := FileAccess.get_file_as_bytes(path)
-	tap("Replay", 0)
-	await wait_at_florist()
+	if not await replay_from_fiesta(song): return
 	if await race(false, 36) <= 0: return
 	if not check(level.jade_best_ms == fast_ms and level.previous_jade_best_ms == fast_ms
 			and FileAccess.get_file_as_bytes(path) == best_record and fast + .25 < safe and level.music.get_stream_playback() == song

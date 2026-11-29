@@ -93,6 +93,7 @@ const CROW_DASHES := 8
 const KITE_SEGMENTS := 9
 var _cues := MultiMesh.new()
 var _eye_height := 198.0
+var _fiesta_reveal := 0.0
 var _was_visible := false
 var _clock := 0.0
 var _travel := 0.0
@@ -493,6 +494,13 @@ func _sync(delta: float) -> void:
 	if level.auto_run:
 		back += 1.82 * maxf(0.0, _eye_height - 239.0)
 	camera3.position = Vector3(lateral*.32,_eye_height,-feet.x+back)
+	if level.auto_run and (level.finished or _fiesta_reveal > 0.0):
+		# Swing clear of Amor's painted arch to see the handoff on the quay.
+		# Replay immediately restores the running camera at the florist.
+		_fiesta_reveal = minf(1.0, _fiesta_reveal + delta / .52) if level.finished else 0.0
+		var reveal := smoothstep(0.0, 1.0, _fiesta_reveal)
+		camera3.position += Vector3(105, 105, -68) * reveal
+		camera3.rotation_degrees = Vector3(-8.0 - 20.0 * reveal, 16.0 * reveal, 0)
 	for source in _surfaces:
 		var ship: Craft = _surfaces[source]
 		var lane := float(level.depth.lane_at(source))

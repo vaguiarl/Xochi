@@ -58,16 +58,12 @@ func prepare(id: String, title: String, center: Vector2, drift: Vector2, span: f
 	var scale_factor := width / (painting_size.x * 0.97)
 	painted_size = painting_size * scale_factor
 	painted_origin = Vector2(-painted_size.x / 2, -472.0 * scale_factor)
-	roof_y = -305.0 * scale_factor
-	roof_span = Vector2(-0.042, 0.255) * painted_size.x
 	var roof := CollisionShape2D.new()
 	roof.name = "Canopy"
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(roof_span.y - roof_span.x, 8)
-	roof.shape = shape
-	roof.position = Vector2((roof_span.x + roof_span.y) * 0.5, roof_y + 4)
+	roof.shape = RectangleShape2D.new()
 	roof.one_way_collision = true
 	add_child(roof)
+	set_canopy(Vector2(-0.042, 0.255) * painted_size.x, 305.0 * scale_factor)
 	position = at_time(0)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if can_stroke:
@@ -76,6 +72,15 @@ func prepare(id: String, title: String, center: Vector2, drift: Vector2, span: f
 		var boatman := preload("res://scripts/salta_boatman.gd").new()
 		boatman.position = Vector2(-width * .38, 0)
 		add_child(boatman)
+
+func set_canopy(span: Vector2, height: float) -> void:
+	# The painted 3D roof, its supports and the physical landing all use these dimensions.
+	roof_span = span
+	roof_y = -height
+	var roof: CollisionShape2D = get_node("Canopy")
+	var shape: RectangleShape2D = roof.shape
+	shape.size = Vector2(span.y - span.x, 8)
+	roof.position = Vector2((span.x + span.y) * 0.5, roof_y + 4)
 
 func _atlas_uv(region: Rect2, source_size: Vector2, column: int) -> Rect2:
 	# One original neighboring texel on each side preserves bilinear samples at the edges.

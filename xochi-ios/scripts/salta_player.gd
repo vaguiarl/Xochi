@@ -14,6 +14,7 @@ const STEER_RADIUS := 70.0
 const STEER_DEADZONE := 8.0
 const FLICK_WINDOW := 0.11
 const REPLANT_TIME := 0.25
+const FLICK_RESET_DISTANCE := 24.0
 const DECK_HOP_SPEED := -170.0
 const JADE_BOOST_SECONDS := 0.70
 const JADE_BOOST_SPEED := RUN_SPEED * 0.45
@@ -33,6 +34,7 @@ var canal_gesture_axis := Vector2.ZERO
 # One sample per physics tick. The time check also handles slower tick rates.
 var _stroke_samples := PackedVector3Array()
 var _sample_index := 0
+var _flick_peak_y := 0.0
 var _replant_axis := Vector2.ZERO
 var _lifted_at := -1.0
 var _shake_left := 0.0
@@ -146,6 +148,14 @@ func _drag_touch(pos: Vector2) -> void:
 			_touch_running = absf(old_speed) > WALK_SPEED
 		return
 	_touch_position = pos
+	if auto_run and _touch_jumped:
+		# Follow the rest of this upstroke. A pull is measured from its tip.
+		if pos.y < _flick_peak_y:
+			_touch_origin.y += pos.y - _flick_peak_y
+			_flick_peak_y = pos.y
+		elif pos.y - _flick_peak_y >= FLICK_RESET_DISTANCE:
+			_touch_jumped = false
+			_reset_stroke_samples()
 	var displacement := pos - _touch_origin
 	if displacement.length() >= TAP_DISTANCE:
 		_touch_used = true
@@ -163,10 +173,16 @@ func _drag_touch(pos: Vector2) -> void:
 		var aim := _steer_from(from - _touch_origin)
 		if aim.length() < 0.25 and _clock - _lifted_at <= REPLANT_TIME:
 			aim = _replant_axis
-		if aim.length() >= 0.25:
-			canal_gesture_axis = aim
+		if auto_run or aim.length() >= 0.25:
 			var radius := lerpf(STEER_DEADZONE, STEER_RADIUS, aim.length())
-			_touch_origin = pos - Vector2(aim.x, -aim.y).normalized() * radius
+			var offset := Vector2(aim.x, -aim.y).normalized() * radius
+			canal_gesture_axis = aim
+			if auto_run:
+				# Remove the upward jump stroke and keep the sideways aim.
+				offset.x = clampf(offset.x + stroke.x, -STEER_RADIUS, STEER_RADIUS)
+				canal_gesture_axis = _steer_from(offset)
+				_flick_peak_y = pos.y
+			_touch_origin = pos - offset
 		_touch_used = true
 		_touch_swiped = true
 		_touch_jumped = true

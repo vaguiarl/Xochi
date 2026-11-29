@@ -95,9 +95,20 @@ final class FirstJumpTests: XCTestCase {
                     withVelocity: .fast, thenHoldForDuration: 0.40)
         Thread.sleep(forTimeInterval: 1.35)
         let crossing = XCUIScreen.main.screenshot()
+        // Send the roof gesture while the boats are still approaching. OCR
+        // runs after the input so its latency cannot change takeoff timing.
+        Thread.sleep(forTimeInterval: 0.70)
+        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: -26, dy: -54)),
+                    withVelocity: .fast, thenHoldForDuration: 0.37)
         attach("Jade Run riding the moving boats after one sideways steer", snapshot: crossing)
-        let seconds = try XCTUnwrap(clockSeconds(from: crossing))
-        XCTAssertGreaterThanOrEqual(seconds, 1.7)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(clockSeconds(from: crossing)), 1.7)
+        let replay = try findCaption("race again")
+        attach("Dahlias delivered and the fiesta still visible")
+        game.coordinate(withNormalizedOffset: replay).tap()
+        Thread.sleep(forTimeInterval: 0.4)
+        let restarted = XCUIScreen.main.screenshot()
+        XCTAssertGreaterThan(try XCTUnwrap(clockSeconds(from: restarted)), 0.0)
+        attach("Race again starts the next run in one tap", snapshot: restarted)
     }
 
     func testFreshQuayJumpAndSteer() throws {
