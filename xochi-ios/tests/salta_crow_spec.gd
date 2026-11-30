@@ -82,6 +82,8 @@ func crossing() -> void:
 	if not check(level.crow_catches == 0 and level.misses == 0 and standing_on(launch), "Replay must reset the encounter"): return
 	await walk_to(325)
 	await next_cue(crow, &"dive")
+	# Let the crow commit to its pass before the second tap clears its back.
+	while crow.state == &"dive" and crow.state_time < .30: await step()
 	await leap(fiesta, -55, true, 12)
 	if not check(level.crow_catches == 0 and level.misses == 0 and hyper_jumps == 0,
 			"A second ordinary tap should clear the same incoming dive"): return

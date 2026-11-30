@@ -46,7 +46,6 @@ func _place_reunion(at: Vector2) -> void:
 
 func _ready() -> void:
 	super()
-	_use_canal_controls(true)
 	_set_canal_view(true)
 	_prepare_side_art()
 	if DisplayServer.get_name() == "headless": return
@@ -94,7 +93,6 @@ func _process(delta: float) -> void:
 func _course_tick(_delta: float) -> void:
 	if not delivery_started or not player.is_on_floor(): return
 	var floor_body := depth.standing_surface()
-	var feet := Vector2(player.position.x, depth.lateral)
 	match delivery_leg:
 		0, 2:
 			var id := delivery_boat_ids[delivery_leg >> 1]
@@ -102,13 +100,17 @@ func _course_tick(_delta: float) -> void:
 			if floor_body == boat and (id not in roof_pickups or boat.on_roof(player.position)):
 				_exchange()
 		1:
-			if floor_body == quays[1] and delivery_counters[0].has_point(feet):
+			if floor_body == quays[1] and _at_counter(delivery_counters[0]):
 				_exchange()
 				checkpoint = checkpoint_quays[floor_body]
 		3:
-			if floor_body == quays.back() and delivery_counters[1].has_point(feet):
+			if floor_body == quays.back() and _at_counter(delivery_counters[1]):
 				_exchange()
 				_finish()
+
+func _at_counter(counter: Rect2) -> bool:
+	var across: float = depth.lateral if depth.active else counter.get_center().y
+	return counter.has_point(Vector2(player.position.x, across))
 
 func _exchange() -> void:
 	delivery_leg += 1

@@ -1,11 +1,10 @@
 extends "res://tests/jade_route_spec.gd"
-## Replay the same shipping control sequence and compare every physics tick.
-## The phase table is also checked by tests/physics/Perspective.lean.
-var reference: Array[Array] = []
-var trial := ""
-var frame := 0
+## A cut preserves the live world on the frame of the tap. The next frame
+## uses the selected layout. The phase table is checked by Perspective.lean.
+var observe_race := false
+var race_ticks := 0
 var flipped := {}
-var trace_failed := false
+var cut_failed := false
 
 func _initialize() -> void:
 	open_test_profile("Xochi-QA-camera-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()], true)
@@ -29,7 +28,7 @@ func state() -> Array:
 			player._jump_buffer, player.jade_boost_fraction, level.checkpoint, level.misses,
 			level.auto_run_started, level.delivery_started, level.delivery_leg, level.delivery_elapsed,
 			level.finished, level.retrying, foes, player._touch_index, player._secondary_index,
-			player.canal_gesture_axis, level.hud.stick_finger]
+			level.hud.stick_finger]
 
 func camera_tap() -> bool:
 	var before := state()
@@ -124,60 +123,44 @@ func phase_table() -> void:
 	print("[ViewTable] ", " ".join(cells))
 
 func step() -> void:
-	if trial == "":
-		await super()
-		return
-	if trial == "mixed" and not trace_failed:
-		# Some taps land while the world thumb is down and others after a
-		# flick has lifted it. Enter both views on the roof and in flight.
+	if observe_race and not cut_failed:
 		var moment := ""
-		if frame == 12 and player._touch_index == 0: moment = "steer"
+		if race_ticks == 12 and player._touch_index == 0: moment = "steer"
 		elif not player.is_on_floor() and not player._air_jump_available: moment = "air"
 		elif level.crows[0].defeated and not player.is_on_floor(): moment = "stomp"
 		elif level.delivery_leg == 3 and level.depth.standing_surface() == level.boats.amor: moment = "roof"
-		elif frame == 1340: moment = "approach"
+		elif race_ticks == 1340: moment = "approach"
 		if moment != "" and not flipped.has(moment):
 			flipped[moment] = true
-			if not camera_tap(): trace_failed = true
+			# Capture both directions at this exact gameplay state. A separate
+			# thumb-driven side crossing in side_rows_spec advances side physics.
+			cut_failed = not camera_tap() or not camera_tap()
+		race_ticks += 1
 	await super()
-	var sample := state()
-	if trial == "reference": reference.append(sample)
-	elif not trace_failed and (frame >= reference.size() or sample != reference[frame]):
-		trace_failed = true
-		check(false, "The %s camera trial diverged from the canal run at physics tick %d" % [trial, frame])
-	frame += 1
-
-func helmet_race(mode: String) -> bool:
-	await enter("res://jade_run.tscn")
-	if not check(level.depth.active and not level.manual_view, "Fresh Jade Run starts in canal view"): return false
-	if mode == "side":
-		if not check_cancelled_touch() or not camera_tap(): return false
-		if not check(not level.auto_run_started and not level.music.playing, "The camera cannot start the race"): return false
-	await wait_at_florist()
-	player.jumped.connect(func(hyper: bool):
-		if hyper: hyper_jumps += 1
-		else: jumps += 1)
-	frame = 0
-	trial = mode
-	var elapsed := await race(true)
-	trial = ""
-	if trace_failed or elapsed <= 0: return false
-	return check(reference.size() == frame and level.finished and level.crows[1].defeated,
-			"Both helmets and the delivery must finish on the same tick in " + mode)
 
 func run() -> void:
 	root.size = Vector2i(1560, 720) if "--wide" in OS.get_cmdline_user_args() else Vector2i(1280, 720)
 	await enter("res://jade_run.tscn")
 	await phase_table()
-	for mode in ["reference", "side", "mixed"]:
-		if not await helmet_race(mode): return
-	if not check(flipped.size() == 5, "Exercise a held steer, spent air jump, stomp, flower roof and final approach: %s" % flipped): return
+	await enter("res://jade_run.tscn")
+	if not check_cancelled_touch() or not camera_tap() or not camera_tap(): return
+	if not check(not level.auto_run_started and not level.music.playing, "The camera cannot start the race"): return
+	await wait_at_florist()
+	player.jumped.connect(func(hyper: bool):
+		if hyper: hyper_jumps += 1
+		else: jumps += 1)
+	observe_race = true
+	var elapsed := await race(true)
+	observe_race = false
+	if cut_failed or elapsed <= 0: return
+	if not check(level.finished and level.crows[1].defeated and flipped.size() == 5,
+			"Finish both helmets and switch mid-steer, air jump, stomp, roof and approach: %s" % flipped): return
 	if not check(not level.hud.view_button.is_visible_in_tree(), "The fiesta keeps the result buttons in front"): return
 	tap("Replay", 0)
 	await step()
 	var chosen: bool = level.depth.active
 	var song: AudioStreamPlayback = level.music.get_stream_playback()
-	if not check(not chosen and level.auto_run_started and level.manual_view, "One-tap replay keeps the chosen side view"): return
+	if not check(chosen and level.auto_run_started and level.manual_view, "One-tap replay keeps the chosen canal view"): return
 	await miss_and_return(song)
 	if not check(level.manual_view and level.depth.active == chosen, "A real water miss preserves the view and music"): return
 	tap("Menu", 0)
@@ -191,7 +174,7 @@ func run() -> void:
 		if not check(level.depth.active and level.hud.view_button.is_visible_in_tree(), "Discover the switch on " + path): return
 		if level.mixed_delivery and not await override_trenza_turn(): return
 		if not camera_tap() or not camera_tap(): return
-	print("[SwitchReplay] PASS %d identical physics ticks on each of three two-helmet deliveries, plus splash, replay and four other routes." % reference.size())
+	print("[SwitchReplay] PASS 10 live cuts during a %d-tick two-helmet race, plus splash, replay and four other routes." % race_ticks)
 	level.queue_free()
 	for i in 14:
 		OS.delay_msec(16)

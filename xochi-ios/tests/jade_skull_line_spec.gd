@@ -18,7 +18,9 @@ func run() -> void:
 	var rejoined := false
 	for tick in 1680:
 		var x := player.position.x
-		if x < 1070:
+		if not level.depth.active:
+			lift() # The side-view rebound has no row-steering input.
+		elif x < 1070:
 			if tick == 0:
 				press(ANCHOR, true)
 				drag(ANCHOR + Vector2.RIGHT * 74)

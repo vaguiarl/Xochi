@@ -1,7 +1,7 @@
 extends RefCounted
 ## Salta's longitudinal track and jump remain in its existing 2D physics world.
-## This second horizontal axis controls which of those painted surfaces can
-## actually support Xochi. Camera changes never reload or reposition her body.
+## In the rear camera the player steers across the canal. The side camera
+## plays on a flat plane and carries the rider's painted row between decks.
 const Crow := preload("res://scripts/salta_crow.gd")
 const CANOPY_WIDTH := .78
 const FOOT_EDGE := 5.0
@@ -9,10 +9,12 @@ const BANK := 235.0
 const STRAFE_SPEED := 235.0
 const STRAFE_ACCEL := 1300.0
 const STRAFE_BRAKE := 1550.0
+const SIDE_FOLLOW_SPEED := 600.0
 
 var active := false # Which view is on screen.
 var lanes_enabled := false # Shared by both views.
 var lateral := 0.0
+var previous_lateral := 0.0
 var lateral_velocity := 0.0
 var _stick := Vector2.ZERO
 var _level
@@ -70,7 +72,7 @@ func _lane(body: Node, seconds_ahead := 0.0) -> Vector2:
 	return Vector2(0, 45)
 
 func on_lane(body: Node) -> bool:
-	if not lanes_enabled: return true
+	if not lanes_enabled or not active: return true
 	var section := _lane(body)
 	return absf(lateral - section.x) <= section.y + FOOT_EDGE
 
@@ -83,23 +85,14 @@ func enable_lanes() -> void:
 
 func steer(lateral_axis: float, forward_axis: float) -> void:
 	_stick = Vector2(lateral_axis, forward_axis).limit_length(1) if lanes_enabled else Vector2.ZERO
-	if lanes_enabled:
+	if lanes_enabled and active:
 		_set_forward(_stick.y)
 
 func _set_forward(axis: float) -> void:
-	if _level.auto_run:
-		if not _level.auto_run_started:
-			axis = 0.0
-		elif axis > -0.4:
-			axis = 1.0
-		elif axis >= -0.8:
-			axis = 0.0
-		else:
-			# A moderate pull holds position, a deep pull backs up to recover.
-			axis = -inverse_lerp(0.8, 1.0, -axis)
-	_player.set_pad_direction(axis if _player.active else 0.0)
+	_player.set_pad_direction(_player.auto_stride(axis) if _player.active else 0.0)
 
 func before_physics(delta: float) -> void:
+	previous_lateral = lateral
 	if not lanes_enabled or not _player.active or _level.retrying: return
 	# Longitudinal motion is carried by the physical deck. Carry its
 	# cross-canal step as well while the rider has grounded feet on it.
@@ -110,23 +103,25 @@ func before_physics(delta: float) -> void:
 			lateral += ride.cross_offset_at(ride.clock + delta) - ride.cross_offset_at(ride.clock)
 	var world_steering: bool = _player.one_hand_controls or (_level.auto_run and _player._touch_swiped)
 	var steering: Vector2 = _player.canal_gesture_axis if world_steering else _stick
-	var axis := steering.x
-	if not _player.canal_controls:
-		# The authored side controls have one movement axis. Follow the
-		# crossing's approach line while the player runs and jumps.
+	if active:
+		var axis := steering.x
+		if is_zero_approx(axis) and not _player._keyboard_blocked:
+			var right := Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)
+			var left := Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A)
+			axis = float(right) - float(left)
+		var rate := STRAFE_BRAKE if is_zero_approx(axis) else STRAFE_ACCEL
+		lateral_velocity = move_toward(lateral_velocity, axis * STRAFE_SPEED, rate * delta)
+		lateral = clampf(lateral + lateral_velocity * delta, -BANK, BANK)
+		if absf(lateral) >= BANK and signf(lateral_velocity) == signf(lateral):
+			lateral_velocity = 0
+		_set_forward(steering.y)
+	else:
+		# Only the painted row moves. Horizontal movement and the whole jump
+		# stay in the original physics world, even when the camera turns.
 		var approach := _guided_lane()
-		axis = clampf((approach - lateral) * 7.0 / STRAFE_SPEED, -1.0, 1.0)
-	elif is_zero_approx(axis) and not _player._keyboard_blocked:
-		var right := Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)
-		var left := Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A)
-		axis = float(right) - float(left)
-	var target_speed := axis * STRAFE_SPEED
-	var rate := STRAFE_BRAKE if is_zero_approx(axis) else STRAFE_ACCEL
-	lateral_velocity = move_toward(lateral_velocity, target_speed, rate * delta)
-	lateral = clampf(lateral + lateral_velocity * delta, -BANK, BANK)
-	if absf(lateral) >= BANK and signf(lateral_velocity) == signf(lateral):
-		lateral_velocity = 0
-	if _player.canal_controls: _set_forward(steering.y)
+		var next := move_toward(lateral, approach, minf(SIDE_FOLLOW_SPEED, absf(approach - lateral) * 13.0) * delta)
+		lateral_velocity = (next - lateral) / delta
+		lateral = next
 	_update_colliders(false)
 	if _level.near_deck_hops and _player.can_hop_to_deck():
 		_try_deck_hop(ride if ride != null else standing_surface())
@@ -149,11 +144,19 @@ func _try_deck_hop(source: PhysicsBody2D) -> void:
 		var flight := 0.58 + dy / 205.0
 		var landing: Vector2 = boat.at_time(boat.clock + flight) if not boat.frozen else boat.position
 		var landing_x := feet.x + _player.velocity.x * flight
-		if absf(landing_x - landing.x) > boat.width * 0.5 - 18.0: continue
-		var lane_width := half_width(boat) - FOOT_EDGE
-		# A crossing hull may still be approaching this lane at takeoff.
-		if absf(lateral - lane_at(boat, flight)) > lane_width: continue
-		_player.hop_to_deck()
+		var half_deck: float = boat.width * 0.5 - 18.0
+		var longer_boarding_hop := false
+		if (landing_x < landing.x - half_deck and not active and _level.flower_delivery
+				and _level.delivery_index == 0 and source == _level.quays[0] and boat.boat_id == "fiesta"):
+			# La Fiesta can recede beyond the walking arc while the tutorial
+			# promises a single swipe. Push off a little higher on this quay.
+			flight = 0.73 + dy / 262.0
+			landing = boat.at_time(boat.clock + flight) if not boat.frozen else boat.position
+			landing_x = feet.x + _player.velocity.x * flight
+			longer_boarding_hop = true
+		if absf(landing_x - landing.x) > half_deck: continue
+		if active and absf(lateral - lane_at(boat, flight)) > half_width(boat) - FOOT_EDGE: continue
+		_player.hop_to_deck(longer_boarding_hop)
 		return
 
 func reset_to_checkpoint() -> void:
@@ -165,6 +168,7 @@ func reset_to_checkpoint() -> void:
 			support = quay
 			break
 	lateral = lane_at(support)
+	previous_lateral = lateral
 	if lanes_enabled:
 		_player.set_pad_direction(0)
 		_update_colliders(true)
@@ -173,12 +177,12 @@ func ground_y_at(x: float, z: float, feet_y := -INF) -> float:
 	var floor_y: float = _level.WATER_LINE
 	for body: PhysicsBody2D in _surface_lanes:
 		var lane := _lane(body)
-		if absf(z - lane.x) > lane.y + FOOT_EDGE: continue
+		if active and absf(z - lane.x) > lane.y + FOOT_EDGE: continue
 		var span := _longitudinal_span(body)
 		if x < span.x or x > span.y: continue
 		var deck := body.position.y
 		if deck >= feet_y - 6: floor_y = minf(floor_y, deck)
-		if _boat_roofs.has(body) and absf(z - lane.x) <= lane.y * CANOPY_WIDTH + FOOT_EDGE:
+		if _boat_roofs.has(body) and not _roof_original.get(_boat_roofs[body], false) and (not active or absf(z - lane.x) <= lane.y * CANOPY_WIDTH + FOOT_EDGE):
 			var roof_span: Vector2 = body.roof_span
 			var local_x := x - body.position.x
 			var roof_y: float = deck + body.roof_y
@@ -190,7 +194,7 @@ func _update_colliders(force: bool) -> void:
 	for body: PhysicsBody2D in _surface_lanes:
 		var lane := _lane(body)
 		var offset := absf(lateral - lane.x)
-		var allow := offset <= lane.y + FOOT_EDGE
+		var allow := not active or offset <= lane.y + FOOT_EDGE
 		if allow and _excluded.has(body) and not force:
 			# Sliding in from the side below a deck must not pop Xochi onto it.
 			var span := _longitudinal_span(body)
@@ -206,7 +210,7 @@ func _update_colliders(force: bool) -> void:
 			_excluded.erase(body)
 		if _boat_roofs.has(body):
 			var roof: CollisionShape2D = _boat_roofs[body]
-			var disabled: bool = _roof_original.get(roof, false) or offset > lane.y * CANOPY_WIDTH + FOOT_EDGE
+			var disabled: bool = _roof_original.get(roof, false) or (active and offset > lane.y * CANOPY_WIDTH + FOOT_EDGE)
 			if roof.disabled != disabled: roof.disabled = disabled
 
 func _longitudinal_span(body: PhysicsBody2D) -> Vector2:
@@ -214,7 +218,7 @@ func _longitudinal_span(body: PhysicsBody2D) -> Vector2:
 	return Vector2(left, left + body.width)
 
 func standing_surface() -> PhysicsBody2D:
-	if not _player.is_on_floor(): return null
+	if not _player.moved_since_reset or not _player.is_on_floor(): return null
 	for i in _player.get_slide_collision_count():
 		var hit := _player.get_slide_collision(i)
 		var body := hit.get_collider() as PhysicsBody2D
@@ -242,7 +246,7 @@ func _guided_lane() -> float:
 		var span := _longitudinal_span(body)
 		if x < span.x or x > span.y: continue
 		var height := body.position.y
-		if _boat_roofs.has(body):
+		if _boat_roofs.has(body) and not _roof_original.get(_boat_roofs[body], false):
 			var roof: Vector2 = body.roof_span
 			var roof_y: float = height + body.roof_y
 			var local_x := x - body.position.x

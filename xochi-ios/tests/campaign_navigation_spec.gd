@@ -159,7 +159,8 @@ func play_intro() -> void:
 	await leap(amor, -58)
 	await walk_to(amor.position.x + 38)
 	await leap(luna, -20)
-	await walk_to(luna.position.x + 52)
+	# Leave from the middle of Luna's canopy to pass above the arrival moth.
+	await walk_to(luna.position.x + 24)
 	await leap(arrival, 70)
 	run_direction(1)
 	for i in 100:

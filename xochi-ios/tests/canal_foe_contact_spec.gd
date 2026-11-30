@@ -30,6 +30,7 @@ func run() -> void:
 		if not await body_contact(foe, kind, "descending side", Vector2(47, 5), Vector2(-470, 135)): return
 		if not await other_lane(foe, kind): return
 		if not await safe_boat(foe, kind): return
+		if not painted_helmet(foe, kind): return
 	song = null
 	level.music.stop()
 	level.effect.stop()
@@ -125,3 +126,25 @@ func safe_boat(foe: Node2D, kind: StringName) -> bool:
 	for frame in 4: await step()
 	return check(level.depth.standing_surface() == boat and not foe.defeated and level.misses == 0,
 			"Standing on the trajinera should keep Xochi safe when %s passes" % kind)
+
+
+func painted_helmet(foe: Node2D, kind: StringName) -> bool:
+	level.replay()
+	level.toggle_canal_view()
+	var side = level.side_stage
+	var rider_lane: float = minf(level.depth.lane_at(foe) + 160.0, level.depth.BANK)
+	place_player(foe.position, Vector2.DOWN * 240.0, rider_lane)
+	level.depth.previous_lateral = rider_lane
+	foe.previous_position = foe.position
+	side.sync()
+	if not check(not level._touch_flyer(foe, player.position + Vector2.UP * 30.0, kind),
+			"Separated side-view paintings of Xochi and %s should pass each other" % kind): return false
+	# Use the actual drawing transforms to place a descending footfall across
+	# the painted top, deliberately keeping the two actors in different rows.
+	var portrait: Node2D = side.slices[foe]
+	var rider: Node2D = side.slices[player]
+	var top := portrait.to_global(foe.position + Vector2.DOWN * foe.TOP)
+	var from := rider.to_local(top + Vector2.UP * 7.0)
+	player.position = rider.to_local(top + Vector2.DOWN * 7.0)
+	return check(level._touch_flyer(foe, from, kind) and foe.defeated and level.misses == 0
+			and player.velocity.y < 0.0, "Crossing %s's painted head should rebound in side view" % kind)

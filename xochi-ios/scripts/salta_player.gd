@@ -16,6 +16,7 @@ const FLICK_WINDOW := 0.11
 const REPLANT_TIME := 0.25
 const FLICK_RESET_DISTANCE := 24.0
 const DECK_HOP_SPEED := -170.0
+const FIRST_BOARDING_HOP_SPEED := -235.0
 const JADE_BOOST_SECONDS := 0.70
 const JADE_BOOST_SPEED := RUN_SPEED * 0.45
 
@@ -40,6 +41,7 @@ var _lifted_at := -1.0
 var _shake_left := 0.0
 var _pollen_left := 0.0
 var _launch_age := 1.0
+var moved_since_reset := false
 var supporting_boat: PolingBoat
 var _pole_carry := 0.0
 var dance_phase := -1.0
@@ -73,6 +75,20 @@ func set_pad_direction(direction: float) -> void:
 	_pad_axis = clampf(direction, -1.0, 1.0)
 
 
+func auto_stride(axis: float) -> float:
+	if not auto_run: return axis
+	if not auto_run_started: return 0.0
+	if axis > -0.4: return 1.0
+	if axis >= -0.8: return 0.0
+	return -inverse_lerp(0.8, 1.0, -axis)
+
+
+func _side_drive() -> float:
+	if not auto_run: return _touch_direction if one_hand_controls else _pad_axis
+	var steering_touch := _touch_index != -1 and (one_hand_controls or _touch_swiped)
+	return auto_stride(canal_gesture_axis.x if steering_touch else _pad_axis)
+
+
 func clear_input() -> void:
 	_pad_axis = 0.0
 	canal_gesture_axis = Vector2.ZERO
@@ -84,21 +100,26 @@ func clear_input() -> void:
 func change_gesture_view(rear: bool) -> void:
 	if rear == canal_controls: return
 	var forward := canal_gesture_axis.y if canal_controls else _touch_direction
+	if auto_run and not canal_controls: forward = canal_gesture_axis.x
 	canal_controls = rear
+	_pad_axis = 0.0
 	canal_gesture_axis = Vector2.ZERO
 	_replant_axis = Vector2.ZERO
-	if not one_hand_controls or _touch_index == -1: return
+	if _touch_index == -1 or not (one_hand_controls or auto_run): return
+	var reach := signf(forward) * lerpf(STEER_DEADZONE, STEER_RADIUS, absf(forward))
 	# Rotate the gesture's origin with the course. A thumb that stays down
 	# keeps its current forward drive while the camera dissolves around it.
 	if rear:
 		canal_gesture_axis = Vector2(0, forward)
-		_touch_origin = _touch_position + Vector2.DOWN * forward * STEER_RADIUS
+		_touch_origin = _touch_position + Vector2.DOWN * reach
 		_touch_direction = 0
-		_reset_stroke_samples()
 	else:
+		if auto_run: canal_gesture_axis.x = forward
 		_touch_direction = forward
 		_touch_running = not is_zero_approx(forward)
-		_touch_origin = _touch_position - Vector2.RIGHT * forward * STEER_RADIUS
+		_touch_origin = _touch_position - Vector2.RIGHT * reach
+	_flick_peak_y = _touch_position.y
+	_reset_stroke_samples()
 
 
 func _begin_touch(index: int, pos: Vector2) -> void:
@@ -116,7 +137,7 @@ func jump_normal(from_guidance := false) -> void:
 
 
 func _end_touch(released_on_world := false) -> void:
-	_replant_axis = canal_gesture_axis if released_on_world and canal_controls else Vector2.ZERO
+	_replant_axis = canal_gesture_axis if released_on_world and (canal_controls or auto_run) else Vector2.ZERO
 	_lifted_at = _clock if not _replant_axis.is_zero_approx() else -1.0
 	canal_gesture_axis = Vector2.ZERO
 	super(released_on_world)
@@ -129,12 +150,13 @@ func _reset_stroke_samples() -> void:
 
 func _advance_touch(delta: float) -> void:
 	super(delta)
-	if (one_hand_controls or auto_run) and canal_controls and _touch_index != -1:
+	if (auto_run or (one_hand_controls and canal_controls)) and _touch_index != -1:
 		_stroke_samples[_sample_index] = Vector3(_touch_position.x, _touch_position.y, _clock)
 		_sample_index = (_sample_index + 1) % _stroke_samples.size()
 
 
 func _steer_from(displacement: Vector2) -> Vector2:
+	if not canal_controls: displacement.y = 0.0
 	var length := displacement.length()
 	if length <= STEER_DEADZONE: return Vector2.ZERO
 	var strength := minf(1.0, (length - STEER_DEADZONE) / (STEER_RADIUS - STEER_DEADZONE))
@@ -142,7 +164,7 @@ func _steer_from(displacement: Vector2) -> Vector2:
 
 
 func _drag_touch(pos: Vector2) -> void:
-	if not (one_hand_controls or auto_run) or not canal_controls:
+	if not auto_run and not (one_hand_controls and canal_controls):
 		var old_speed := velocity.x
 		var had_jump := _touch_jumped
 		super(pos)
@@ -197,15 +219,19 @@ func _drag_touch(pos: Vector2) -> void:
 func can_hop_to_deck() -> bool:
 	if not active or not is_on_floor() or velocity.y < 0 or velocity.x < 145.0 or _jump_buffer > 0:
 		return false
-	var forward := _pad_axis
+	var forward := _pad_axis if canal_controls else _side_drive()
 	if not _keyboard_blocked:
-		if Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S): return false
-		if Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W): forward = 1.0
+		if canal_controls:
+			if Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S): return false
+			if Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W): forward = 1.0
+		else:
+			if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A): return false
+			if Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D): forward = 1.0
 	return forward >= 0.45
 
-func hop_to_deck() -> void:
-	# A short grounded takeoff leaves the normal midair flick available.
-	_takeoff(DECK_HOP_SPEED, false)
+func hop_to_deck(longer_boarding_hop := false) -> void:
+	# Both arcs take off from the ground and leave the midair flick available.
+	_takeoff(FIRST_BOARDING_HOP_SPEED if longer_boarding_hop else DECK_HOP_SPEED, false)
 
 func shake_off_water() -> void:
 	_shake_left = SHAKE_DURATION
@@ -221,7 +247,7 @@ func bounce_from_foe(jade_stomp := false) -> void:
 	_guided_jump_buffer = false
 	_launch_age = 0.0
 	_air_jump_flash = 0.28
-	if jade_stomp and auto_run_started and _pad_axis > 0:
+	if jade_stomp and auto_run_started and (_pad_axis if canal_controls else _side_drive()) > 0:
 		_jade_boost_left = JADE_BOOST_SECONDS
 		velocity.x = RUN_SPEED + JADE_BOOST_SPEED
 
@@ -241,6 +267,7 @@ func _on_salta_jump(_hyper: bool) -> void:
 
 
 func reset_at(pos: Vector2, has_reserve: bool = false) -> void:
+	moved_since_reset = false
 	auto_run_started = false
 	_jade_boost_left = 0.0
 	dance_phase = -1.0
@@ -276,13 +303,16 @@ func _physics_process(delta: float) -> void:
 	var gesture_axis := _touch_direction
 	var gesture_running := _touch_running
 	var touch_generation := _touch_generation
-	if _pad_axis != 0.0:
-		_touch_direction = _pad_axis
+	var side_runner := auto_run and not canal_controls
+	var using_drive := side_runner or _pad_axis != 0.0
+	if using_drive:
+		_touch_direction = _side_drive() if side_runner else _pad_axis
 		_touch_running = true
 	super(delta)
+	if active: moved_since_reset = true
 	if is_on_floor() and velocity.y >= 0.0:
 		_pole_carry = 0.0
-	if _pad_axis != 0.0 and _touch_generation == touch_generation:
+	if using_drive and _touch_generation == touch_generation:
 		_touch_direction = gesture_axis
 		_touch_running = gesture_running
 	_update_pose(delta)

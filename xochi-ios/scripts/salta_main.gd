@@ -154,18 +154,11 @@ func start_auto_run() -> void:
 func toggle_canal_view() -> void:
 	if depth == null or menu_open or finished or retrying or _opening_route: return
 	manual_view = true
-	_use_canal_controls(true)
 	_set_canal_view(not depth.active)
 
 func change_delivery_view(enabled: bool, animate := true) -> void:
 	if not mixed_delivery or manual_view or (depth.active == enabled and animate): return
-	_use_canal_controls(enabled)
 	_set_canal_view(enabled, animate)
-
-func _use_canal_controls(enabled: bool) -> void:
-	if player.canal_controls == enabled: return
-	hud.begin_perspective_handoff()
-	player.change_gesture_view(enabled)
 
 func _ensure_side_marks() -> void:
 	if side_stage: return
@@ -175,6 +168,9 @@ func _ensure_side_marks() -> void:
 	side_stage.build(self)
 
 func _set_canal_view(enabled: bool, dissolve := false) -> void:
+	if player.canal_controls != enabled:
+		hud.begin_perspective_handoff()
+		player.change_gesture_view(enabled)
 	if _view_dissolve:
 		_view_dissolve.kill()
 		_view_dissolve = null
@@ -310,9 +306,16 @@ func _over_open_water(x: float) -> bool:
 		if _in_canal_lane(quay) and x >= quay.position.x - 14.0 and x <= quay.position.x + quay.width + 14.0: return false
 	return true
 
+func _feet_for_flyer(foe: Node2D, feet: Vector2, previous := false) -> Vector2:
+	if side_stage and not depth.active:
+		return side_stage.feet_in_foe_row(feet, depth.previous_lateral if previous else depth.lateral, foe)
+	return feet
+
 func _touch_flyer(foe: FlyingFoe, previous_feet: Vector2, kind: StringName) -> bool:
 	if foe.defeated or not _in_canal_lane(foe): return false
-	match foe.contact(previous_feet, player.position, player.velocity.y > 0.0):
+	var from := _feet_for_flyer(foe, previous_feet, true)
+	var to := _feet_for_flyer(foe, player.position)
+	match foe.contact(from, to, player.velocity.y > 0.0):
 		FlyingFoe.Contact.STOMP:
 			foe.defeat()
 			ensemble.salute(player.position)
@@ -337,18 +340,21 @@ func _air_encounter(previous_feet: Vector2) -> void:
 	if not _over_open_water(feet.x): return
 	for flier in kites:
 		if not _in_canal_lane(flier): continue
-		if player.velocity.y > 0 and flier.can_bounce(previous_feet, feet):
+		var to := _feet_for_flyer(flier, feet)
+		if player.velocity.y > 0 and flier.can_bounce(_feet_for_flyer(flier, previous_feet, true), to):
 			flier.bounced()
 			ensemble.salute(feet)
 			player.bounce_from_foe()
 			_play_effect(AIR, -23)
 			return
-		if flier.threatens(feet):
+		if flier.threatens(to):
 			_miss(&"kite")
 			return
 	for moth in moths:
-		if _in_canal_lane(moth) and moth.puff_reaches(feet):
-			player.brush_pollen(moth.brush(feet))
+		if not _in_canal_lane(moth): continue
+		var to := _feet_for_flyer(moth, feet)
+		if moth.puff_reaches(to):
+			player.brush_pollen(moth.brush(to))
 			return
 
 func _jump_sound(hyper: bool) -> void:
@@ -388,6 +394,9 @@ func _physics_process(delta: float) -> void:
 			hud.refresh_direction()
 			_move_camera(0.0, true)
 		return
+	# Reset repositions the body, but Godot retains the preceding slide list
+	# until its next physics move. A replay on a deck must not pole it away.
+	if not player.moved_since_reset: return
 	_course_tick(delta)
 	if retrying or finished: return
 	if player.position.y >= WATER_LINE or player.position.x < -14:

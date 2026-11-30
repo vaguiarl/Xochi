@@ -132,16 +132,22 @@ func drive_delivery() -> void:
 	var amor = level.boats.amor
 	await approach_big_gap()
 	if wide:
+		await next_cue(level.calabrijas[0], &"swoop")
 		var takeoff_x := player.position.x
+		var sol = level.boats.sol
+		var short_x: float = sol.position.x + sol.width * .5 + 50.0
 		stick(1, 0)
 		jump()
 		for i in 125:
+			aim(short_x, 0)
 			await step()
 			if level.retrying: break
 		print("[Trenza] One jump splashed at x", roundi(player.position.x), " from x", roundi(takeoff_x),
 				"; Amor's stern was at ", roundi(amor.position.x - amor.width * .5))
 		await water_retry(level.quays[1], false, 2)
 		await approach_big_gap()
+	# Follow the skull as it drifts back from its sweeping pass.
+	await next_cue(level.calabrijas[0], &"recover")
 	await land(amor, 18, true)
 	await step()
 	if not check(level.delivery_leg == 3 and amor.on_roof(player.position), "Double-jump onto Amor's roof for the dahlias"): return

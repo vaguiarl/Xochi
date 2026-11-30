@@ -34,6 +34,13 @@ func project_point(point: Vector2, lane: float) -> Vector2:
 	var pivot := Vector2(level.camera.position.x, 548.0)
 	return pivot + (point - pivot) * scale_at(lane) - Vector2.DOWN * .56 * lane
 
+# Compare the painted rider and flier in one plane while preserving each
+# actor's existing local contact shapes (including the kite and pollen).
+func feet_in_foe_row(feet: Vector2, rider_lane: float, foe: Node2D) -> Vector2:
+	var lane: float = level.depth.lane_at(foe)
+	var pivot := Vector2(level.camera.position.x, 548.0)
+	return pivot + (project_point(feet, rider_lane) - project_point(pivot, lane)) / scale_at(lane)
+
 # Counterclockwise around a horizontal patch from its far left corner.
 func surface_polygon(body: Node2D, roof := false) -> PackedVector2Array:
 	var center: float = level.depth.lane_at(body)

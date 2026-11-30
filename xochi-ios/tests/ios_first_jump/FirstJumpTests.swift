@@ -110,46 +110,21 @@ final class FirstJumpTests: XCTestCase {
             let remaining = launch + seconds - ProcessInfo.processInfo.systemUptime
             if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
         }
-        // One horizontal nudge, then hands off. The old approach splashed
-        // and reset the race clock by the time this deck reaches the rider.
-        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 47, dy: 0)),
-                    withVelocity: .fast, thenHoldForDuration: 0.40)
-        // Tap while Xochi crosses to the first boat. Keep slow screen capture
-        // and OCR outside the short window for a physical takeoff on El Sol.
-        atLaunchTime(1.38)
-        camera.tap()
+        // In the side view a single thumb starts Jade Run. Xochi lines up the
+        // nearby decks herself. The only steering input below is a vertical jump.
+        thumb.tap()
         atLaunchTime(2.98)
-        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: -26, dy: -54)),
-                    withVelocity: .fast, thenHoldForDuration: 0.37)
-        atLaunchTime(4.25)
-        camera.tap()
-        // Carry the roof landing left across Mercado before the bank ends.
-        atLaunchTime(5.30)
-        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: -36, dy: 0)),
-                    withVelocity: .fast, thenHoldForDuration: 0.25)
+        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -54)),
+                    withVelocity: .fast, thenHoldForDuration: 0)
+        atLaunchTime(5.75)
         let carrying = XCUIScreen.main.screenshot()
         let carryingWords = try words(carrying).map(\.0)
         XCTAssertTrue(carryingWords.contains { $0.contains("carry the dahlias") })
         XCTAssertTrue(carryingWords.contains { $0.contains("canal view") }, "The flower pickup survived the side view")
         attach("Dahlias carried through Mercado in side view", snapshot: carrying)
-        camera.tap()
-        // Carry momentum across Lucero toward the right-hand pair of boats.
-        try waitForRaceTime(14.4)
-        // Read the clock once on the long crossing. Keep screenshot OCR out
-        // of the narrower final jump window and schedule both gestures from it.
-        let lucero = ProcessInfo.processInfo.systemUptime
-        func afterLucero(_ seconds: Double) {
-            let remaining = lucero + seconds - ProcessInfo.processInfo.systemUptime
-            if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
-        }
-        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 35, dy: 0)),
-                    withVelocity: .fast, thenHoldForDuration: 0.55)
-        // Leave the right-side boats and line up with the family on the broad
-        // Embarcadero. The receiving basket sits toward the middle of the quay.
-        afterLucero(20.45 - 14.4)
-        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: -28, dy: 0)),
-                    withVelocity: .fast, thenHoldForDuration: 0.16)
-        afterLucero(23.53 - 14.4)
+        // The rest of the chorus crosses both banks in side view. A timed
+        // flick at Azucena still matters because the final stretch is open water.
+        try waitForRaceTime(23.53)
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -56)),
                     withVelocity: .fast, thenHoldForDuration: 0)
         // Let this jump land. XCTest's wait-for-idle after a flick can last
@@ -195,7 +170,7 @@ final class FirstJumpTests: XCTestCase {
         camera.tap()
         _ = try findCaption("canal view")
         let steer = game.coordinate(withNormalizedOffset: CGVector(dx: 0.39, dy: 0.75))
-        let forward = steer.withOffset(CGVector(dx: -12, dy: -48))
+        let forward = steer.withOffset(CGVector(dx: 52, dy: 0))
         print("XOCHI_OS one-thumb slow drag at", Date().timeIntervalSince1970)
         steer.press(forDuration: 0.05, thenDragTo: forward, withVelocity: XCUIGestureVelocity(rawValue: 110),
                     thenHoldForDuration: 1.35)

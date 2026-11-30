@@ -225,7 +225,8 @@ func crossing() -> void:
 	await leap(amor, -58)
 	await walk_to(amor.position.x + 38)
 	await leap(luna, -20)
-	await walk_to(luna.position.x + 15)
+	# Give the second jump room to clear the moth at the arrival quay.
+	await walk_to(luna.position.x - 56)
 	await leap(arrival, 72, true, 12)
 	run_direction(1)
 	for frame in 150:

@@ -1,13 +1,12 @@
 /-!
 Run `lean --run tests/physics/Perspective.lean` from xochi-ios. The kernel
 checks the rules for a manual camera cut. The executable then compares the
-phase table with Godot and runs its same-input, two-helmet replay test.
+phase table with Godot and checks cuts during a two-helmet delivery.
 
 The world type includes Xochi's movement, jump budget and held gesture,
 the fate of boats and foes, the order, clock, score and live music playback.
-A physics tick is an arbitrary transition on that world. Its input has
-already been translated into game coordinates. Godot supplies the physics,
-finger hit testing, drawing and audio. The replay checks those boundaries.
+A cut preserves the current world. Subsequent physics ticks use the chosen
+control and collision layout. Godot checks actual touch, contacts and audio.
 -/
 namespace Xochi.Perspective
 
@@ -61,35 +60,20 @@ theorem two_taps (s : State α) (h : maySwitch p = true) :
 theorem chosen_view_survives_cue (s : State α) (h : maySwitch p = true) (v : View) :
     suggest v (tap p s) = tap p s := by simp [suggest, tap, h]
 
-inductive Event (α : Type)
-  | button
-  | cue (view : View)
-  | tick (advance : α → α)
+-- A cut never spends a jump, moves a rider, restarts a song or advances time.
+theorem tap_world (p : Phase) (s : State α) : (tap p s).world = s.world := by
+  unfold tap
+  split <;> rfl
 
-def step (phase : α → Phase) (s : State α) : Event α → State α
-  | .button => tap (phase s.world) s
-  | .cue v => suggest v s
-  | .tick f => { s with world := f s.world }
+-- Physics takes the active view as well as the world. In particular, a
+-- post-cut landing may succeed when the old view required a lateral steer.
+def tick (advance : View → α → α) (s : State α) : State α :=
+  { s with world := advance s.view s.world }
 
-def worldStep (w : α) : Event α → α
-  | .tick f => f w
-  | _ => w
-
-theorem project_step (phase : α → Phase) (s : State α) (e : Event α) :
-    (step phase s e).world = worldStep s.world e := by
-  cases e with
-  | tick f => rfl
-  | button => simp [step, tap, worldStep]; split <;> rfl
-  | cue v => simp [step, suggest, worldStep]; split <;> rfl
-
--- At every prefix of a race, inserting a button/cue leaves all gameplay
--- results equal to running just the ticks. A tick may itself land, stomp,
--- deliver, splash, reset the course, or advance the recording.
-theorem project_run (phase : α → Phase) (s : State α) (events : List (Event α)) :
-    (events.foldl (step phase) s).world = events.foldl worldStep s.world := by
-  induction events generalizing s with
-  | nil => rfl
-  | cons e es ih => simp only [List.foldl_cons, ih, project_step]
+theorem tick_after_cut (advance : View → α → α) (p : Phase) (s : State α)
+    (h : maySwitch p = true) :
+    (tick advance (tap p s)).world = advance (other s.view) s.world := by
+  simp [tick, tap, h]
 
 def table : String := Id.run do
   let phases := [Phase.ready, .playing, .paused, .splash, .result, .leaving]
@@ -108,4 +92,4 @@ def main : IO Unit := do
       lines.any (·.startsWith "[SwitchReplay] PASS") do
     throw (IO.userError s!"Perspective rules disagree with the running game.\n{result.stdout}\n{result.stderr}")
   IO.println Xochi.Perspective.table
-  IO.println "Lean phase table and Godot race replays agree."
+  IO.println "Lean phase table and live camera cuts agree."

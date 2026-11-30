@@ -4,7 +4,8 @@ import Std
 From xochi-ios run `lean --run tests/physics/SideRows.lean`.
 Lane increases from the front bank to the back bank. These exact rational
 formulas describe the side projection. The executable compares their
-samples to the live renderer and plays the first cross-row jump twice.
+samples to the live renderer. A single thumb crosses real decks, switches
+in flight and jumps short of the quay.
 The physics engine supplies support contacts, steering and jump impulses.
 -/
 namespace Xochi.SideRows
@@ -39,8 +40,7 @@ theorem farther_is_higher {feet near far : Rat} (zone : 123 ≤ feet) (h : near 
   grind
 
 -- At a fixed deck elevation, the projected strip exactly represents the
--- physical lane interval. A projected horizontal overlap alone cannot
--- expand the set of lanes in which this deck can support a landing.
+-- visual row interval. The side physics below admits every row.
 theorem between_edges_iff_on_lane (height left rider right : Rat) (deck : 123 ≤ height) :
     (screenY height right ≤ screenY height rider ∧ screenY height rider ≤ screenY height left) ↔
     (left ≤ rider ∧ rider ≤ right) := by
@@ -60,6 +60,21 @@ theorem between_edges_iff_on_lane (height left rider right : Rat) (deck : 123 �
         grind
   rw [reflect, reflect]
   exact and_comm
+
+-- The game checks the physical longitudinal span and contact height. The
+-- rear view also checks the painted row of the deck/roof. Take those common
+-- contact checks as a premise so this rule does not promise distant catches.
+def acceptsContact (rear contact onRow : Bool) : Bool :=
+  contact && (!rear || onRow)
+
+theorem side_contact_independent_of_row (contact onRow : Bool) :
+    acceptsContact false contact onRow = contact := by simp [acceptsContact]
+
+theorem rear_contact_requires_row (contact onRow : Bool) :
+    acceptsContact true contact onRow = (contact && onRow) := by simp [acceptsContact]
+
+theorem side_cannot_bridge_open_water (onRow : Bool) :
+    acceptsContact false false onRow = false := rfl
 
 def sample (lane : Rat) : String :=
   let units (x : Rat) := x.floor

@@ -241,7 +241,9 @@ func _draw() -> void:
 	draw_circle(_gesture_origin, 3, Color("fff2d6c0"), true, -1, true)
 
 func show_perspective() -> void:
-	if race: race.last_leg = -1
+	if race:
+		race.last_leg = -1
+		race.refresh_control_tip()
 	_show_play_controls()
 	_layout()
 	show_instruction()
@@ -253,16 +255,20 @@ func _show_play_controls() -> void:
 	right.visible = buttons
 	if not stick: return
 	var rear: bool = level.depth.active
-	stick.visible = buttons and (level.player.canal_controls or level.mixed_delivery)
-	stick.side_view = level.mixed_delivery and not level.player.canal_controls
+	stick.visible = buttons and (rear or level.flower_delivery or level.manual_view)
+	stick.side_view = not rear
+	stick.accessibility_name = level.words("Steer along or across the canal", "Avanzar o cruzar el canal") if rear else level.words("Move left or right", "Moverse a la izquierda o a la derecha")
 	stick.queue_redraw()
 	left.visible = buttons and not stick.visible
 	right.visible = left.visible
 	view_button.text = level.words("Side view", "Vista lateral") if rear else level.words("Canal view", "Vista del canal")
 	view_button.accessibility_name = level.words("Switch to side view", "Cambiar a vista lateral") if rear else level.words("Switch to canal view", "Cambiar a vista del canal")
 	view_button.show()
-	lane_key.text = level.words("Steer left for the near boats.\nSteer right for the far boats.", "Izquierda para los barcos cercanos.\nDerecha para los del fondo.")
-	lane_key.visible = level.manual_view and not rear and lane_key_left > 0
+	lane_key.text = level.words("Run left or right.\nJump onto the next deck.", "Corre a la izquierda o a la derecha.\nSalta a la siguiente cubierta.")
+	if level.auto_run:
+		lane_key.text = level.words("Xochi runs right.\nPull left to brake.", "Xochi corre a la derecha.\nTira a la izquierda para frenar.")
+	var boarding_lesson: bool = level.flower_delivery and level.delivery_index == 0 and level.delivery_leg == 0
+	lane_key.visible = level.manual_view and not rear and lane_key_left > 0 and not boarding_lesson
 
 func _pad_at(point: Vector2) -> Panel:
 	for pad in pads:
@@ -371,7 +377,7 @@ func refresh_direction() -> void:
 	if not level.campaign.button_controls: return
 	var values := held.values()
 	if level.player.active:
-		if stick and (level.player.canal_controls or level.mixed_delivery):
+		if stick and stick.visible:
 			var direction := _stick_direction()
 			if stick_finger == -1 and (values.has(left) or values.has(right)):
 				# A classic Salta arrow can still be held when the canal stick appears.

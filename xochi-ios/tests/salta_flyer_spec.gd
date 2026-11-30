@@ -44,13 +44,20 @@ func crossing() -> void:
 	# Aim just to the left of the spar. The dangling side ribbon is hostile.
 	await walk_to(amor.position.x + 75)
 	await next_cue(kite, &"warning")
-	for i in 36: await step()
+	for i in 27: await step()
 	run_direction(1)
 	jump()
 	for i in 150:
 		await step()
 		if level.misses > 0: break
-		steer(kite.left_x + 5)
+		var sail: Node2D = level.side_stage.slices[kite]
+		var rider: Node2D = level.side_stage.slices[player]
+		var feet := sail.to_local(rider.to_global(player.position))
+		# Pass outside the spar and then steer into the drawn left ribbon.
+		var target: Vector2 = kite.position + kite._ribbon_point(.55)
+		if player.velocity.y <= 0 or feet.y < kite.position.y + kite.SPAR_Y:
+			target.x = kite.position.x - kite.HALF_SPAR - 19.0
+		steer(rider.to_local(sail.to_global(target)).x)
 	if not check(kite.state == &"snare" and level._miss_kind == &"kite" and level.misses == 1 and springs == 0,
 			"Descending beside the spar should meet the extended ribbon"): return
 	print("[SaltaFlyers] ribbon at ", player.position.round())

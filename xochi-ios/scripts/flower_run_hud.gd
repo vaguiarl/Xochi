@@ -139,6 +139,11 @@ func refresh_control_tip() -> void:
 	else:
 		first_tip = level.words("Drag up-left to board La Fiesta.\nFlick up to jump. Flick again in the air.",
 				"Arrastra en diagonal arriba a la izquierda para subir a La Fiesta.\nDesliza rápido hacia arriba para saltar. Repite en el aire.")
+	if not level.player.canal_controls:
+		if level.campaign.button_controls:
+			first_tip = level.words("Move right to board La Fiesta.", "Ve a la derecha para subir a La Fiesta.")
+		else:
+			first_tip = level.words("Swipe right and hold to board La Fiesta.", "Desliza a la derecha y mantén para subir a La Fiesta.")
 	var tips := [
 		first_tip,
 		level.words("Mercado flotante\nRide La Fiesta to the flower buoy before you jump.",
@@ -149,7 +154,7 @@ func refresh_control_tip() -> void:
 				"La trenza del canal\nVe a La Fiesta por el cempasúchil. Sigue los arcos de papel.")
 	]
 	opening_tip = tips[level.delivery_index]
-	if level.delivery_index != 3 or level.camera_leg == 0:
+	if level.delivery_index != 3 or level.camera_leg == 0 or level.manual_view:
 		route_tip = opening_tip
 		_set_guide_text(route_tip)
 
@@ -232,6 +237,11 @@ func refresh() -> void:
 		cue = &"bridge_arch" if level.camera_leg == 1 else &"bridge_band"
 	if leg == last_leg and passed == last_passed and cue == last_ferry_cue: return
 	last_ferry_cue = cue
+	if last_leg == 0 and leg == 1 and level.delivery_index == 0 and not level.player.canal_controls:
+		contact_tip = level.words("Flick up to jump. Flick again in the air.", "Desliza rápido hacia arriba para saltar. Repite en el aire.")
+		if level.campaign.button_controls:
+			contact_tip = level.words("Tap Salta to jump. Tap again in the air.", "Toca Salta para saltar. Repite en el aire.")
+		contact_tip_until = level.delivery_elapsed + 3.0
 	last_leg = leg
 	last_passed = passed
 	delivered.text = "%d / 2" % (mini(leg, 4) >> 1)
@@ -278,4 +288,4 @@ func refresh() -> void:
 		elif cue == &"bridge_arch":
 			instruction.text = level.words("Pull down toward the paper arch", "Retrocede hacia el arco de papel") if level.player.canal_controls else level.words("Go left to the paper arch", "Vuelve al arco de papel")
 		else:
-			instruction.text = level.words("Pull down toward the basket", "Retrocede hacia la canasta")
+			instruction.text = level.words("Pull down toward the basket", "Retrocede hacia la canasta") if level.player.canal_controls else level.words("Go left to the basket", "Vuelve a la izquierda hasta la canasta")

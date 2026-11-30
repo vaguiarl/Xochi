@@ -41,6 +41,8 @@ func opening(helmet: bool, change_line: bool) -> Dictionary:
 				tap("CanalView", 2)
 				if not check(not level.depth.active and bird.target_lane == target,
 						"A camera change must preserve the committed line"): return {}
+				await step()
+				tap("CanalView", 2)
 		if is_finite(target) and bird.tactic == choice:
 			if not check(is_equal_approx(bird.target_lane, target), "A tell commits the target lane"): return {}
 			max_travel = maxf(max_travel, absf(level.depth.lane_at(bird) - bird.home_lane))
@@ -87,6 +89,9 @@ func dodge_gold() -> bool:
 		if crow.tactic == &"intercept" and crow.pose == &"warning":
 			if not is_finite(locked):
 				locked = crow.target_lane
+				tap("CanalView", 2)
+				if not check(not level.depth.active and is_equal_approx(locked, crow.target_lane), "The side view keeps the gold crow’s warning"): return false
+				await step()
 				tap("CanalView", 2)
 			tell_ticks += 1
 		elif crow.pose == &"dive" and is_finite(locked):

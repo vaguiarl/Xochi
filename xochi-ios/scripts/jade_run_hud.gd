@@ -11,6 +11,12 @@ func refresh_control_tip() -> void:
 				"Toca para correr. Guía a Xochi hacia una cubierta cercana y saltará.\nDesliza hacia arriba para subir al techo. Repite en el aire. Tira hacia abajo para frenar.")
 	route_tip = level.words("Steer to the right bank for decks, the left bank for the jade crow.",
 			"Barcos en la orilla derecha. Cuervo de jade en la izquierda.")
+	if not level.player.canal_controls:
+		if level.campaign.button_controls:
+			opening_tip = level.words("Push right to start. Pull left to brake or back up.\nTap Salta for the roof. Tap again in the air.", "Empuja a la derecha para empezar. Tira a la izquierda para frenar o retroceder.\nToca Salta para subir al techo. Repite en el aire.")
+		else:
+			opening_tip = level.words("Tap to run. Pull left to brake or back up.\nFlick up for the roof. Flick again in the air.", "Toca para correr. Tira a la izquierda para frenar o retroceder.\nDesliza hacia arriba para subir al techo. Repite en el aire.")
+		route_tip = level.words("Jump for Amor’s roof and the dahlias.", "Salta al techo de Amor para recoger las dalias.")
 	_set_guide_text(opening_tip)
 
 func refresh() -> void:
@@ -27,8 +33,7 @@ func refresh() -> void:
 	elif hit_tip:
 		_set_guide_text(contact_tip)
 	elif guide.visible:
-		_set_guide_text(route_tip if level.depth.active else level.words(
-				"Far boats or the jade crow up front.", "Barcos al fondo o cuervo de jade al frente."))
+		_set_guide_text(route_tip)
 	var passed := _passed_target(level.delivery_leg)
 	var x: float = level.player.position.x
 	var section := 0
@@ -45,15 +50,17 @@ func refresh() -> void:
 	mark.queue_redraw()
 	order.text = level.words("DAHLIAS", "DALIAS")
 	if last_leg == 2:
-		instruction.text = level.words("Drag down to return to Amor", "Tira hacia abajo para volver a Amor") if passed else level.words("Land on Amor’s roof", "Cae en el techo de Amor")
+		instruction.text = level.words("Land on Amor’s roof", "Cae en el techo de Amor")
+		if passed:
+			instruction.text = level.words("Drag down to return to Amor", "Tira hacia abajo para volver a Amor") if level.player.canal_controls else level.words("Pull left to return to Amor", "Tira a la izquierda para volver a Amor")
 	else:
 		order.text = level.words("CARRY THE DAHLIAS", "LLEVA LAS DALIAS")
 		match section:
 			1:
-				instruction.text = level.words("Follow the boats to the left", "Sigue los barcos a la izquierda") if level.depth.active else level.words("Follow the near boats", "Sigue los barcos cercanos")
+				instruction.text = level.words("Follow the boats to the left", "Sigue los barcos a la izquierda") if level.depth.active else level.words("Keep running across the decks", "Sigue corriendo por las cubiertas")
 			2:
-				instruction.text = level.words("Left deck · right jade crow", "Cubierta izquierda · cuervo derecho") if level.depth.active else level.words("Near deck · far jade crow", "Barco cercano · cuervo al fondo")
+				instruction.text = level.words("Left deck · right jade crow", "Cubierta izquierda · cuervo derecho") if level.depth.active else level.words("Jump onto the jade crow’s helmet", "Salta sobre el casco del cuervo de jade")
 			3:
-				instruction.text = level.words("Bear right toward the band", "Ve a la derecha hacia el mariachi") if level.depth.active else level.words("Take the far boats to the band", "Ve por el fondo hacia el mariachi")
+				instruction.text = level.words("Bear right toward the band", "Ve a la derecha hacia el mariachi") if level.depth.active else level.words("Run along the boats toward the band", "Corre por los barcos hacia el mariachi")
 			4: instruction.text = level.words("Jump from the bow to the fiesta", "Salta de la proa a la fiesta")
 			_: instruction.text = level.words("Dahlias delivered", "Dalias entregadas")
