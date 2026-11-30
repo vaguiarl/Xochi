@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 21 · 29 November 2026
+## Latest successful upload — build 22 · 29 November 2026
+
+Apple accepted Xochi 0.1.0 (22) for `com.vaguiarl.xochi.songhome` at 17:52 MST and reported that the package was processing. Calabrija and the new flying encounters span the ten main stages. The older adventures add a crow over the opening gap and separate lookouts on the two banks. All 45 packed checks passed, and the iPhone 12 mini simulator finished Jade Run in 25.32 s and replayed with one tap. The signed pack matched QA at SHA-256 `66790555f67d9c7df783b8753998bc15df5b52d55635ca5e80d8ee9a3afbe8d9`. [Apple upload receipt](build/comparsa-22/flight/upload.log) · [Signed package](build/comparsa-22/flight/verified-package.txt) · [Five-chapter reel](build/comparsa-22/gamer/chapter-encounters.mp4)
+
+## Earlier successful upload — build 21 · 29 November 2026
 
 Apple accepted Xochi 0.1.0 (21) for `com.vaguiarl.xochi.songhome` at 17:22 MST and reported that the package was processing. Flower vendors, an elotero and a mariachi trio travel through the two outside channels. On the iPhone 12 mini simulator, Xochi delivered the dahlias in 24.97 s. The distribution-signed package matched the tested game pack at SHA-256 `c792ecfa1e4f62ba81c87a36d54934834c94523c6873e9b3aa270749296a4c00`. [Apple upload receipt](build/vida-21/final/upload.log) · [Signed package](build/vida-21/final/verified-package.txt) · [Working canal](build/vida-21/gamer/working-canal.mp4)
 

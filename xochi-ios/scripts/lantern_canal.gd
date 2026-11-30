@@ -36,6 +36,11 @@ func _build_course() -> void:
 	amor.roof_y = -241.0
 	amor.get_node("Canopy").position.y = amor.roof_y + 4.0
 	amor.frequency = 1.12
+	# Two heights read against the lamps: pollen over the bow of El Sol,
+	# then a skull underneath the raised terrace on the outside of Amor.
+	_moth(Vector2(728, 305), 1.1)
+	_calabrija(Vector2(1280, 375), 76, .8, -1)
+	_calabrija(Vector2(1645, 285), -155, 2.6)
 
 func ferry_cue() -> StringName:
 	if delivery_leg != 3 or not player.is_on_floor(): return &""

@@ -34,6 +34,9 @@ func _build_course() -> void:
 		boat.has_flower = false
 	flower_total = 0
 	reunion.position.x -= 60
+	# The first skull follows La Fiesta’s lane past her bow. Crossing to
+	# El Sol puts the runner on the far side of the skull’s sweep.
+	_calabrija(Vector2(790, 395), -88, .4)
 
 func _place_reunion(at: Vector2) -> void:
 	super(at)

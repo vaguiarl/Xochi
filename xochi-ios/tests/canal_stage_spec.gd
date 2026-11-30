@@ -16,7 +16,7 @@ func run() -> void:
 		await try_with_one_jump(stage_index)
 		await ROUTES.reach_final_berth(self, stage_index)
 		await try_old_double(stage_index)
-		await ROUTES.finish_from_berth(self, stage_index)
+		await ROUTES.finish_from_berth(self, stage_index, stage_index == 1)
 		if not check(hyper_jumps == 0 and level.misses == 2, "Beat both gates without hyper or unintended misses"): return
 		print("[Campaign] ", level.stage_title, " complete using two touch pads.")
 		level.music.stop()

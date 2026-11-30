@@ -6,6 +6,8 @@ The app opens in **Flower Run · Reparto de flores** with the camera behind Xoch
 
 The canal is already at work when Xochi arrives. A flower seller and her customer pass a bouquet, an elotero lifts corn from a steaming pot, and a mariachi trio plays as its trajinera glides by. Their boats keep to the outer water. The named decks through the middle carry Xochi and her flowers. On Jade Run, watch for the trio beside Mercado as the *Salta* chorus arrives.
 
+Watch Calabrija’s sombrero. She dips the brim twice, then sweeps across one lane. Stay on a deck to let her pass, or jump and come down on the brim for a rebound. In **Jade Run**, jump from Jacaranda, spend the second flick in the air and ride the bounce toward La Palma. The side-view button works in the middle of that jump. In **Fiesta**, the marigold crown marks a friend. Her bounce is optional on the way to Rabbitbrije’s dance.
+
 Tap **Side view** beside Pause to see the same crossing as a 2D platformer. Tap **Canal view** to look over Xochi’s shoulder again. Both buttons work at the starting quay, on moving boats and in midair. In side view, the boats nearest you sit lower on the water and look larger. Steer left to come toward the foreground or right to travel farther into the canal. You can change rows during a jump. In Flower Run, aim up and left for La Fiesta in the foreground, then look deeper into the canal for El Sol and Amor. You can keep your steering thumb planted and tap with another finger, or lift and tap with the same thumb.
 
 1. Land on **La Fiesta**, the boat on the left, for the marigolds. Bring them to the florist’s basket near the center of the middle stone quay.
@@ -97,6 +99,8 @@ Tap a destination marker, then **Guide**. **Speak** accepts a short Spanish or E
 | Distract | Mira allá | Type “mira allá” / “look over there” |
 | Guide | Select marker, then Guide | Type one direction |
 | Pause | Pause | Escape |
+
+In Rescue and Moonwake, the garden crow and the jade lookout on the landing each keep their own watch. A bell that the first bird has already heard can still fool the second for the full four seconds. Returning to the garden brings Xochi back to the crow that remembers her.
 
 Manual touch cancels automatic steering. Destination and HUD taps are consumed before world input. The crow has a 0.75-second warning, a 255 px/s chase, sight-loss search after 1.5 seconds and repeatable four-to-three-second distractions. Followers never trigger detection or strand the party. Retries regroup at a lantern after 0.48 seconds, retaining rescued friends and the continuous Suno song, **Traviesa Axolotla en Xochimilco**.
 

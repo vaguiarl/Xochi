@@ -25,6 +25,10 @@ func _ready() -> void:
 	music.stream = song
 	music.play()
 
+func _post_guards() -> void:
+	garden_guard = _post_guard(1240, 850, 1450)
+	landing_guard = _post_guard(2600, 2150, 2800, true)
+
 func _build_world() -> void:
 	super._build_world()
 	for child in world.get_children():
@@ -90,8 +94,7 @@ func _start_journey() -> void:
 	_load_night()
 	player.reset_at(world.to_global(checkpoint))
 	for friend in friends.values(): friend.position = checkpoint-Vector2((friend.follow_index+1)*34,12)
-	guard.configure(Vector2(1240,555))
-	guard.active = false
+	_reset_lookouts(checkpoint.x)
 	current_shrine = ""
 	last_shrine = ""
 	_build_hud()
@@ -115,14 +118,9 @@ func _process(delta: float) -> void:
 			last_shrine = current_shrine
 			shrine_hint = false
 			_build_hud()
+		_select_guard(player.position.x)
 		guard.target_hidden = _in_cover()
 		guard.active = not lit.is_empty() and not retrying and not departing
-		var far_bank: bool = player.position.x>=2150
-		if far_bank!=final_guard:
-			final_guard = far_bank
-			guard.configure(Vector2(2600 if far_bank else 1240,555))
-		guard.bank_min = 2150 if final_guard else 850
-		guard.bank_max = 2800 if final_guard else 1450
 		var busy: bool = voice.listening or voice.requesting or voice.interpreting
 		_freeze_encounter(busy)
 		if is_instance_valid(mic_button): mic_button.text = tr2("Cancel","Cancelar") if busy else tr2("Speak","Hablar")
@@ -289,8 +287,7 @@ func _finish_interrupted_retry() -> void:
 	for boat in boats.values(): boat.reset_state()
 	player.reset_at(world.to_global(checkpoint))
 	player.active = true
-	final_guard = checkpoint.x>=2150
-	guard.configure(Vector2(2600 if final_guard else 1240,555))
+	_reset_lookouts(checkpoint.x)
 	selected = _next_shrine()
 	_build_hud()
 

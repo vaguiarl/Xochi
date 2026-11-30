@@ -58,6 +58,8 @@ func stage_is(index: int) -> bool:
 	var audio := level.music.stream as AudioStreamOggVorbis
 	if not check(is_instance_valid(level.ensemble) and not level.ensemble.performers.is_empty(),
 			"Meet the stage's onlookers: " + STAGE_NAMES[index]): return false
+	if not check(level.calabrijas.size() == 1 and level.calabrijas[0].encore == (index == 4),
+			"Calabrija must play her chapter part in " + STAGE_NAMES[index]): return false
 	return check(level.stage_index == index and level.scene_file_path == level.campaign.SCENES[index]
 			and level.music.playing and audio != null and SONG_IDS[index] in audio.tags.get("description", ""),
 			"Enter the expected stage with its authored Suno recording: " + STAGE_NAMES[index])
@@ -234,6 +236,10 @@ func campaign() -> void:
 	await press("Replay")
 	if not check(level.stage_index == 4 and not level.finished and not level.dancing and level.ensemble.salutes == 0,
 			"Replay must restart Fiesta and restore its waiting ensemble"): return
+	await load("res://tests/fiesta_route.gd").play(self, true)
+	if not check(level.dancing and level.misses == 0, "Reach the family with the optional crown bounce"): return
+	await press("FinishFiesta")
+	await press("Replay")
 	await picker(4)
 	await press("Stage_0")
 	if not stage_is(0): return

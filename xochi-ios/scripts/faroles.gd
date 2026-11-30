@@ -37,6 +37,9 @@ func _build_course() -> void:
 	_kite(1810, 1950, 411, 2.4)
 	_kite(2860, 2970, 368, .35)
 	_moth(Vector2(2280,369), 2.1)
+	# From the high gallery a low drop meets the skull before the crow.
+	# A running jump clears the skull and leaves the second tap for the bird.
+	_calabrija(Vector2(3530, 191), 0, 1.75)
 	_crow(3650, 3865, 273, 0.65)
 	_place_reunion(Vector2(4250,420))
 

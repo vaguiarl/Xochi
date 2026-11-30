@@ -30,6 +30,8 @@ func run() -> void:
 	await ticks(8)
 	game.status_left = 0
 	await ticks(2)
+	if game.guard != game.landing_guard or game.garden_guard.active or not game.landing_guard.active:
+		failures.append("The far bank needs its own jade lookout")
 	if game.departing or game.finished: failures.append("Unlit chapter departed early")
 	if game.selected!="blue": failures.append("Early exit did not identify missing garden")
 	# Real planning request cancellation: touch may not inherit a stale voice context.

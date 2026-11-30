@@ -35,6 +35,13 @@ func _build_course() -> void:
 	_boat("amor", "Amor", Vector2(2134, 523), Vector2(18, 5), 217, 3, 1.5, false)
 	_boat("luna", "Luna", Vector2(2960, 545), Vector2(42, 6), 209, 1, 3.7, false)
 	_boat("cielo", "Cielo", Vector2(3339, 536), Vector2(43, 6), 200, 2, 1.2, false)
+	# A crow reads the opening jump. The same skull comes into profile
+	# along the roof row, then pollen and a second skull braid the last gap.
+	_crow(664, 775, 480, 1.55)
+	crows.back().home_lane = 86.0
+	_calabrija(Vector2(1738, 374), -58, .2)
+	_moth(Vector2(2835, 395), 1.3)
+	_calabrija(Vector2(3170, 393), 95, 2.2, -1)
 	_pennants(Vector2(943, 528))
 	_pennants(Vector2(2590, 481))
 	_place_reunion(Vector2(3820, 521))

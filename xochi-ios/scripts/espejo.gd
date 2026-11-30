@@ -22,6 +22,9 @@ func _build_course() -> void:
 	_boat("luna", "Luna", Vector2(1247,550), Vector2(15,4), 183, 3, 1.4, false)
 	_checkpoint_quay(1540, 544, 349, 1660)
 	_quay("Arrival", 1952, 524, 298)
+	# One high pass before the first shelter; the three flower duels each
+	# have the water between their moorings to themselves.
+	_calabrija(Vector2(644, 291), 0, 0, -1.0)
 	_pennants(Vector2(810,548))
 	_pennants(Vector2(2050,524))
 	_place_reunion(Vector2(2154,524))

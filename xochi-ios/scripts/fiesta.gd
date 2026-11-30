@@ -11,8 +11,8 @@ func _configure_course() -> void:
 	loop_song = false
 	course_width = 2370
 	finish_x = 1885
-	hint_en = "Follow the flowers to Rabbitbrije’s dance."
-	hint_es = "Sigue las flores hasta el baile de Rabbitbrije."
+	hint_en = "Bounce off Calabrija’s marigolds on the way to Rabbitbrije’s dance."
+	hint_es = "Rebota en las flores de Calabrija camino al baile de Rabbitbrije."
 
 func _ready() -> void:
 	super()
@@ -26,6 +26,8 @@ func _build_course() -> void:
 	_boat("sonrisa", "Amor", Vector2(1530,540), Vector2(20,5), 250, 3, 0.5, true)
 	_quay("Arrival", 1780, 505, course_width - 1780)
 	_place_reunion(Vector2(1990,505))
+	# The familiar skull wears marigolds and offers one last harmless bounce.
+	_calabrija(Vector2(1708, 351), 0).encore = true
 	_pennants(Vector2(1220,535))
 	_pennants(Vector2(1960,505))
 	# After the mirror opens, Xochi's silver reflection joins the family.

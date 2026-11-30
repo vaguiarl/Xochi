@@ -42,6 +42,8 @@ func build(level) -> void:
 		_foe_lanes[crow] = Vector2(crow.home_lane, 38)
 	for i in level.moths.size():
 		_foe_lanes[level.moths[i]] = Vector2(45 if i == 0 else -22, 47)
+	for skull in level.calabrijas:
+		_foe_lanes[skull] = Vector2(skull.home_lane, 32)
 	for flier in level.kites:
 		_foe_lanes[flier] = Vector2(0, 43)
 

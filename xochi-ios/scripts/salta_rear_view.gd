@@ -4,6 +4,7 @@ extends Node2D
 
 const Crow := preload("res://scripts/salta_crow.gd")
 const CrowArt := preload("res://scripts/salta_crow_art.gd")
+const Calabrija := preload("res://scripts/salta_calabrija.gd")
 const Moth := preload("res://scripts/salta_moth.gd")
 const Kite := preload("res://scripts/salta_kite.gd")
 const Performer := preload("res://scripts/canal_performer.gd")
@@ -182,9 +183,15 @@ func build(game) -> void:
 	water_ring.cap_top = false
 	water_ring.cap_bottom = false
 	for foe in level.flyers.get_children():
-		var kite: bool = foe is Kite
-		var art := _sprite(KITE if kite else FAUNA, (86.0 / 344.0) if kite else (1.0 / 1.37))
-		if not kite:
+		var art: Sprite3D
+		if foe is Calabrija:
+			art = _sprite(Calabrija.PORTRAIT, Calabrija.WIDTH / Calabrija.FRAME_WIDTH)
+			art.hframes = 2
+			art.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		elif foe is Kite:
+			art = _sprite(KITE, 86.0 / 344.0)
+		else:
+			art = _sprite(FAUNA, 1.0 / 1.37)
 			art.hframes = 6
 			art.vframes = 3
 		_creatures[foe] = art
@@ -617,7 +624,7 @@ func _place_glints(first: int) -> void:
 func _update_cast(forward: float) -> void:
 	for foe in _creatures:
 		var sprite: Sprite3D = _creatures[foe]
-		if (foe is Crow or foe is Moth) and foe.defeated:
+		if foe is not Kite and foe.defeated:
 			sprite.hide()
 			if foe is Moth:
 				_rings[foe].hide()
@@ -642,6 +649,13 @@ func _update_cast(forward: float) -> void:
 			sprite.rotation.y = camera3.rotation.y
 			sprite.rotation.z = -deg_to_rad(CrowArt.lean_degrees(foe.pose, age)) * foe.facing
 			sprite.flip_h = foe.facing < 0
+		elif foe is Calabrija:
+			sprite.frame = int(foe.encore)
+			sprite.flip_h = foe.direction < 0.0
+			sprite.rotation.y = camera3.rotation.y
+			sprite.rotation.z = -foe.brim_tilt
+			sprite.scale = Vector3(foe.stretch.x, foe.stretch.y, 1.0)
+			sprite.modulate = Color(foe.ink, fade)
 		elif foe is Moth:
 			sprite.frame = 10+floori(foe.phase/.07)%4 if foe.state!=&"gather" else 14+clampi(floori(foe._gather*4),0,3)
 			var ring: MeshInstance3D = _rings[foe]

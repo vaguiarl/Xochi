@@ -49,6 +49,22 @@ func run() -> void:
 	game.guard.distract("bell")
 	game.guard.distract("bell")
 	if game.guard.opening_duration!=3: failures.append("Repeated trick duration must bottom at 3s")
+	# Each bank has its own bird, memory of the bell, and patrol.
+	var first_guard: Node2D = game.guard
+	var garden_position: Vector2 = first_guard.position
+	game.player.reset_at(Vector2(2480,555))
+	await ticks(3)
+	if game.guard == first_guard or game.guard != game.landing_guard or first_guard.active:
+		failures.append("The jade lookout must guard the landing independently")
+	if not game.guard.texture is AtlasTexture or game.guard.texture.get_size() != Vector2(144, 144):
+		failures.append("The jade lookout must draw a single painted bird")
+	game.guard.distract("bell")
+	if game.guard.opening_duration != 4 or first_guard.position.distance_to(garden_position) > 4 or first_guard.trick_counts.get("bell") != 3:
+		failures.append("The jade lookout borrowed the garden bird's bell memory")
+	game.player.reset_at(Vector2(1320,555))
+	await ticks(3)
+	if game.guard != first_guard or game.landing_guard.active or game.guard.opening_duration != 3:
+		failures.append("Backtracking must return to the original lookout")
 	var boat_time: float = game.boats.lupita.clock
 	game.voice.listening = true
 	await ticks(15)

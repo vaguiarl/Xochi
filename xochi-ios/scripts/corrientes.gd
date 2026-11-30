@@ -38,7 +38,11 @@ func _build_course() -> void:
 	boats.jacaranda.frequency = 1.06
 
 	_crow(753, 888, 436, 0.5)
+	# Her low sweep under the receiving bow invites a late second jump.
+	_calabrija(Vector2(2018, 432), 0, 1.1, -1.0)
 	_moth(Vector2(2354,393), 2.6)
+	# A short, low first jump can borrow Papalote’s spar to board Amor.
+	_kite(2810, 2870, 468, 0.55)
 	_crow(4120, 4250, 431, 2.0, true)
 	for dock in [Vector2(1425,540), Vector2(2570,535), Vector2(4510,520)]:
 		_pennants(dock)

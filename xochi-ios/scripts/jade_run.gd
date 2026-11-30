@@ -79,6 +79,11 @@ func _build_course() -> void:
 	crows[0].shortcut = true
 	_crow(4465, 4503, 571, .25, true)
 	crows[1].shortcut = true
+	# The two long banks frame the chorus: skim the left decks or take the
+	# high skull over La Palma, then race the reverse pass beside Azucena.
+	_calabrija(Vector2(2995, 410), -104, .9)
+	_moth(Vector2(5875, 420), 2.0)
+	_calabrija(Vector2(7500, 415), 94, 2.5, -1)
 	_pennants(Vector2(1840, 532))
 	_pennants(Vector2(3640, 548))
 	_pennants(Vector2(8600, 530))
@@ -103,13 +108,13 @@ func _course_tick(delta: float) -> void:
 
 func _after_retry() -> void:
 	_splash_left = 0
+	for foe in flyers.get_children(): foe.reset_flight()
 	_on_course_replay()
 
 func _on_course_replay() -> void:
 	super()
 	delivery_leg = 2
 	used_jade_shortcut = false
-	for crow in crows: crow.reset_flight()
 
 func _read_record(path: String) -> int:
 	var file := FileAccess.open(path, FileAccess.READ)

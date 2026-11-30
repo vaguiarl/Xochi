@@ -7,6 +7,7 @@ const Hud := preload("res://scripts/salta_hud.gd")
 const Background := preload("res://scripts/scenery.gd")
 const FlyingFoe := preload("res://scripts/salta_flying_foe.gd")
 const Crow := preload("res://scripts/salta_crow.gd")
+const Calabrija := preload("res://scripts/salta_calabrija.gd")
 const Moth := preload("res://scripts/salta_moth.gd")
 const Kite := preload("res://scripts/salta_kite.gd")
 const JUMP := preload("res://assets/audio/sfx/jump_small.ogg")
@@ -65,6 +66,7 @@ var boats := {}
 var quays: Array[Quay] = []
 var crows: Array[Crow] = []
 var moths: Array[Moth] = []
+var calabrijas: Array[Calabrija] = []
 var kite: Kite
 var kites: Array[Kite] = []
 var flyers := Node2D.new()
@@ -245,6 +247,8 @@ func _build_course() -> void:
 	_moth(Vector2(1065, 365), 2.6)
 	_moth(Vector2(2130, 411), 0.7)
 	_kite(1733, 1811, 447, 2.6)
+	# The low spar and the sugar skull offer two heights on the way to Luna.
+	if not flower_delivery: _calabrija(Vector2(1710, 245), -72, 0.35)
 	_pennants(Vector2(1240,550))
 	_pennants(Vector2(2390,510))
 
@@ -275,6 +279,13 @@ func _crow(left: float, right: float, y: float, phase: float, reverse := false) 
 	crow.configure(left, right, y, phase, reverse)
 	flyers.add_child(crow)
 	crows.append(crow)
+
+func _calabrija(center: Vector2, home_lane: float, phase := 0.0, direction := 1.0) -> Calabrija:
+	var skull := Calabrija.new()
+	skull.configure(center, home_lane, phase, direction)
+	flyers.add_child(skull)
+	calabrijas.append(skull)
+	return skull
 
 func _moth(center: Vector2, phase: float) -> void:
 	var moth := Moth.new()
@@ -321,6 +332,8 @@ func _air_encounter(previous_feet: Vector2) -> void:
 		if _touch_flyer(crow, previous_feet, &"crow"): return
 	for moth in moths:
 		if _touch_flyer(moth, previous_feet, &"moth"): return
+	for skull in calabrijas:
+		if _touch_flyer(skull, previous_feet, &"calabrija"): return
 	if not _over_open_water(feet.x): return
 	for flier in kites:
 		if not _in_canal_lane(flier): continue
@@ -355,6 +368,7 @@ func _physics_process(delta: float) -> void:
 					depth.lateral_velocity if depth else 0.0, player.velocity.x, not player.is_on_floor())
 		crow.advance(delta)
 	for moth in moths: moth.advance(delta)
+	for skull in calabrijas: skull.advance(delta)
 	for kite in kites: kite.advance(delta)
 	var previous_feet := _previous_feet
 	_previous_feet = player.position
@@ -440,6 +454,8 @@ func _miss(kind: StringName = &"water") -> void:
 			hud.show_contact_tip(words("Crowquistador! Land on his helmet.", "¡Crowquistador! Cae sobre su casco."))
 		&"moth":
 			hud.show_contact_tip(words("Farolilla! Land on her from above.", "¡Farolilla! Cae sobre ella desde arriba."))
+		&"calabrija":
+			hud.show_contact_tip(words("Calabrija! Land on her sombrero.", "¡Calabrija! Cae sobre su sombrero."))
 		&"shadow":
 			hud.announce(words("Wait on the quay. Jump when the flower opens.", "Espera en el muelle. Salta cuando se abra la flor."))
 		&"kite":

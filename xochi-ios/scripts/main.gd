@@ -126,7 +126,8 @@ func _build_level() -> void:
 	camera.position = Vector2(640,360)
 	camera.position_smoothing_enabled = false
 	add_child(camera)
-	for spec in [["crow",Vector2(1130,270),Vector2(-90,90)],["jaguar",Vector2(2180,430),Vector2(-60,15)],["crow",Vector2(2470,270),Vector2(-75,75)],["crow",Vector2(3440,200),Vector2(-80,80)],["jaguar",Vector2(3760,485),Vector2(-50,45)]]:
+	# The first crow patrols over the opening gap, in view from the starting quay.
+	for spec in [["crow",Vector2(700,270),Vector2(-54,54)],["crow",Vector2(1130,270),Vector2(-90,90)],["jaguar",Vector2(2180,430),Vector2(-60,15)],["crow",Vector2(2470,270),Vector2(-75,75)],["crow",Vector2(3440,200),Vector2(-80,80)],["jaguar",Vector2(3760,485),Vector2(-50,45)]]:
 		var enemy = load("res://scripts/enemy.gd").new()
 		world.add_child(enemy)
 		enemy.configure(spec[0],spec[1],player,spec[2])

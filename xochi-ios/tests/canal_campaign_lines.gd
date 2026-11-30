@@ -79,10 +79,12 @@ static func await_ferry_pass(d, eastbound: bool) -> void:
 		previous = x
 	d.check(false, "The ferry must reach its marked pass")
 
-static func finish_from_berth(d, stage_index: int) -> void:
+static func finish_from_berth(d, stage_index: int, use_spar := false) -> void:
 	var stage = d.level
 	if stage_index == 1:
-		await board_amor(d)
+		if use_spar:
+			if not await spring_to_amor(d): return
+		else: await board_amor(d)
 		await await_ferry_pass(d, true)
 		var takeoff: Vector2 = d.player.position
 		await d.leap(stage.boats.jacaranda, 12, true, 40)
@@ -101,6 +103,28 @@ static func finish_from_berth(d, stage_index: int) -> void:
 		if stage.finished: break
 	d.run_direction(0)
 	d.check(stage.finished, "Reach the arrival dock through real jumps")
+
+static func spring_to_amor(d) -> bool:
+	var kite = d.level.kites[0]
+	var ferry = d.level.boats.nopal
+	var before: int = d.level.misses
+	var sprung := false
+	await d.walk_to(2680)
+	d.run_direction(1)
+	d.jump()
+	for frame in 210:
+		var falling: bool = d.player.velocity.y > 0
+		await d.step()
+		if falling and d.player.velocity.y < -420: sprung = true
+		if d.level.misses != before: break
+		if sprung:
+			d.steer(ferry.position.x + 16)
+			if d.standing_on(ferry):
+				await settle_on_boat(d, ferry)
+				print("[Corrientes] A single takeoff and Papalote’s spar carried Xochi onto Amor.")
+				return true
+		else: d.steer(kite.position.x)
+	return d.check(false, "The low spar must offer a real springboard onto the buoy ferry")
 
 static func kite_climb(d) -> void:
 	var stage = d.level

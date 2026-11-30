@@ -10,7 +10,8 @@ var plan: Array = []
 var route_wait := 0.0
 var departing := false
 var departure_time := 0.0
-var final_guard := false
+var garden_guard: Node2D
+var landing_guard: Node2D
 var camera_x := 0.0
 var camera: Camera2D
 var markers: Dictionary = {}
@@ -45,14 +46,8 @@ func _build_world() -> void:
 	controller.configure(player)
 	controller.manual_takeover.connect(_manual_takeover)
 	controller.failed.connect(_guidance_failed)
-	guard = load("res://scripts/crow_guard.gd").new()
-	guard.z_index = 3
-	world.add_child(guard)
-	guard.target = player
-	guard.configure(Vector2(1470,555))
-	guard.active = false
-	guard.caught.connect(_retry)
-	guard.noticed.connect(func(): _status(tr2("He sees you! Run, hide in reeds, or ring the bell.","¡Te vio! Corre, escóndete entre juncos o toca la campana."),3))
+	_post_guards()
+	guard = garden_guard
 	calabrija = load("res://scripts/calabrija.gd").new()
 	calabrija.z_index = 4
 	world.add_child(calabrija)
@@ -67,6 +62,43 @@ func _build_world() -> void:
 		friend.rescued.connect(_rescue)
 		friends[spec[0]] = friend
 
+func _post_guards() -> void:
+	garden_guard = _post_guard(1470, 900, 1750)
+	landing_guard = _post_guard(2780, 2440, 3020, true)
+
+func _post_guard(home_x: float, left: float, right: float, jade := false) -> Node2D:
+	var lookout := preload("res://scripts/crow_guard.gd").new()
+	lookout.target = player
+	lookout.bank_min = left
+	lookout.bank_max = right
+	lookout.z_index = 3
+	world.add_child(lookout)
+	lookout.configure(world.to_global(Vector2(home_x, 555)))
+	lookout.active = false
+	if jade:
+		var portrait := AtlasTexture.new()
+		portrait.atlas = preload("res://assets/crow-jade.webp")
+		portrait.region = Rect2(0, 0, 144, 144)
+		portrait.filter_clip = true
+		lookout.texture = portrait
+		lookout.patrol_half_width = 85
+	lookout.caught.connect(_retry)
+	lookout.noticed.connect(func(): _status(tr2("He sees you! Run, hide in reeds, or ring the bell.","¡Te vio! Corre, escóndete entre juncos o toca la campana."),3))
+	return lookout
+
+func _select_guard(x: float) -> void:
+	var next := landing_guard if x >= landing_guard.bank_min else garden_guard
+	if guard == next: return
+	guard.active = false
+	guard = next
+	guard.set_physics_process(not frozen_encounter)
+
+func _reset_lookouts(x: float) -> void:
+	for lookout in [garden_guard, landing_guard]:
+		lookout.reset_state()
+		lookout.active = false
+	_select_guard(x)
+
 func _layout_world() -> void:
 	world.position = Vector2.ZERO
 	camera.position = get_viewport_rect().size/2+Vector2(camera_x,0)
@@ -78,14 +110,9 @@ func _process(delta: float) -> void:
 		camera_x = move_toward(camera_x,clampf(player.position.x-500,0,2330),delta*maxf(500,absf(player.position.x-500-camera_x)*4))
 		_layout_world()
 		scenery.scroll = camera_x
-		guard.bank_min = 2440 if final_guard else 900
-		guard.bank_max = 3020 if final_guard else 1750
-		guard.origin = world.to_global(Vector2(2780 if final_guard else 1470,555))
+		_select_guard(player.position.x)
 		guard.target_hidden = _in_cover()
 		guard.active = not rescued_ids.is_empty() and not retrying and not departing
-		if player.position.x>2440 and not final_guard:
-			final_guard = true
-			guard.configure(world.to_global(Vector2(2780,555)))
 		if not retrying and not departing and (player.position.y>755 or player.position.x<15): _retry()
 		var busy: bool = voice.listening or voice.requesting or voice.interpreting
 		_freeze_encounter(busy)
@@ -153,7 +180,6 @@ func _start_journey() -> void:
 	finished = false
 	retrying = false
 	departing = false
-	final_guard = false
 	departure_time = 0
 	rescued_ids.clear()
 	checkpoint = Vector2(130,555)
@@ -171,8 +197,7 @@ func _start_journey() -> void:
 	player.reset_at(world.to_global(checkpoint))
 	player.active = true
 	player.set_process_unhandled_input(true)
-	guard.configure(world.to_global(Vector2(1470,555)))
-	guard.active = false
+	_reset_lookouts(checkpoint.x)
 	scenery.completed = false
 	_load_rescue()
 	_enter_step()
@@ -395,8 +420,7 @@ func _finish_interrupted_retry() -> void:
 	for boat in boats.values(): boat.reset_state()
 	player.reset_at(world.to_global(checkpoint))
 	player.active = true
-	final_guard = checkpoint.x>=2440
-	guard.configure(world.to_global(Vector2(2780 if final_guard else 1470,555)))
+	_reset_lookouts(checkpoint.x)
 	guard.active = not rescued_ids.is_empty()
 	_recommend_destination()
 
@@ -560,8 +584,10 @@ func _load_rescue() -> void:
 	if not data is Dictionary or data.get("version")!=1 or data.get("completed",false): return
 	if not data.get("rescued") is Array or not data.get("checkpoint") is Array: return
 	if data.checkpoint.size()!=2: return
-	var valid_x := [130,450,990,1320,1660,1935,2480,2850]
-	if data.checkpoint[0] not in valid_x or data.checkpoint[1]!=555: return
+	var x = data.checkpoint[0]
+	if not (x is float or x is int): return
+	var valid_x := PackedFloat64Array([130,450,990,1320,1660,1935,2480,2850])
+	if not valid_x.has(float(x)) or data.checkpoint[1] != 555: return
 	for id in data.rescued:
 		if id in friends and id not in rescued_ids:
 			rescued_ids.append(id)
@@ -569,8 +595,7 @@ func _load_rescue() -> void:
 			friends[id].follow_index = rescued_ids.size()-1
 	checkpoint = Vector2(data.checkpoint[0],555)
 	player.reset_at(world.to_global(checkpoint))
-	final_guard = checkpoint.x>=2440
-	guard.configure(world.to_global(Vector2(2780 if final_guard else 1470,555)))
+	_reset_lookouts(checkpoint.x)
 	selected = "lupita" if checkpoint.x<900 else ("rabbit" if "rabbit" not in rescued_ids else ("frida" if "baby_two" not in rescued_ids else "bridge"))
 
 func _show_intro() -> void:

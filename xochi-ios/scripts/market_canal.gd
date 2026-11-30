@@ -33,6 +33,11 @@ func _build_course() -> void:
 	_boat("sol", "El Sol", Vector2(2782, 534), Vector2(14, 5), 207, 2, 1.7, false)
 	_quay("Arrival", 3020, 526, course_width - 3020)
 	_moth(Vector2(799, 355), 1.5)
+	# The crow guards the far stern of the ferry. Out in the basin a skull
+	# crosses the upper inside line while the buoy launches toward El Sol.
+	_crow(1425, 1557, 474, .25, true)
+	crows.back().home_lane = -92.0
+	_calabrija(Vector2(2325, 360), 92, 1.1, -1)
 	_pennants(Vector2(1284, 542))
 	_pennants(Vector2(3205, 526))
 	_place_reunion(Vector2(3230, 526))

@@ -8,7 +8,7 @@ func use_test_buttons() -> void:
 	pass # Keep the fresh profile's default one-hand controls.
 
 func run() -> void:
-	for kind: StringName in [&"crow", &"moth"]:
+	for kind: StringName in [&"crow", &"moth", &"calabrija"]:
 		change_scene_to_file("res://flower_run.tscn")
 		await scene_changed
 		level = current_scene
@@ -16,7 +16,11 @@ func run() -> void:
 		await step()
 		song = level.music.get_stream_playback()
 		if not check(level.depth.active and song != null, "Flower Run needs its rear view and song"): return
-		var foe: Node2D = level.crows[1] if kind == &"crow" else level.moths[0]
+		var foe: Node2D
+		match kind:
+			&"crow": foe = level.crows[1]
+			&"moth": foe = level.moths[0]
+			&"calabrija": foe = level.calabrijas[0]
 		if not check("defeated" in foe, "%s must track a stomp" % kind): return
 		if not await stomp_and_replay(foe, kind): return
 		level.locale = "en"
@@ -34,7 +38,7 @@ func run() -> void:
 	for frame in 15:
 		OS.delay_msec(16)
 		await step()
-	print("[Canal contacts] PASS: Crowquistador and Farolilla stomps, body hits, lanes, decks, replay and song")
+	print("[Canal contacts] PASS: Crowquistador, Farolilla and Calabrija stomps, body hits, lanes, decks, replay and song")
 	quit(0)
 
 func place_player(feet: Vector2, motion: Vector2, lane: float) -> void:
@@ -75,7 +79,7 @@ func body_contact(foe: Node2D, kind: StringName, approach: String, offset: Vecto
 	if not check(level.retrying and level.misses == 1 and level._miss_kind == kind and not foe.defeated,
 			"%s contact with %s should cost one retry and leave the foe alive" % [approach, kind]): return false
 	var caption: Label = level.hud.race.guide_caption
-	var foe_name := "Crowquistador" if kind == &"crow" else "Farolilla"
+	var foe_name: String = {&"crow": "Crowquistador", &"moth": "Farolilla", &"calabrija": "Calabrija"}[kind]
 	var direction: String = level.words("Land", "Cae")
 	for frame in 30:
 		if not check(caption.is_visible_in_tree() and caption.text.contains(foe_name) and
@@ -104,16 +108,18 @@ func other_lane(foe: Node2D, kind: StringName) -> bool:
 
 func safe_boat(foe: Node2D, kind: StringName) -> bool:
 	level.replay()
-	var boat: Node2D = level.boats["sol"]
+	var boat: Node2D = level.boats["fiesta" if kind == &"calabrija" else "sol"]
 	place_player(boat.position + Vector2(-80, -8), Vector2.ZERO, level.depth.lane_at(foe))
 	for frame in 24:
 		await step()
 		if player.is_on_floor() and level.depth.standing_surface() == boat: break
 	if not check(player.is_on_floor() and level.depth.standing_surface() == boat and level.depth.on_lane(foe),
-			"Safe deck fixture should stand on El Sol in the %s lane" % kind): return false
+			"Safe deck fixture should stand on its boat in the %s lane" % kind): return false
 	var center := player.position - Vector2(0, 25)
 	if kind == &"crow":
 		foe.configure(center.x, center.x, center.y + foe.PATROL_HEIGHT, 0.0)
+	elif kind == &"calabrija":
+		foe.configure(center + Vector2(60, 28), foe.home_lane, 0, 1)
 	else:
 		foe.configure(center, foe.GATHER_AT)
 	for frame in 4: await step()
