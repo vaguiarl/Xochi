@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 22 · 29 November 2026
+## Latest successful upload — build 23 · 29 November 2026
+
+Apple accepted Xochi 0.1.0 (23) at 22:34 MST and reported the package was processing. In side view, a horizontal drag moves Xochi along the painted decks, and two upward flicks give her a double jump. The iPhone 12 mini simulator boarded La Fiesta with a slow swipe and finished Jade Run in 25.17 s. All 53 packaged checks passed. The signed game pack matched the game pack used for QA at SHA-256 `efbb49e26f5a9e0d785e2f5a802562356836b33a53a4e292d275f27a7b62692a`. Tester availability was not independently verified. Apple’s receipt also gives advance notice that uploads from April 2027 require the iOS 27 SDK. [Apple delivery receipt](build/side-23/ship/upload.log) · [Signed package](build/side-23/ship/verified-package.txt) · [Playtest results](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 22 · 29 November 2026
 
 Apple accepted Xochi 0.1.0 (22) for `com.vaguiarl.xochi.songhome` at 17:52 MST and reported that the package was processing. Calabrija and the new flying encounters span the ten main stages. The older adventures add a crow over the opening gap and separate lookouts on the two banks. All 45 packed checks passed, and the iPhone 12 mini simulator finished Jade Run in 25.32 s and replayed with one tap. The signed pack matched QA at SHA-256 `66790555f67d9c7df783b8753998bc15df5b52d55635ca5e80d8ee9a3afbe8d9`. [Apple upload receipt](build/comparsa-22/flight/upload.log) · [Signed package](build/comparsa-22/flight/verified-package.txt) · [Five-chapter reel](build/comparsa-22/gamer/chapter-encounters.mp4)
 

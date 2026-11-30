@@ -1,3 +1,19 @@
+# iOS build 0.1.0 (23) · Two-dimensional controls on the painted canal
+
+A rightward thumb drag boards La Fiesta in Flower Run and picks up the marigolds. In Jade Run, one tap starts the sprint, a vertical flick from El Sol reaches the dahlias on Amor’s canopy, and a final flick from Azucena clears the water to the fiesta. The full side-view delivery took 24.87 seconds at both test widths. Running off the final boat on replay returned Xochi to the florist in side view with the original vocal playback. [Touch replay](tests/jade_side_run_spec.gd)
+
+The canal camera still uses two steering axes. The camera button works during a jump and preserves the spent jump, current velocity and flowers. In side view, Xochi follows the supporting boat’s painted row. A side hit on a flying foe and a landing on its head use the visible position of its body. The Calabrija replay reaches her brim at x = 2948, rebounds to Chinampa and restores every foe on a later water retry. [Camera replay](tests/camera_switch_spec.gd) · [Calabrija replay](tests/jade_skull_line_spec.gd)
+
+The first slow swipe on the iPhone simulator exposed a gap when La Fiesta was moving away. The old introductory hop fell short at seven of 25 tested departure times at each phone width. The revised push-off boarded La Fiesta on all 50 attempts, and on a further 21 departures after longer waits. Xochi still has her air jump after boarding. Replaying directly from deck also clears its old contact before the boatman can react. [Opening swipe replay](tests/flower_side_board_spec.gd)
+
+Flower Run teaches the rightward drag at the quay and the jump after Xochi picks up the marigolds. On a fresh save, the independent player boarded La Fiesta on the first try, then used the two upward flicks to cross toward the florist. They switched cameras in the air, landed on the florist’s quay and handed over the marigolds. They also played Jade Run entirely in side view and delivered in 25.88 s. Their balance note was that the middle stretch gave them about twenty seconds without another required input. [Flower Run with game audio](ios/build/side-23/gamer/flower-delivery-build-23.mp4)
+
+The device archive and distribution-signed IPA contain the same game pack exercised by all 53 release checks. The signed pack grew by 3,312 bytes from build 22. The bundled song hashes match the previous release. Both Lean checks agree with the running Godot projection and camera state. [Packed checks](ios/build/side-23/ship/check_pack.log) · [Signed package](ios/build/side-23/ship/verified-package.txt)
+
+The iPhone 12 mini simulator on iOS 26.5 repeated the original slow swipe, picked up the marigolds and showed “Fill the florist’s basket.” A separate native run delivered the dahlias entirely in side view in 25.17 s and replayed with one tap. The paired physical iPhone was offline. [Native boarding](ios/build/side-23/ship/native/near-boarding.jpg) · [Native finish](ios/build/side-23/ship/native/fiesta.jpg) · [Native tests](ios/build/side-23/ship/native/xctest.log)
+
+On an M1 Mac using the mobile Metal renderer at 1152 × 648, the shipping side-view race averaged 59.99 fps across 1,492 frames. The slowest frame took 19.76 ms. Median process memory was 314.7 MiB and peak memory was 344.8 MiB. The product review approved this build for personal TestFlight. [Measurements](ios/build/side-23/perf/23-ship-flat-full-summary.json) · [Product review](ios/build/side-23/pm/review.md)
+
 # iOS build 0.1.0 (22) · Calabrija across Xochimilco
 
 Calabrija tips her sombrero twice over one lane, then swoops. In Jade Run the one-thumb route leaves Jacaranda, spends its air jump, switches to side view and drops onto the moving brim at x = 2937. The bounce restores an air jump and rejoins the delivery at Chinampa. A later splash restores the foes and leaves the same *Salta* vocal playing. [Watch the double jump and bounce](ios/build/comparsa-22/gamer/jacaranda-brim.mp4)
