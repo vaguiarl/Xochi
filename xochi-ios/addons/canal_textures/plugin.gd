@@ -18,6 +18,7 @@ class CanalTextureExport extends EditorExportPlugin:
 	# A black card can hide both the wing outline and the stomp target on GL.
 	# A smaller ASTC block preserves the outlines of the remaining cutouts.
 	const CUTOUT_ART := [
+		"res://assets/canal-neighbors.webp",
 		"res://assets/chinampa-friends.webp",
 		"res://assets/companion/papalote-picaro.png",
 		"res://assets/flower-run.webp",

@@ -26,6 +26,7 @@ var _last_salute := -10.0
 
 func build(game) -> void:
 	level = game
+	process_priority = -10
 	_beat_seconds = level.reunion.beat_seconds
 	_first_beat = level.reunion.song_accent
 	_latency = AudioServer.get_output_latency()
@@ -44,13 +45,17 @@ func build(game) -> void:
 			_add(Part.DANCER, "Arrival", 42, 94)
 			if level.auto_run:
 				_add(Part.DANCER, "Mercado", 195, 96)
+				_add(Part.VIOLIN, "Mercado", 249, 94)
 				_add(Part.VIOLIN, "Chinampa", 102, 91)
 				_add(Part.BASS, "Embarcadero", 145, 98)
+				_add(Part.FLORIST, "Embarcadero", 222, 91)
 				_band("Arrival", 185, 96)
 			elif level.flower_delivery and level.delivery_index == 3:
 				_add(Part.TRUMPET, "Mooring", 152, 94)
 				_add(Part.DANCER, "Mooring2", 101, 94)
 				_band("Arrival", 145, 92)
+			elif level.flower_delivery and level.delivery_index == 0:
+				_add(Part.VIOLIN, "Mooring", 154, 84)
 		1:
 			_add(Part.FLORIST, "Launch", 48, 98)
 			_band("Launch", 212, 96)
@@ -116,6 +121,7 @@ func salute(at: Vector2) -> void:
 	if _elapsed - _last_salute < 1.05: return
 	_last_salute = _elapsed
 	salutes += 1
+	level.canal_traffic.salute(at.x)
 	for performer in performers:
 		if absf(at.x - performer.global_position.x) <= 600:
 			performer.salute()
@@ -161,6 +167,8 @@ func _process(delta: float) -> void:
 		if trumpet: _fiesta_call(audible)
 	else:
 		_beat += delta / _beat_seconds
+	if not level.menu_open and not level.canal_traffic.boats.is_empty():
+		level.canal_traffic.advance(delta, level.player.position.x, _beat)
 	if _beat < previous - 2.0 and _claps_left > 0: _clap_beat = floorf(_beat) + 1.0
 	if _claps_left > 0 and _beat >= _clap_beat:
 		if level.music.playing and level.music.volume_db > -60.0:

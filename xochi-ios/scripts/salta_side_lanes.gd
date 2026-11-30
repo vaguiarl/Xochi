@@ -9,6 +9,7 @@ const Performer := preload("res://scripts/canal_performer.gd")
 const Papel := preload("res://scripts/salta_papel.gd")
 const CEDAR := preload("res://assets/canal-cedar.webp")
 const STONE := preload("res://assets/canal-flagstone.webp")
+const TrafficArt := preload("res://scripts/canal_passing_art.gd")
 
 var level
 var slices: Dictionary[Node2D, Node2D] = {}
@@ -17,6 +18,7 @@ var _offsets: Dictionary[Node2D, float] = {}
 var _along: Dictionary[Node2D, float] = {}
 var _tops: Array[DeckTop] = []
 var _warnings: Array[CrowWarning] = []
+var _traffic: Array[Sprite2D] = []
 var shadow := FootShadow.new()
 var splash := WaterMiss.new()
 var occluding_material := ShaderMaterial.new()
@@ -55,6 +57,21 @@ func build(game) -> void:
 	level = game
 	process_priority = 10
 	occluding_material.shader = preload("res://scripts/salta_occluding_art.gdshader")
+	for boat in game.canal_traffic.boats:
+		var painting := Sprite2D.new()
+		painting.texture = TrafficArt.FLOTILLA
+		painting.vframes = TrafficArt.ROWS
+		painting.frame = boat.kind
+		painting.centered = false
+		var frame_size := TrafficArt.FLOTILLA.get_size() / Vector2(1, TrafficArt.ROWS)
+		painting.offset = -frame_size * Vector2(.5, TrafficArt.WATERLINE)
+		painting.flip_h = boat.facing > 0
+		painting.material = TrafficArt.paint(false, game.flower_delivery and game.delivery_index == 2)
+		# A spectator in the near bank may enter the bottom of the frame. Keep
+		# its painted silhouette behind the decks, footing and airborne foes.
+		painting.z_index = -2000 if boat.lane < 0 else -2001
+		add_child(painting)
+		_traffic.append(painting)
 	for boat: Boat in game.boats.values(): _surface(boat)
 	for quay in game.quays: _surface(quay)
 	for foe in game.flyers.get_children(): _mount(foe, foe)
@@ -170,6 +187,20 @@ func sync() -> void:
 			warning.z_index = sort_order(crow.target_lane) + 1
 			warning.queue_redraw()
 	var half_screen := get_viewport_rect().size.x * .5
+	for i in _traffic.size():
+		var boat = level.canal_traffic.boats[i]
+		var art := _traffic[i]
+		var depth := scale_at(boat.lane)
+		var at := project_point(Vector2(boat.along, boat.water_y), boat.lane)
+		# The scenery plate fits both exterior banks into the visible water.
+		# Match its gentler vertical perspective beyond the playable rows.
+		at.y += boat.lane * .21
+		art.visible = boat.active and absf(at.x - level.camera.position.x) < half_screen + boat.width * depth * .5
+		if art.visible:
+			art.position = at
+			art.scale = Vector2.ONE * (boat.width * depth / TrafficArt.FLOTILLA.get_width())
+			art.rotation = boat.roll
+			TrafficArt.gesture(boat, art.material)
 	for top in _tops:
 		var lane: float = level.depth.lane_at(top.body)
 		var far_edge: float = lane + level.depth.half_width(top.body)

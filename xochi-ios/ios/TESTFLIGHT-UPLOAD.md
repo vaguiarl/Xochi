@@ -1,6 +1,10 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 20 · 29 November 2026
+## Latest successful upload — build 21 · 29 November 2026
+
+Apple accepted Xochi 0.1.0 (21) for `com.vaguiarl.xochi.songhome` at 17:22 MST and reported that the package was processing. Flower vendors, an elotero and a mariachi trio travel through the two outside channels. On the iPhone 12 mini simulator, Xochi delivered the dahlias in 24.97 s. The distribution-signed package matched the tested game pack at SHA-256 `c792ecfa1e4f62ba81c87a36d54934834c94523c6873e9b3aa270749296a4c00`. [Apple upload receipt](build/vida-21/final/upload.log) · [Signed package](build/vida-21/final/verified-package.txt) · [Working canal](build/vida-21/gamer/working-canal.mp4)
+
+## Earlier successful upload — build 20 · 29 November 2026
 
 Apple accepted Xochi 0.1.0 (20) for `com.vaguiarl.xochi.songhome` at 16:50 MST and reported the package was processing. The gold crow reads and commits to an intercept, and the jade crow offers a stompable helmet. The iPhone 12 mini simulator delivered the dahlias in 25.07 s. The distribution-signed package matched the tested game pack at SHA-256 `2b17a03c0f67a25b9550672d94cb759659f6502cf8be21248525b7047f524a34`. [Apple upload receipt](build/crows-20/final/upload.log) · [Signed package](build/crows-20/final/verified-package.txt) · [Playtest results](../TEST-RESULTS.md)
 

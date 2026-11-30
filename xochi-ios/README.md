@@ -4,6 +4,8 @@ On this Mac, double-click [Play Xochi.command](ios/Play%20Xochi.command) to open
 
 The app opens in **Flower Run · Reparto de flores** with the camera behind Xochi. Put one thumb anywhere on the playfield. Drag slowly up and left toward La Fiesta, and keep your thumb down to run. Crossing the starting line starts a 32-second delivery. Flick up to jump, lift your thumb, and flick up again in the air for a double jump. A quick tap uses an available hyper-jump.
 
+The canal is already at work when Xochi arrives. A flower seller and her customer pass a bouquet, an elotero lifts corn from a steaming pot, and a mariachi trio plays as its trajinera glides by. Their boats keep to the outer water. The named decks through the middle carry Xochi and her flowers. On Jade Run, watch for the trio beside Mercado as the *Salta* chorus arrives.
+
 Tap **Side view** beside Pause to see the same crossing as a 2D platformer. Tap **Canal view** to look over Xochi’s shoulder again. Both buttons work at the starting quay, on moving boats and in midair. In side view, the boats nearest you sit lower on the water and look larger. Steer left to come toward the foreground or right to travel farther into the canal. You can change rows during a jump. In Flower Run, aim up and left for La Fiesta in the foreground, then look deeper into the canal for El Sol and Amor. You can keep your steering thumb planted and tap with another finger, or lift and tap with the same thumb.
 
 1. Land on **La Fiesta**, the boat on the left, for the marigolds. Bring them to the florist’s basket near the center of the middle stone quay.

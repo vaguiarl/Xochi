@@ -8,6 +8,7 @@ const Moth := preload("res://scripts/salta_moth.gd")
 const Kite := preload("res://scripts/salta_kite.gd")
 const Performer := preload("res://scripts/canal_performer.gd")
 const Craft := preload("res://scripts/salta_rear_craft.gd")
+const TrafficArt := preload("res://scripts/canal_passing_art.gd")
 const PLATE := "res://assets/canal-pov.webp"
 const HERO := preload("res://assets/xochi-rear.webp")
 const ARCHES := preload("res://assets/trajinera-arches.webp")
@@ -30,6 +31,7 @@ var contact: MeshInstance3D
 var _surfaces := {}
 var _creatures := {}
 var _neighbors := {}
+var _traffic: Array[Sprite3D] = []
 var _family: Array[Sprite3D] = []
 var _rings := {}
 var _flower_tex: Texture2D
@@ -193,6 +195,19 @@ func build(game) -> void:
 			if foe.shortcut: _set_crow_livery(true, art)
 		if foe is Moth:
 			_rings[foe] = _ring_mesh(moth_ring)
+	for boat in level.canal_traffic.boats:
+		var art := _sprite(TrafficArt.FLOTILLA, boat.width / TrafficArt.FLOTILLA.get_width())
+		art.vframes = TrafficArt.ROWS
+		art.frame = boat.kind
+		art.centered = false
+		var frame_size := TrafficArt.FLOTILLA.get_size() / Vector2(1, TrafficArt.ROWS)
+		art.offset = -frame_size * Vector2(.5, 1.0 - TrafficArt.WATERLINE)
+		art.flip_h = boat.facing * signf(boat.lane) < 0
+		art.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		# Keep the broadside painting at a three-quarter bearing as it passes.
+		art.rotation.y = signf(boat.lane) * -.32
+		art.material_override = TrafficArt.paint(true, _lantern_night)
+		_traffic.append(art)
 	for person in level.ensemble.performers:
 		var sprite := _sprite(person.portrait.texture,person.height_scale)
 		sprite.hframes = person.portrait.hframes
@@ -559,6 +574,17 @@ func _sync(delta: float) -> void:
 		_landing_over_water = over_water
 		_landing_paint.set_shader_parameter("over_water", over_water)
 	_update_splash(lateral)
+	for i in _traffic.size():
+		var boat = level.canal_traffic.boats[i]
+		var art := _traffic[i]
+		var ahead: float = boat.along - focus_x
+		art.visible = boat.active and ahead > -180 and ahead < 1780
+		if not art.visible: continue
+		art.position = _map3(boat.along, boat.lane, boat.water_y)
+		art.rotation.z = -boat.roll
+		var ink := art.material_override as ShaderMaterial
+		ink.set_shader_parameter(&"visibility", smoothstep(-180, -35, ahead) * (1.0 - smoothstep(1400, 1780, ahead)))
+		TrafficArt.gesture(boat, ink)
 	_update_cast(focus_x)
 	_update_telegraphs()
 	var first_glint := floori((feet.x - EYE_BACK) / GLINT_SPACING)
