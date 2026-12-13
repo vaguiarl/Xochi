@@ -532,19 +532,36 @@ func _jade_result(column: VBoxContainer) -> void:
 	var delivery := VBoxContainer.new()
 	delivery.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(delivery)
-	_caption(delivery, level.words("Dahlias delivered!", "¡Entregaste las dalias!"), 31, TITLE)
+	var finish_title: String = level.words("Dahlias delivered!", "¡Entregaste las dalias!")
+	if _is_high_water(): finish_title = level.words("High Water cleared!", "¡La Crecida superada!")
+	_caption(delivery, finish_title, 31, TITLE)
 	var bloom_result: String = level.words("Marigolds   %d / 3", "Flores doradas   %d / 3") % level.bloom_count
 	if level.bloom_count == 3:
 		bloom_result = level.words("Golden bouquet!   3 / 3", "¡Ramo dorado!   3 / 3")
 	_caption(delivery, bloom_result, 22, BODY).add_theme_color_override("font_color", HONEY)
-	if level.used_jade_shortcut:
-		_caption(delivery, level.words("Jade helmet shortcut", "Atajo del cuervo de jade"), 20, BODY)
+	var jade_helmets := int(level.crows[0].defeated) + int(level.crows[1].defeated)
+	var helmet_result: String = level.words("Jade helmets   %d / 2", "Cascos de jade   %d / 2") % jade_helmets
+	if jade_helmets == 2 and level.bloom_count == 3:
+		helmet_result = level.words("Jade helmets   %d / 2 · Perfect!", "Cascos de jade   %d / 2 · ¡Perfecto!") % jade_helmets
+	_caption(delivery, helmet_result, 20, BODY)
 	_finish_stat(row, level.words("FINISH TIME", "TU TIEMPO"), "%.2f s" % level.delivery_elapsed)
 	var new_best: bool = level.previous_jade_best_ms > 0 and level.jade_best_ms < level.previous_jade_best_ms
 	var best_caption: String = level.words("NEW BEST", "NUEVO RÉCORD") if new_best else level.words("LOCAL BEST", "MEJOR TIEMPO")
 	_finish_stat(row, best_caption, "%.2f s" % (level.jade_best_ms * .001))
 	_action(row, "Replay", level.words("Race again", "Volver a correr"), _replay_jade).custom_minimum_size.y = 86
 	_action(row, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker).custom_minimum_size.y = 86
+	if not _is_high_water():
+		_caption(column, level.words("Ready for a harder crossing?", "¿Lista para una crecida más difícil?"), 20, BODY)
+		_action(column, "HighWater", level.words("High Water · Hard", "La Crecida · Difícil"),
+				level._open_route.bind("res://crecida.tscn"))
+
+func _is_high_water() -> bool:
+	return level.auto_run and level.high_water
+
+func _auto_run_title() -> String:
+	if _is_high_water():
+		return level.words("High Water", "La Crecida")
+	return level.words("Jade Run", "Carrera de jade")
 
 func _replay_jade() -> void:
 	level.replay()
@@ -561,7 +578,7 @@ func show_card(complete: bool) -> void:
 		return
 	var last: bool = level.next_scene.is_empty()
 	var title: String = _race_title(level.delivery_index) if race else level.stage_title
-	if level.auto_run: title = level.words("Jade Run", "Carrera de jade")
+	if level.auto_run: title = _auto_run_title()
 	if complete:
 		title = "¡Viva Xochi!" if last else "¡Llegaste, Xochi!"
 	var heading_label := _caption(column, title, 48, TITLE)
@@ -641,6 +658,9 @@ func show_stage_picker() -> void:
 	var jade := _action(deliveries, "JadeRun", level.words("Jade Run · Auto-run", "Carrera de jade · Autocarrera"),
 			level._open_route.bind("res://jade_run.tscn"))
 	jade.custom_minimum_size.y = 58
+	var high_water := _action(deliveries, "HighWater", level.words("High Water · Hard", "La Crecida · Difícil"),
+			level._open_route.bind("res://crecida.tscn"))
+	high_water.custom_minimum_size.y = 58
 	for index in level.campaign.STAGES.size():
 		var caption: String = "%d   %s" % [index + 1, level.campaign.STAGES[index]]
 		var button := _action(classics, "Stage_%d" % index, caption, level.open_stage.bind(index))

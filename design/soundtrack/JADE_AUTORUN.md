@@ -30,3 +30,19 @@ In a fresh desktop playtest before the revised button, the player fell at 8.1 s,
 4. Offer a genuine choice to stop or play again after each block. Look for a voluntary retry followed by an intentional change in takeoff, camera or route. Ask which move they were trying to make. Record Victor’s preference separately from first-time players.
 
 The best sign of a good run is a player who finishes, sees where they could fly a little differently, and presses **Race again** on their own.
+
+## The next crossing
+
+Victor enjoyed auto-run and found the original course easy. One test explained why. The same five single flicks could deliver the flowers and earn every gold pickup. The challenge in **La Crecida** is deciding when to use the second jump. [Nintendo’s description of one-handed running](https://supermariorun.com/en/index.html) and [Miyamoto’s remarks on varying the timing on a replay](https://time.com/4594652/super-mario-run-shigeru-miyamoto-interview-iphone-apple-2016/) inspired that question. The boat spacing and tap sequence come from Xochi’s own jump physics and the sung refrain.
+
+| What the player sees | What the player can try |
+| --- | --- |
+| Amor’s familiar flower roof | Collect the dahlias as in Jade Run. |
+| Two green marks over La Palma, one on the boat and one in the air | Wait to spend the second flick until the first jump nears its peak. |
+| Open water where La Luna used to be | Jump high over Crowquistador or aim for a faster helmet rebound. After a collision the next approach calls out both arrows. |
+| A low arc of petals at Lucero | Save the second jump and take the low flower. Missing it still lets you deliver. |
+| Nube’s short deck and the last crossing from Azucena | Repeat the two-flick rhythm. A clean delivery with both helmets and all three flowers earns *Perfect!* |
+
+The first test on a phone is whether a returning player can explain the first splash and try a different second flick without a demonstration. Watch five players who can already finish Jade Run. After the first attempt, let each choose whether to continue. Write down the crossing, the gesture they changed and whether the next attempt went farther. On the first delivery, see who voluntarily returns for the helmets.
+
+If several people lose the same jump while trying the correct move, move the cue earlier or widen that landing. If everyone clears on sight, try a harder choice over open water. Keep an individual race repeatable so practice transfers. The desktop trials establish that the routes exist. They leave the right difficulty for a human thumb open.

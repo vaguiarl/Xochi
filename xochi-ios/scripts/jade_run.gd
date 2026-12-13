@@ -2,18 +2,32 @@ extends "res://scripts/flower_run.gd"
 ## A full Salta refrain from the florist, across the chinampas, to the fiesta.
 
 const JADE_RECORD := "user://jade-chorus-v1.json"
-# Each flower sits at shoulder height on the high part of an ordinary leap.
+const HIGH_WATER_RECORD := "user://crecida-v1.json"
+@export var high_water := false
+var record_path := JADE_RECORD
 # Coordinates follow the deck line, including the turn toward the band.
 const BLOOMS := [Vector3(3570, 370, -38), Vector3(5270, 378, 18), Vector3(6600, 380, 34)]
+# Two rising feathers per wide crossing. The first is just above the bow,
+# the second is by Xochi's feet at the crest of an ordinary leap.
+const LIFT_MARKS := [
+	Vector3(3240, 507, -57), Vector3(3455, 375, -38),
+	Vector3(4160, 514, -5), Vector3(4380, 383, -5),
+	Vector3(6325, 516, 60), Vector3(6545, 384, 34),
+	Vector3(7715, 517, 36), Vector3(7935, 385, 18)]
+# The outer arches trace a second, delayed flick. The middle arch stays low.
+const HIGH_BLOOMS := [Vector3(3630, 236, -38), Vector3(5270, 378, 18), Vector3(6690, 246, 34)]
+var blooms := BLOOMS
 var gathered := [false, false, false]
 var bloom_count := 0
 var burst_time := -1.0
 var used_jade_shortcut := false
+var missed_second_crow := false
 var jade_best_ms := 0
 var previous_jade_best_ms := 0
 
 func _ready() -> void:
 	super()
+	if high_water: _set_canal_view(false)
 	var petals := preload("res://scripts/jade_petals.gd").new()
 	petals.build(self)
 	hud.add_child(petals)
@@ -21,11 +35,14 @@ func _ready() -> void:
 
 func _configure_course() -> void:
 	super()
-	jade_best_ms = _read_record(JADE_RECORD)
-	if jade_best_ms == 0: jade_best_ms = _read_record(JADE_RECORD + ".bak")
+	if high_water:
+		record_path = HIGH_WATER_RECORD
+		blooms = HIGH_BLOOMS
+	jade_best_ms = _read_record(record_path)
+	if jade_best_ms == 0: jade_best_ms = _read_record(record_path + ".bak")
 	previous_jade_best_ms = jade_best_ms
 	auto_run = true
-	stage_title = "Jade run"
+	stage_title = "La Crecida" if high_water else "Jade run"
 	next_scene = ""
 	finish_x = 8440
 	course_width = 8840
@@ -70,21 +87,29 @@ func _build_course() -> void:
 	_boat("jacaranda", "Jacaranda", Vector2(2575, 539), Vector2(13, 3), 514, 3, .3, false)
 	boats.jacaranda.cross_drift = 18.0
 	boats.jacaranda.cross_frequency = 1.4
-	_boat("palma", "La Palma", Vector2(3183, 541), Vector2(13, 3), 592, 2, 1.8, false)
+	if high_water:
+		_boat("palma", "La Palma", Vector2(3100, 541), Vector2(13, 3), 450, 2, 1.8, false)
+	else:
+		_boat("palma", "La Palma", Vector2(3183, 541), Vector2(13, 3), 592, 2, 1.8, false)
 	boats.palma.cross_drift = -12.0
 	boats.palma.cross_frequency = 1.3
-	# Three open stretches answer the vocal around 0:44, 0:49 and 0:53.
-	# Each is reachable on a normal jump, beyond the automatic deck hop.
-	_quay("Chinampa", 3710, 548, 485)
-
-	# The second jade crow takes the open right channel. A low path
-	# on Luna's left deck rejoins it on Lucero without spending a jump.
-	_boat("luna", "La Luna", Vector2(4518, 552), Vector2(11, 3), 493, 1, .8, false)
+	# With the water up, La Luna has left. Reach the little island on a
+	# delayed second flick, then take the helmet or clear the water yourself.
+	if high_water:
+		_quay("Chinampa", 3890, 548, 335)
+	else:
+		_quay("Chinampa", 3710, 548, 485)
+		_boat("luna", "La Luna", Vector2(4518, 552), Vector2(11, 3), 493, 1, .8, false)
 	_boat("lucero", "Lucero", Vector2(4975, 551), Vector2(13, 4), 358, 3, 2.1, false)
 	_boat("cielo", "Cielo", Vector2(5680, 549), Vector2(14, 3), 588, 2, .4, false)
-	_boat("nube", "Nube", Vector2(6286, 550), Vector2(9, 3), 419, 3, .9, false)
-	_quay("Embarcadero", 6720, 554, 565)
-	_boat("azucena", "Azucena", Vector2(7744, 552), Vector2(16, 4), 687, 1, 1.7, false)
+	if high_water:
+		_boat("nube", "Nube", Vector2(6220, 550), Vector2(9, 3), 335, 3, .9, false)
+		_quay("Embarcadero", 6965, 554, 360)
+		_boat("azucena", "Azucena", Vector2(7570, 552), Vector2(16, 4), 430, 1, 1.7, false)
+	else:
+		_boat("nube", "Nube", Vector2(6286, 550), Vector2(9, 3), 419, 3, .9, false)
+		_quay("Embarcadero", 6720, 554, 565)
+		_boat("azucena", "Azucena", Vector2(7744, 552), Vector2(16, 4), 687, 1, 1.7, false)
 
 	# The last stretch of open water is too wide for a deck hop. The
 	# final bow leaves room to read the quay, flick, then correct in air.
@@ -92,7 +117,8 @@ func _build_course() -> void:
 	_place_reunion(Vector2(8482, 530))
 	_crow(754, 792, 531, .45)
 	crows[0].shortcut = true
-	_crow(4465, 4503, 571, .25, true)
+	var second_helmet := 4550 if high_water else 4465
+	_crow(second_helmet, second_helmet + 38, 571, .25, true)
 	crows[1].shortcut = true
 	# The two long banks frame the chorus: skim the left decks or take the
 	# high skull over La Palma, then race the reverse pass beside Azucena.
@@ -100,7 +126,7 @@ func _build_course() -> void:
 	_moth(Vector2(5875, 420), 2.0)
 	_calabrija(Vector2(7500, 415), 94, 2.5, -1)
 	_pennants(Vector2(1840, 532))
-	_pennants(Vector2(3895, 548))
+	_pennants(Vector2(4040 if high_water else 3895, 548))
 	_pennants(Vector2(8600, 530))
 
 func _physics_process(delta: float) -> void:
@@ -125,8 +151,8 @@ func _course_tick(delta: float) -> void:
 
 func _gather_marigold() -> void:
 	var center := player.position - Vector2(0, 38)
-	for i in BLOOMS.size():
-		var bloom: Vector3 = BLOOMS[i]
+	for i in blooms.size():
+		var bloom: Vector3 = blooms[i]
 		if gathered[i] or absf(bloom.x - center.x) > 42.0: continue
 		var point := Vector2(bloom.x, bloom.y)
 		if depth.active:
@@ -142,9 +168,13 @@ func _gather_marigold() -> void:
 		break
 
 func _after_retry() -> void:
+	# Show the safer option on the approach after a collision. The same
+	# crow, water, and landing windows are waiting on the next attempt.
+	var caught := _miss_kind == &"crow" and _splash_at.x > 4000
 	_splash_left = 0
 	for foe in flyers.get_children(): foe.reset_flight()
 	_on_course_replay()
+	missed_second_crow = high_water and caught
 
 func _on_course_replay() -> void:
 	super()
@@ -153,6 +183,7 @@ func _on_course_replay() -> void:
 	bloom_count = 0
 	burst_time = -1.0
 	used_jade_shortcut = false
+	missed_second_crow = false
 
 func _read_record(path: String) -> int:
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -171,11 +202,11 @@ func _save_clear() -> void:
 	if ms <= 0 or (jade_best_ms > 0 and ms >= jade_best_ms): return
 	# Keep the good backup if the primary was truncated. The shared writer
 	# otherwise copies the old primary over the backup before its atomic rename.
-	if FileAccess.file_exists(JADE_RECORD) and _read_record(JADE_RECORD) == 0:
-		if DirAccess.remove_absolute(ProjectSettings.globalize_path(JADE_RECORD)) != OK:
+	if FileAccess.file_exists(record_path) and _read_record(record_path) == 0:
+		if DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path)) != OK:
 			push_warning("Could not replace the damaged Jade Run record.")
 			return
-	if preload("res://scripts/progress.gd").write_atomic_json(JADE_RECORD, {"version": 1, "best_ms": ms}):
+	if preload("res://scripts/progress.gd").write_atomic_json(record_path, {"version": 1, "best_ms": ms}):
 		jade_best_ms = ms
 	else:
 		push_warning("Could not save the Jade Run record.")

@@ -34,7 +34,9 @@ Carry the flowers through Mercado on the left boats. Take one jump off La Palma 
 
 **Pause → Canal stages** also opens the original side-view **Salta**. Swipe sideways and hold to move. Lift to coast or swipe twice in the same direction to sprint. Flick diagonally up to jump toward a deck, and flick up again for a second lift. Salta opens on the dawn canal with four painted trajineras. Short deck jumps teach the crossing, and a direct double jump to El Sol’s roof starts an optional two-flower route.
 
-Salta and all five flower deliveries support the view button. A splash or **Race again** keeps your choice. Entering another stage restores its opening camera.
+**High Water · La Crecida** opens in side view. Choose it after a Jade Run delivery or go directly to **Pause → Canal stages → High Water · Hard**. La Luna has left and the gaps are wider. Jump when you reach the first green marker on La Palma. Flick again at the second marker near the peak. From the little island, either follow both markers over the crow or land on his helmet. Stay low for the flower above Lucero. Use the two markers again from Nube and Azucena. Try to get all three marigolds and both helmets in one delivery for **Perfect!** The two races keep separate personal bests.
+
+Salta, the four timed deliveries and both Jade routes support the view button. A splash or **Race again** keeps your choice. Entering another stage restores its opening camera.
 
 In Salta, tap **Canal view** (**Vista del canal**) beside Pause to look down the water from behind Xochi. Drag up to run toward the far quay, down to back up, or sideways to line up a bow. The first landing is La Fiesta on the left. El Sol is across the next gap on the right. A ring below Xochi shows where her feet line up with the water, deck or canopy. Tap **Side view** to turn the camera back, even in midair. On a keyboard, use W/S or ↑/↓ along the canal, A/D or ←/→ across it, and Space to jump.
 

@@ -1,6 +1,6 @@
 extends Node2D
 ## Project the same trail ahead of the approaching runner in either camera.
-## Petals mark a normal leap. Only the full marigold at its crest scores.
+## Petals trace the arc. Only the full marigold at its crest scores.
 var level
 var rear
 var bloom_texture: Texture2D
@@ -23,8 +23,10 @@ func _draw() -> void:
 	if level.retrying or level.delivery_leg != 3: return
 	var feet: Vector2 = level.player.position
 	var elapsed: float = level.delivery_elapsed
-	for index in level.BLOOMS.size():
-		var bloom: Vector3 = level.BLOOMS[index]
+	if level.high_water:
+		_show_lifts(feet.x, elapsed)
+	for index in level.blooms.size():
+		var bloom: Vector3 = level.blooms[index]
 		var ahead := bloom.x - feet.x
 		if level.gathered[index] or ahead < -70 or ahead > 990: continue
 		var fade := smoothstep(-70, 0, ahead) * (1.0 - smoothstep(740, 990, ahead))
@@ -64,3 +66,23 @@ func _flower(at: Vector2, amount: float, opacity: float) -> void:
 	draw_texture_rect(bloom_texture, Rect2(-26, -26, 52, 52), false, Color(1, 1, 1, opacity))
 	draw_circle(Vector2.ZERO, 6, Color("974317", opacity), true, -1, true)
 	draw_circle(Vector2(-1, -2), 3, Color("fff2a8", opacity), true, -1, true)
+
+func _show_lifts(x: float, elapsed: float) -> void:
+	for i in level.LIFT_MARKS.size():
+		var at: Vector3 = level.LIFT_MARKS[i]
+		var ahead := at.x - x
+		if ahead > 820 or ahead < -40: continue
+		var opacity := smoothstep(-40, 60, ahead) * (1.0 - smoothstep(620, 820, ahead))
+		var pos := _screen(Vector2(at.x, at.y), at.z)
+		var amount := clampf(rear.depth_scale(at.x), .68, 1.15) if level.depth.active else 1.0
+		pos.y += sin(elapsed * 6.0 - i * .8) * 3
+		draw_set_transform(pos, 0, Vector2.ONE * amount)
+		var rim := Color("073c40", opacity)
+		draw_circle(Vector2.ZERO, 21, rim, true, -1, true)
+		draw_arc(Vector2.ZERO, 21, 0, TAU, 24, Color("ffdf8b", opacity), 2.0, true)
+		for row in [-4, 5]:
+			var tip := Vector2(0, row - 4)
+			var ink := Color("74f6d6" if row < 0 else "fff6bc", opacity)
+			draw_line(tip + Vector2(-10, 7), tip, ink, 4, true)
+			draw_line(tip, tip + Vector2(10, 7), ink, 4, true)
+	draw_set_transform(Vector2.ZERO)

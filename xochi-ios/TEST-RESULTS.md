@@ -1,3 +1,20 @@
+# iOS build 0.1.0 (25) · La Crecida
+
+The standard [five-flick Jade Run](tests/jade_side_run_spec.gd) still delivers with three marigolds. The same takeoffs in [High Water](tests/crecida_spec.gd) land in the water before Chinampa. A retry took 17 physics ticks (0.28 s) while the original vocal advanced. Each route has a separate best time.
+
+| Route through High Water | Side view | Canal view | Marigolds | Helmets |
+| --- | ---: | ---: | ---: | ---: |
+| Jump at the marked pairs | 24.73 s | 24.73 s | 3/3 | 0/2 |
+| Rebound from both crows | 24.15 s | 24.15 s | 3/3 | 2/2 |
+
+A [scripted desktop playthrough](ios/build/crecida-25/La-Crecida.mp4) switches from side view to the canal and back. It finishes in 24.18 s with both helmets and all three flowers. The Godot movie export includes the in-game mix. It records at a fixed simulation rate, so it cannot measure real-time frame pacing. The isolated recording process reported shader-cache write errors.
+
+In a separate [timing sweep](ios/build/crecida-25/range.log), each of the four paired takeoffs moved 34 world units early or late, one pair at a time. This corresponds to about 100 ms at full stride. All eight side-view runs delivered with three marigolds. One extra flick at x = 5170 above Lucero yielded two flowers and a successful delivery. Those samples test takeoff timing with fixed spacing between flicks.
+
+A desktop play agent used the screen to choose one-thumb gestures and paused between batches. On its first attempt it hit the second crow. On the next it left La Palma too late. The third attempt delivered in 24.52 s with all three flowers and no helmets. A contradictory instruction at the first collision led to a change. The next flower cue now waits until Xochi passes the crow. The next attempt shows a two-arrow hint at the crossing where she was hit. Both cues passed in English and Spanish. [Player notes](ios/build/crecida-25/gamer/play.md)
+
+All 57 checks passed against the iOS release pack at SHA-256 `c31c6bd2a62a2469f50bf60557f69b9ac02b2c8dc1d88b3b18a4e4385237ae77`. Four older test processes reported resources held on exit, compared with nine in build 24. The pack grew 4,356 bytes to 41,202,344. The bundled song hashes match build 24. The new test initially tapped the launch button before the recovered HUD had appeared. Waiting two frames after measuring recovery fixed the driver.
+
 # iOS build 0.1.0 (24) · Auto-run and the Salta chorus
 
 The center button starts a run on any of the five flower deliveries. The compact Auto switch gives back control in either view. At the opening quay a steering gesture still works without touching the button. Across all four timed deliveries, one tap picked up the first bouquet from behind and from the side. The touch tests also covered an airborne handoff, a held steering finger, cancellation, the pause screen and English and Spanish layouts at three aspect ratios.

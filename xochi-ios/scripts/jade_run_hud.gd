@@ -43,11 +43,12 @@ func refresh() -> void:
 	var section := 0
 	if level.delivery_leg == 3:
 		if x >= 7250: section = 8
-		elif x >= 6600: section = 7
+		elif x >= level.blooms[2].x: section = 7
 		elif x >= 5760: section = 6
-		elif x >= 5270: section = 5
-		elif x >= 4480: section = 4
-		elif x >= 3570: section = 3
+		elif x >= level.blooms[1].x: section = 5
+		# The next takeoff only matters after the helmet is behind Xochi.
+		elif x >= (4690 if level.high_water else 4480): section = 4
+		elif x >= level.blooms[0].x: section = 3
 		elif x >= 2600: section = 2
 		else: section = 1
 	if level.delivery_leg == last_leg and passed == last_passed and section == last_section and last_blooms == level.bloom_count: return
@@ -59,6 +60,7 @@ func refresh() -> void:
 	mark.queue_redraw()
 	order.text = level.words("DAHLIAS", "DALIAS")
 	if last_leg == 2:
+		if level.high_water: order.text = level.words("HIGH WATER  ·  DAHLIAS", "LA CRECIDA  ·  DALIAS")
 		instruction.text = level.words("Land on Amor’s roof", "Cae en el techo de Amor")
 		if passed:
 			instruction.text = level.words("Drag down to return to Amor", "Tira hacia abajo para volver a Amor") if level.player.canal_controls else level.words("Pull left to return to Amor", "Tira a la izquierda para volver a Amor")
@@ -67,6 +69,7 @@ func refresh() -> void:
 		if section >= 2:
 			order.text = level.words("DAHLIAS  ·  BONUS %d/3", "DALIAS  ·  EXTRA %d/3") % level.bloom_count
 			mark.petals = MARIGOLD
+		if level.high_water and _crecida_cue(section): return
 		match section:
 			1:
 				instruction.text = level.words("Follow the boats to the left", "Sigue los barcos a la izquierda") if level.depth.active else level.words("Keep running across the decks", "Sigue corriendo por las cubiertas")
@@ -78,3 +81,26 @@ func refresh() -> void:
 			7: instruction.text = level.words("Run toward the band", "Corre hacia el mariachi")
 			8: instruction.text = level.words("Jump to the fiesta", "Salta a la fiesta")
 			_: instruction.text = level.words("Dahlias delivered", "Dalias entregadas")
+
+# Name the action while the next boat is still approaching. Let the petals
+# carry the timing once the player's eyes return to the decks.
+func _crecida_cue(section: int) -> bool:
+	match section:
+		1:
+			instruction.text = level.words("Double jumps ahead", "Vienen saltos dobles")
+		2:
+			instruction.text = level.words("Jump again at the peak", "Repite en lo más alto")
+		3:
+			if level.missed_second_crow:
+				instruction.text = level.words("Jump at both arrows", "Salta en cada flecha")
+			else:
+				instruction.text = level.words("Double jump or helmet", "Salto doble o casco")
+		4:
+			instruction.text = level.words("One jump for gold", "Un salto por la flor")
+		6:
+			instruction.text = level.words("Double jump off Nube", "Salto doble en Nube")
+		8:
+			instruction.text = level.words("Double jump to the band", "Salto doble al mariachi")
+		_:
+			return false
+	return true

@@ -1,3 +1,9 @@
+# Xochi iOS build 25
+
+**Private iPhone playtest after the packaged checks, native touch pass and signature verification.** The new route gives experienced players a reason to learn a second jump. A desktop play agent delivered on attempt three and still had both helmets to chase. The agent paused between gestures. Test the second arrow at full speed on an iPhone before drawing conclusions about difficulty.
+
+The agent saw a prompt for the next gold flower while colliding with the second crow. La Crecida now holds the crow instruction until Xochi passes him. The next approach after a body hit points to the safer double jump. The [crossing test](tests/crecida_spec.gd) checks both messages and the [playtest plan](../design/soundtrack/JADE_AUTORUN.md#the-next-crossing) describes what to watch on the phone.
+
 # Xochi iOS build 24
 
 **Personal TestFlight after device-package and native control checks. Hold the public launch.** The short run now offers a reason to replay. A regular jump can catch a marigold that a double jump sails over. A pair of crow bounces can save about half a second. A test driver landing either route tells us that both work. It takes an unaided player choosing another run to tell us if the difference is fun.
