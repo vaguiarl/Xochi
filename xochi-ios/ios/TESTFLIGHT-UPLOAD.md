@@ -1,6 +1,14 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 27 · 12 December 2026
+## Latest successful upload — build 28 · 13 December 2026
+
+Apple accepted Xochi 0.1.0 (28) at 08:36 MST and reported that the package was processing. Availability to testers remains unverified. Apple warned that uploads will require the iOS 27 SDK from April 2027. This build uses the iOS 26.5 SDK.
+
+Choose **Pause → Canal stages → La trenza del canal**. Use one-hand controls and tap **Auto-run**. Let Xochi board La Fiesta, then tap on each landing. Give the bridge an extra beat and jump at the arch. After a splash, tap the playfield to run again. The iPhone 12 mini simulator finished in 8.10 seconds after a warm-up. All 63 packaged checks passed. The soundtrack matches build 27.
+
+[Apple delivery receipt](build/flow-28/ship/upload.log) · [Signed package](build/flow-28/ship/verified-package.txt) · [Simulator run](build/flow-28/native-qa/frozen/warm/trenza.mp4) · [Playtest results](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 27 · 12 December 2026
 
 Apple accepted Xochi 0.1.0 (27) at 23:08 MST and reported that the package was processing. Availability to testers remains unverified. Apple gave advance notice of the April 2027 iOS 27 SDK requirement. This upload uses the iOS 26.5 SDK.
 

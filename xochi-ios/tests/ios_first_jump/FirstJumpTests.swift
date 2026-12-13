@@ -139,6 +139,56 @@ final class FirstJumpTests: XCTestCase {
         attach("Race again starts the next run in one tap", snapshot: restarted)
     }
 
+    func testTrenzaAutoRunFromStagePicker() throws {
+        continueAfterFailure = false
+        let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])
+        let game = XCUIApplication(bundleIdentifier: bundle)
+        game.launch()
+        try waitForStartingQuay()
+        func openTrenza() throws {
+            game.coordinate(withNormalizedOffset: CGVector(dx: 0.895, dy: 0.08)).tap()
+            game.coordinate(withNormalizedOffset: try findCaption("canal stages")).tap()
+            game.coordinate(withNormalizedOffset: try findCaption("trenza")).tap()
+            // Trenza's La Fiesta has no bow sign. Wait for the live HUD.
+            _ = try findCaption("side view")
+            XCTAssertEqual(try clockSeconds(), 36.0)
+        }
+
+        let auto = game.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36))
+        let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.72))
+        // On a cold simulator XCTest can wait for the first boarding frame
+        // to settle for longer than the whole jump window. Warm it once,
+        // then reopen the route on a fresh clock for the timed run.
+        try openTrenza()
+        auto.tap()
+        _ = try findCaption("florist")
+        attach("Trenza first boarding")
+        try openTrenza()
+        attach("Trenza opening quay")
+
+        // Auto starts on release. XCTest waits for idle after that tap,
+        // so allow for that delay before issuing the first touch-down.
+        auto.tap()
+        let start = ProcessInfo.processInfo.systemUptime - 0.40
+        func waitUntil(_ cue: Double) {
+            let remaining = start + cue - ProcessInfo.processInfo.systemUptime
+            if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
+        }
+        // Jump from La Fiesta, the florist, El Sol and Amor. Give the bridge
+        // one extra beat, then jump across Luna and Cielo to the mariachis.
+        // The simulator video records each landing without delaying taps.
+        for cue in [1.37, 2.30, 3.23, 4.17, 5.57, 6.50, 7.43] {
+            waitUntil(cue)
+            thumb.tap()
+        }
+        waitUntil(8.75)
+        attach("Trenza after seven taps")
+        // The last footfall and the results card can be in adjacent frames.
+        _ = try findCaption("both bouquets delivered")
+        attach("Trenza both bouquets delivered")
+        XCTAssertEqual(game.state, .runningForeground)
+    }
+
     func testHighWaterFromStagePicker() throws {
         continueAfterFailure = false
         let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])

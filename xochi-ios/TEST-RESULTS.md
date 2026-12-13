@@ -1,3 +1,21 @@
+# iOS build 0.1.0 (28) · One thumb on La trenza del canal
+
+[Watch a seven-tap run with touch marks](ios/build/flow-28/Trenza-Xochi.mp4) or [miss the crossing and recover](ios/build/flow-28/Retry-Xochi.mp4). These desktop movies use the exported game pack. The tap circles are a recording aid. The first recording finishes in 8.05 s, the second in 11.43 s with one splash. The music keeps playing across the reset.
+
+On build 27 a tap could spend a hyper-jump, so the first two taps overshot a deck and later taps seemed to do nothing. The old manual test used a double jump to a narrow roof. It missed this failure. The new [single-thumb driver](tests/boarding_flow_spec.gd) presses and holds for four physics ticks, never steers and uses a fixed schedule for the first three runs. The separate recovery run jumps early at the first quay, runs off El Sol into the water, waits with Auto ready at the florist, resumes with a world touch and double-jumps to Amor. Both hyper charges remain available.
+
+| Exported gameplay check | Result |
+| --- | --- |
+| [Standard](ios/build/flow-28/ship/boarding_flow_spec.log) and [wide](ios/build/flow-28/ship/boarding_flow_spec-wide.log) | 7.88, 8.03 and 8.37 s on both screens, with both bouquets and camera turns |
+| [Manual delivery](ios/build/flow-28/ship/trenza_canal_spec.log) | 20.28 s, optional roof route, no misses |
+| [Manual recovery](ios/build/flow-28/ship/trenza_canal_spec-wide.log) | 29.65 s, one miss in each camera |
+
+The [iPhone 12 mini simulator](ios/build/flow-28/native-qa/frozen/warm/xctest.log) delivered both bouquets in [8.10 s](ios/build/flow-28/native-qa/frozen/warm/trenza.mp4) on a fresh 36-second clock after a warm-up boarding. [See all eight landings](ios/build/flow-28/native-qa/frozen/warm/landings.jpg). An earlier attempt with the same simulator pack ended with one delivery when XCTest delayed its first touch. The native run uses the simulator export. The distribution pack was tested separately. Physical iPhone input and frame pacing remain unverified.
+
+The desktop playtester delivered both bouquets in 8.30 s on the first revised route. A subsequent attempt at a fixed cadence missed near Amor, then finished in 16.20 s after a checkpoint restart. On a phone, watch whether the extra time at the bridge reads naturally with the sound off.
+
+All 63 checks passed against the exported game pack. The [distribution signature and hashes](ios/build/flow-28/ship/verified-package.txt) match the tested pack, archive and signed IPA. The pack is 43,344,248 bytes, up 3,920 bytes from build 27. The 63,133,642-byte IPA retains all 15 packed Ogg files. The private Mexican Spanish listening edits were made separately and are absent from build 28.
+
 # iOS build 0.1.0 (27) · Six flights over the aqueduct
 
 [Watch a missed dive and the four-stomp rescue](ios/build/vuelo-27/Vuelo-Xochi.mp4) in a desktop capture of the exported game. The opening three jumps stay clear. The next six encounters alternate between Crowquistador and Calabrija after landings 3, 6, 10, 12, 14 and 16. The last crow comes from behind in jade plumage. A descending stomp on his helmet rebounds toward 15. Landing on all three sombreros springs Xochi from 6 to 8, 12 to 14 and 16 to the bells.

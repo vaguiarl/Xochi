@@ -42,11 +42,13 @@ For a new export, read its tags first with `ffprobe -v error -show_entries forma
 
 ## La trenza del canal on iPhone
 
-**Xochi keeps the pace. You time the jumps.** Start *Fiesta de Xochi* at 0:30. Two beats at the approximate 129.4 BPM pulse take 0.93 seconds. At 485 units per second that puts El Sol and Amor about 450 units apart. The bridge adds a third beat for the turn back down the canal. Let the boats move. Never reject a landing because it was off the beat.
+**Xochi keeps the pace. You time the jumps.** Start *Fiesta de Xochi* at 0:30. At 485 units per second, the 450 units from El Sol to Amor take about 0.93 seconds. The game’s 129.4 BPM dance animation covers that in two steps. The recording itself has strong repeating accents about 0.612 and 1.224 seconds apart, consistent with 98 BPM. Three eighth notes take about 0.92 seconds. The bridge gives the runner about another half second to read the camera turn. Let the boats move. Never reject a landing because it was off the beat.
 
 The phone test is whether a player can look ahead to Amor while leaving El Sol. One touch starts the jump, a second adds height, and either the deck or the roof gives the flowers. A miss keeps the recording going. The retry touch starts the run again from stone. Check whether a new player can read the extra beat at the paper arch with the sound down.
 
 [The one-thumb test](../../xochi-ios/tests/boarding_flow_spec.gd) runs the same crossing at three cadences. The design takes a cue from [Shigeru Miyamoto’s account of designing Super Mario Run for one hand](https://time.com/4594652/super-mario-run-shigeru-miyamoto-interview-iphone-apple-2016/). Small changes in jump timing should reward repeat play. In Xochi, the vocal phrasing, moving boats and camera turns set up those choices.
+
+The [alternate vocal entry](../../xochi-ios/ios/build/flow-28/Xochi-al-compas.mp4) is a local listening test. Starting the recording at 1:40.72, then starting Auto about 1.5 seconds later, puts “salta y se lanza” over the takeoff from El Sol. All seven presses are identical to the [0:30 version](../../xochi-ios/ios/build/flow-28/Trenza-Xochi.mp4). A different launch time moves the voice relative to the action. Build 28 retains the original entry and all the original recordings.
 
 ## What to build backward from
 
