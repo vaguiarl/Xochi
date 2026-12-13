@@ -1,6 +1,16 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 25 · 12 December 2026
+## Latest successful upload — build 26 · 12 December 2026
+
+Apple accepted Xochi 0.1.0 (26) at 22:42 MST and reported the package was processing. Availability to testers remains unverified. Apple also flagged its upcoming iOS 27 SDK requirement for April 2027. This build uses the iOS 26.5 SDK.
+
+Open **Pause → Canal stages → Sube, Xochi · Climb**, or select the climb after finishing High Water. Tap once for turquoise and tap again near the peak for paired gold arrows. The ninth landing saves your place for the next try. The song continues when the water catches you.
+
+The signed distribution package matched the tested game pack. All 59 packaged checks passed. The simulator verified the first jump and flood reset. The full climb and same-song retry were tested on desktop.
+
+[Apple delivery receipt](build/ascent-26/final/upload.log) · [Signed package](build/ascent-26/final/verified-package.txt) · [Gameplay video](build/ascent-26/Sube-Xochi.mp4) · [Simulator capture](build/ascent-26/native-qa/trial3/first-jump.mp4) · [Playtest results](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 25 · 12 December 2026
 
 Apple accepted Xochi 0.1.0 (25) at 22:23 MST and reported the package was processing. Tester availability remains unverified. Apple also gave advance notice of the iOS 27 SDK requirement for uploads starting in April 2027.
 

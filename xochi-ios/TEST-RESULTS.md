@@ -1,3 +1,19 @@
+# iOS build 0.1.0 (26) · Sube, Xochi
+
+[Watch a missed double jump, a retry and the rescue](ios/build/ascent-26/Sube-Xochi.mp4) in the exported game pack. This 32-second desktop recording uses scripted touch events. The first fall is at about 0:05. The successful ascent takes 23.48 seconds and brings all three flowers to the bells. The clock on the result card includes only successful legs. The falls count records the rest.
+
+The [English wide](ios/build/ascent-26/final/ascent_spec-wide.log) and [Spanish standard](ios/build/ascent-26/final/ascent_spec.log) checks start from a fresh stage picker. The flood waits for the first tap. A missed kick and a rushed kick both return a dry landing in 24 ticks at 60 Hz. The halfway restart retains one flower. Pause, manual steering, replay and the trip back to Flower Run also passed. [Touch driver](tests/ascent_spec.gd)
+
+A [separate timing check](ios/build/ascent-26/sweep.log) varied the second tap on all seven tall jumps. Tapping after 5, 9 and 14 ticks left Xochi short of landings 3, 6 and 11 respectively. Every sampled delay from 18 through 46 ticks cleared the climb with all three flowers. At 50 ticks she finished with two. A one-finger run with Auto steer off collected all three at 29 ticks. The sweep covered discrete tap delays on a single route.
+
+The [captured game mix](ios/build/ascent-26/song-sync.log) follows the original sung *Salta* from 0:34 across the splash and restart. All 64 consecutive half-second windows matched the source at the same offset within the 8 kHz comparison. The 15 packed Ogg resources and seven music tag sets match build 25.
+
+The desktop play agent missed the first tall jump, then reached the baby with all three flowers in 26.62 seconds. We moved the gold cue earlier. On the [second run](ios/build/ascent-26/first-play/retest/rescuedagain.png), the agent finished without a fall in 24.22 seconds. The bridge paused between gesture batches. We subsequently moved Auto steer clear of the baby and corrected the single-fall caption.
+
+The [iPhone 12 mini simulator test](ios/build/ascent-26/native-qa/trial3/xctest.log) opened Sube, Xochi through Canal stages. [One tap, landing and splash](ios/build/ascent-26/native-qa/trial3/first-jump.mp4) confirm the first landing and automatic return to the ready screen. After an earlier screenshot timeout during a cold launch under heavy build load, the warmed run passed. Auto steer briefly overlaps a distant flower until the first landing. A physical iPhone test should check whether a new player reads the gold arrows in time to jump twice.
+
+All [59 packaged checks](ios/build/ascent-26/final/check_pack.log) passed. Eight older test processes reported resources held at exit. The climb test reported five RefCounted instances at process exit. These shutdown diagnostics do not measure live device memory. The final HUD was re-exported after the native archive build. The native inputs matched and only the game pack was replaced before signing. The [verified distribution IPA](ios/build/ascent-26/final/verified-package.txt) contains the tested game pack with SHA-256 `4886d5a272afc868daadfb2af2d7fe1e504a16afc43c5592a5aee7003deefe95`. The IPA is 63,123,442 bytes, up 1,723,086 bytes from build 25. App Store download size and physical-device performance remain unmeasured.
+
 # iOS build 0.1.0 (25) · La Crecida
 
 The standard [five-flick Jade Run](tests/jade_side_run_spec.gd) still delivers with three marigolds. The same takeoffs in [High Water](tests/crecida_spec.gd) land in the water before Chinampa. A retry took 17 physics ticks (0.28 s) while the original vocal advanced. Each route has a separate best time.
