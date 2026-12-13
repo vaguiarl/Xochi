@@ -19,6 +19,8 @@ In canal view at the opening quay, hold a steady up-left drag toward La Fiesta. 
 
 ### La trenza del canal
 
+Listen for the call to Xochi as the canal appears. Try tapping **Auto-run** about 1.5 seconds later to catch “salta y se lanza” on the jump from El Sol to Amor. You can start whenever you like. The music carries on through a splash or camera turn.
+
 **Xochi keeps the pace. You time the jumps.** After Flower Run, choose **La trenza del canal**. With one-hand controls, tap **Auto-run** and let Xochi board La Fiesta. Tap anywhere on the playfield to jump off. A second tap in the air gives an extra kick. Follow the landings on the florist’s quay, El Sol and Amor. Both the deck and the roof of Amor give you the dahlias. On the long stone bridge, give the music one extra beat and jump at the paper arch. Tap off Luna and Cielo to reach the mariachis. A splash leaves you on dry stone. Tap once to run again, then time the next jump.
 
 With Auto off, drag right along the boats in side view and flick up to jump. When the camera turns down the canal, drag up and angle left or right to steer. The two paper arches turn the camera until you choose a view yourself. You can keep your thumb planted through the turn. During a jump, a solid marigold ring under Xochi marks a landable surface. The ring turns broken turquoise when there is water below. All four timed routes are available directly in **Pause → Canal stages → Flower deliveries**. Each saves its own personal best.
@@ -26,7 +28,7 @@ With Auto off, drag right along the boats in side view and flick up to jump. Whe
 | Canal delivery | Race / express target | Sung recording | Where to make the jump |
 | --- | --- | --- | --- |
 | Reparto de flores | 32 s / 15 s | *Salta*, from 0:34 | Take the marigolds to the middle quay, then steer between Amor and the fiesta with the dahlias. |
-| La trenza del canal | 36 s / 20 s | *Fiesta de Xochi*, from 0:30 | Take marigolds to the florist. Run from El Sol to Amor with one jump. A shorter approach can use Lirio. Jump at the arch, then off Luna and Cielo. |
+| La trenza del canal | 36 s / 20 s | *Fiesta de Xochi*, from 1:40.72 | Take marigolds to the florist. Run from El Sol to Amor with one jump. A shorter approach can use Lirio. Jump at the arch, then off Luna and Cielo. |
 | Mercado flotante | 37 s / 17 s | *Xochi la Oaxalota*, from 0:36 | Board Amor on the right, cross to the florist, then collect the dahlias on La Fiesta. Move toward the bow. Double-jump across the wide basin to El Sol as the boatman pushes past the marigold buoy. If you miss the stroke, wait on deck for the next one. |
 | Noche de faroles | 30 s / 13 s | *Noche*, from 0:14 | After the first delivery, ride Amor. Double-jump onto the lantern canopy for the dahlias. Stay on the roof until the boat draws close, then jump to the raised terrace. |
 

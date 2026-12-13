@@ -1,3 +1,14 @@
+# iOS build 0.1.0 (29) · Listen for Xochi
+
+[Watch the delivered crossing with sound](ios/build/voces-29/La-trenza-29.mp4). This 60 fps desktop recording uses the game pack from the iOS archive. After 1.5 seconds on the quay, Auto and six jump taps delivered both bouquets in 8.05 seconds. The call to Xochi leads into “salta y se lanza” near the jump to Amor. Only the recording adds touch marks. The song begins when the scene opens, so players can land at any point in the phrase.
+
+The [verified distribution package](ios/build/voces-29/ship/verified-package.txt) passed all 63 checks, including 16 wide runs. Its game pack matches the archive and signed IPA, SHA-256 `ea76ae87cfd5f08f2670d811fd574c00980a0791fd6b1d69bdd478f01af46ac7`. The game pack is 40,895,688 bytes, 2,448,560 bytes smaller than build 28. The local distribution IPA is 60,651,234 bytes. These are local sizes before Apple processing.
+
+- The [five edited songs](../design/soundtrack/README.md#build-29-listening-pass) retain their Suno identities and carry the MX-01 tag. Ten other packed Ogg resources match build 28. The original unused finale duplicate stays outside the pack.
+- The [wide run](ios/build/voces-29/ship/trenza_canal_spec-wide.log) recovered from both splashes on the same playback. The first cue check used a fixed quarter-second tolerance and failed once during parallel work. The test now measures elapsed scene loading while Godot mixes audio and checks the configured 100.72-second seek separately. Four concurrent wide reruns also passed.
+- [Waiting at the quay](ios/build/voces-29/loop.log) took the song from 1:40.72 to its end and through the opening on the same player. In the [full campaign](ios/build/voces-29/full-song.log), the classic finale finished at 145.73 of 145.76 seconds with two trumpet answers. A fresh process restored the victory. Godot reported two objects at test process exit.
+- On the phone, listen for the first word of Salta when Flower Run opens, then try La trenza at your own pace. Physical iPhone playback and a full Mexican Spanish family listening review are pending.
+
 # iOS build 0.1.0 (28) · One thumb on La trenza del canal
 
 [Watch a seven-tap run with touch marks](ios/build/flow-28/Trenza-Xochi.mp4) or [miss the crossing and recover](ios/build/flow-28/Retry-Xochi.mp4). These desktop movies use the exported game pack. The tap circles are a recording aid. The first recording finishes in 8.05 s, the second in 11.43 s with one splash. The music keeps playing across the reset.

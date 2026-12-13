@@ -1,6 +1,14 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 28 · 13 December 2026
+## Latest successful upload — build 29 · 13 December 2026
+
+Apple accepted Xochi 0.1.0 (29) at 09:01 MST and reported that processing had begun. Availability to testers and installation on a physical iPhone remain unverified. This is a listening build for TestFlight. Apple gave advance notice of its April 2027 iOS 27 SDK requirement. This upload uses the iOS 26.5 SDK.
+
+Start **Flower Run** to hear the revised Salta. Choose **Pause → Canal stages → La trenza del canal** and tap **Auto-run** about 1.5 seconds after the stage opens. Listen for “salta y se lanza” on the way from El Sol to Amor. A splash keeps the same music running. The [soundtrack guide](../../design/soundtrack/README.md#build-29-listening-pass) has all five edits and the unchanged Guerrera.
+
+[Apple delivery receipt](build/voces-29/ship/upload.log) · [Signed package](build/voces-29/ship/verified-package.txt) · [Crossing with sound](build/voces-29/La-trenza-29.mp4) · [Playtest results](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 28 · 13 December 2026
 
 Apple accepted Xochi 0.1.0 (28) at 08:36 MST and reported that the package was processing. Availability to testers remains unverified. Apple warned that uploads will require the iOS 27 SDK from April 2027. This build uses the iOS 26.5 SDK.
 

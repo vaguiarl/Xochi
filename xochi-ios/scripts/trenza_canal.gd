@@ -2,7 +2,8 @@ extends "res://scripts/flower_run.gd"
 ## Both camera turns happen with Xochi's feet on stone. The florist opens the
 ## side-on crossing, and the bridge opens the braid of boats to the musicians.
 
-# Two beats of Fiesta de Xochi (129.4 BPM) cover the 450-unit crossing.
+# Two dance steps span the 450-unit crossing, about three eighth notes
+# of Fiesta de Xochi. A landing is always judged by the moving deck.
 const SPRINT := 485.0
 const FIRST_BOAT_APPROACH := 450.0
 const ARC_SECONDS := 1.27
@@ -23,7 +24,9 @@ func _configure_course() -> void:
 	mixed_delivery = true
 	delivery_index = 3
 	stage_title = "La trenza del canal"
-	song_start = 30.0
+	# The call to Xochi leads into “salta y se lanza” on a quick Auto run.
+	# Keep the song free-running through the turns and every retry.
+	song_start = 100.72
 	delivery_limit = 36.0
 	delivery_express_seconds = 20.0
 	course_width = 3990

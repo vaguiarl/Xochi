@@ -103,10 +103,18 @@ func configure_run() -> void:
 
 func drive_delivery() -> void:
 	configure_run()
+	var loading_at := Time.get_ticks_usec()
 	change_scene_to_file("res://trenza_canal.tscn")
 	await scene_changed
 	level = current_scene
 	player = level.player
+	# The mixer runs while the canal finishes building, even with fixed physics ticks.
+	var loaded_in := (Time.get_ticks_usec() - loading_at) / 1000000.0
+	var head: float = level.music.get_playback_position()
+	print("[Trenza] Fiesta at %.3f s after %.3f s loading" % [head, loaded_in])
+	if not check(is_equal_approx(level.song_start, 100.72) and level.music.stream.loop
+			and head >= level.song_start - .01 and head <= level.song_start + loaded_in + .1,
+			"Enter the Fiesta call on the quay and allow the song to loop"): return
 	var previous_best: int = level.delivery_best_ms
 	player.jumped.connect(func(hyper: bool):
 		if hyper: hyper_jumps += 1
@@ -114,7 +122,7 @@ func drive_delivery() -> void:
 	for i in (66 if movie else 30): await step()
 	playback = level.music.get_stream_playback()
 	if not check("154a250c" in level.music.stream.tags.get("description", "") and level.music.playing
-			and level.music.get_playback_position() >= 30.0 and level.delivery_index == 3
+			and level.music.get_playback_position() >= level.song_start and level.delivery_index == 3
 			and level.depth.active and not level.delivery_started, "Launch the hybrid delivery with the sung Fiesta"): return
 	await florist_turn()
 	if not wide and not movie:

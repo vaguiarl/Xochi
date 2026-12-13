@@ -1,6 +1,6 @@
 # The sung Xochi soundtrack
 
-[Play six vocal selections in one minute](Xochi-vocal-selections.m4a). Each excerpt comes from the iOS OGG and lasts ten seconds. The reel order is editorial. The **source** column gives the seek position in the full recording. The descriptions below paraphrase lyric evidence from the audio. Names and spellings follow the source filenames.
+[Play six vocal selections in one minute](Xochi-vocal-selections.m4a). These ten-second samples document the original vocals before the build 29 edits. The reel order is editorial. The **source** column gives the seek position in the full recording. The descriptions below paraphrase lyric evidence from the audio. Names and spellings follow the source filenames.
 
 | Reel | Source | Suno recording | What the Spanish vocal contributes | iOS file |
 | --- | --- | --- | --- | --- |
@@ -10,6 +10,19 @@
 | 0:30 | 0:14 | Xochi la oaxalotla_noche | The verse gives Xochi a flowered rebozo and brings her to the water in Xochimilco. Listen again around 0:43 for the refrain. | `music_night.ogg` |
 | 0:40 | 0:39 | Xochi, guerrera azteca | The shadow tells her she’ll tire. Xochi takes a breath and starts again. | `music_boss.ogg` |
 | 0:50 | 0:30 | Fiesta de Xochi | The singer celebrates bringing her friends back together. Dancing by the river is the payoff. | `fiesta_de_xochi.ogg` and `music_finale.ogg` |
+
+## Build 29 listening pass
+
+Five recordings carry the tag `XOCHI_EDIT=MX-01`. The original Suno IDs identify the performances. Build 28 preserves the earlier words. Check each transition in headphones and on the phone speaker, then ask a Mexican Spanish listener to review the six full songs for unintended meanings before public release.
+
+| Song | Where to listen | What changed |
+| --- | --- | --- |
+| Salta | Flower Run opens at 0:34. Keep listening through 0:48. | Flowers replace the line about wet ears. The refrain invites the player to count to three, breathe and play again. |
+| Fiesta | The classic finale opens at 0:00. La trenza reaches the opening after about 45 seconds on the quay. | Xochi has muddy paws and a star on her nose. |
+| Oaxalota | Mercado flotante enters at 0:36. Listen near 0:59. | The trajineras greet Xochi and she bursts out laughing. |
+| Noche | Listen around 1:08 and 2:06. | A chinampa answers the rainbow. |
+| Traviesa | Companion rescue, around 1:00. | Flowers and colored paper lead into Xochi peeking out among the nopales. |
+| Guerrera | The duel | Original vocal throughout. |
 
 ## What Victor had already decided
 
@@ -36,19 +49,19 @@ I checked the full length of all ten masters with local Spanish speech recogniti
 | Fiesta de Xochi | `154a250c` | Jan 31 | finale and fiesta_de_xochi |
 | Xochi la oaxalotla_noche | `47903d84` | Jan 31 | night |
 
-The iOS game ships `fiesta_de_xochi.ogg` for both the canal and the classic finale. The older `music_finale.ogg` is another encoding of the same 145.76-second stereo performance. The similar-looking `music_fiesta.ogg` carries the ID for Last Bloom of Oaxolotl.
+The iOS game ships `fiesta_de_xochi.ogg` for both the canal and the classic finale. The older `music_finale.ogg` retains the original words from the 145.76-second performance and is excluded from the build 29 pack. The similar-looking `music_fiesta.ogg` carries the ID for Last Bloom of Oaxolotl.
 
 For a new export, read its tags first with `ffprobe -v error -show_entries format_tags=comment:stream_tags=comment -of json FILE`. When the ID exists here, reuse the entry. For a new master, check the audio for intelligible words and save one time cue. A Spanish speech-recognition pass on singing can mangle names and hallucinate phrases over instruments. This index uses coherent passages about Xochi, plus the source and version records. Treat exact wording as approximate until Victor supplies a lyric sheet. The searched project files and history yielded no lyric sheet or master titled “Guajolota.” Victor’s name for the songs remains useful, especially since the filenames use several spellings.
 
 ## La trenza del canal on iPhone
 
-**Xochi keeps the pace. You time the jumps.** Start *Fiesta de Xochi* at 0:30. At 485 units per second, the 450 units from El Sol to Amor take about 0.93 seconds. The game’s 129.4 BPM dance animation covers that in two steps. The recording itself has strong repeating accents about 0.612 and 1.224 seconds apart, consistent with 98 BPM. Three eighth notes take about 0.92 seconds. The bridge gives the runner about another half second to read the camera turn. Let the boats move. Never reject a landing because it was off the beat.
+**Xochi keeps the pace. You time the jumps.** On entering the stage, build 29 starts *Fiesta de Xochi* at 1:40.72. At 485 units per second, the 450 units from El Sol to Amor take about 0.93 seconds. The game’s 129.4 BPM dance animation covers that in two steps. The recording itself has strong repeating accents about 0.612 and 1.224 seconds apart, consistent with 98 BPM. Three eighth notes take about 0.92 seconds. The bridge gives the runner about another half second to read the camera turn. Let the boats move. Never reject a landing because it was off the beat.
 
 The phone test is whether a player can look ahead to Amor while leaving El Sol. One touch starts the jump, a second adds height, and either the deck or the roof gives the flowers. A miss keeps the recording going. The retry touch starts the run again from stone. Check whether a new player can read the extra beat at the paper arch with the sound down.
 
 [The one-thumb test](../../xochi-ios/tests/boarding_flow_spec.gd) runs the same crossing at three cadences. The design takes a cue from [Shigeru Miyamoto’s account of designing Super Mario Run for one hand](https://time.com/4594652/super-mario-run-shigeru-miyamoto-interview-iphone-apple-2016/). Small changes in jump timing should reward repeat play. In Xochi, the vocal phrasing, moving boats and camera turns set up those choices.
 
-The [alternate vocal entry](../../xochi-ios/ios/build/flow-28/Xochi-al-compas.mp4) is a local listening test. Starting the recording at 1:40.72, then starting Auto about 1.5 seconds later, puts “salta y se lanza” over the takeoff from El Sol. All seven presses are identical to the [0:30 version](../../xochi-ios/ios/build/flow-28/Trenza-Xochi.mp4). A different launch time moves the voice relative to the action. Build 28 retains the original entry and all the original recordings.
+Build 29 uses the [alternate vocal entry](../../xochi-ios/ios/build/flow-28/Xochi-al-compas.mp4) from the local listening test. Starting the recording at 1:40.72, then starting Auto about 1.5 seconds later, puts “salta y se lanza” over the takeoff from El Sol. All seven presses are identical to the [0:30 version](../../xochi-ios/ios/build/flow-28/Trenza-Xochi.mp4). A different launch time moves the voice relative to the action. Build 28 retains the original entry and all the original recordings.
 
 ## What to build backward from
 
