@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-app="$PWD/ios/build/SimulatorDerivedData/Build/Products/Debug-iphonesimulator/Xochi.app"
+app="${XOCHI_SIMULATOR_APP:-$PWD/ios/build/SimulatorDerivedData/Build/Products/Debug-iphonesimulator/Xochi.app}"
 if [[ ! -f "$app/Xochi.pck" ]]; then
   ./ios/export_simulator.sh
 fi

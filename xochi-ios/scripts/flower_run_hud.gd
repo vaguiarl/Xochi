@@ -144,12 +144,14 @@ func refresh_control_tip() -> void:
 			first_tip = level.words("Move right to board La Fiesta.", "Ve a la derecha para subir a La Fiesta.")
 		else:
 			first_tip = level.words("Swipe right and hold to board La Fiesta.", "Desliza a la derecha y mantén para subir a La Fiesta.")
+	if level.player.autorun_enabled:
+		first_tip = level.words("Steer left to La Fiesta. Pull down to brake.", "Guía a Xochi a la izquierda. Tira hacia abajo para frenar.") if level.player.canal_controls else level.words("Xochi boards La Fiesta. Pull left to brake.", "Xochi sube a La Fiesta. Tira a la izquierda para frenar.")
 	var tips := [
 		first_tip,
 		level.words("Mercado flotante\nRide La Fiesta to the flower buoy before you jump.",
 				"Mercado flotante\nEspera en La Fiesta hasta la boya de flores para saltar."),
-		level.words("Noche de faroles\nFind the dahlias on Amor’s roof. Jump again near the top of your arc.",
-				"Noche de faroles\nBusca las dalias en el techo de Amor. Salta de nuevo en el punto más alto."),
+		level.words("Noche de faroles\nBoard La Fiesta first. The dahlias are on Amor’s roof.",
+				"Noche de faroles\nSube a La Fiesta primero. Las dalias están en el techo de Amor."),
 		level.words("La trenza del canal\nSteer to La Fiesta for the marigolds. Follow the paper arches.",
 				"La trenza del canal\nVe a La Fiesta por el cempasúchil. Sigue los arcos de papel.")
 	]
@@ -191,12 +193,12 @@ func _passed_target(leg: int) -> bool:
 		0, 2:
 			var boat = level.boats[level.delivery_boat_ids[leg >> 1]]
 			return x > boat.position.x + boat.width * .5
-		1: return x > level.delivery_counters[0].end.x
+		1: return x > level.handoff_area(0).end.x
 		3:
 			if level.delivery_index == 3 and level.camera_leg == 1:
 				var bridge = level.quays[2]
 				return x > bridge.position.x + bridge.width
-			return x > level.delivery_counters[1].end.x
+			return x > level.handoff_area(1).end.x
 	return false
 
 func _guide_for_turn() -> void:
@@ -271,6 +273,7 @@ func refresh() -> void:
 			order.text = level.words("DELIVERED", "ENTREGADAS")
 			instruction.text = level.words("Both bouquets", "Las dos flores")
 	match cue:
+		&"florist": instruction.text = level.words("Slow down by the florist", "Frena junto a la florista")
 		&"bridge_arch": instruction.text = level.words("Cross to the paper arch", "Cruza al arco de papel")
 		&"bridge_band": instruction.text = level.words("Find the mariachis", "Llega con los mariachis")
 		&"bow": instruction.text = level.words("Move to La Fiesta’s bow", "Ve a la proa de La Fiesta")

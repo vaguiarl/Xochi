@@ -7,6 +7,7 @@ var level
 var pickups: Array[Sprite2D] = []
 var fills: Array[Sprite2D] = []
 var carried: Sprite2D
+var signboard: Node2D
 var previous_leg := -1
 
 func build(game, pickup_marks: Array[Sprite3D], basket_marks: Array[Sprite3D]) -> void:
@@ -20,6 +21,13 @@ func build(game, pickup_marks: Array[Sprite3D], basket_marks: Array[Sprite3D]) -
 		_sprite(quay, 2, 68, at, basket_marks[i].position.x)
 		fills.append(_sprite(quay, i, 52, at + Vector2(1, -12), basket_marks[i].position.x))
 	carried = _sprite(game.player, 0, 34, Vector2(-12, -17))
+	if game.needs_delivery_sign():
+		var sign := preload("res://scripts/first_boat_sign.gd").new()
+		sign.name = "SideDeliverySign"
+		sign.lettering = game.hud.race.body_font
+		sign.z_index = 1200
+		add_child(sign)
+		signboard = sign
 	_process(0)
 
 func _sprite(parent: Node2D, frame: int, height: float, at: Vector2, lane_offset := 0.0) -> Sprite2D:
@@ -42,6 +50,9 @@ func _process(_delta: float) -> void:
 	var leg: int = level.delivery_leg
 	if leg != previous_leg:
 		previous_leg = leg
+		if signboard:
+			signboard.boat_name = level.delivery_target_name()
+			signboard.queue_redraw()
 		for i in pickups.size():
 			pickups[i].visible = leg <= i * 2
 			fills[i].visible = leg >= i * 2 + 2
@@ -50,3 +61,9 @@ func _process(_delta: float) -> void:
 	if carried.visible:
 		carried.flip_h = level.player.facing < 0
 		carried.position.x = -14.0 * level.player.facing
+	if signboard and level.side_stage:
+		signboard.visible = not level.depth.active and not level.finished and not level.retrying and leg < 4
+		if signboard.visible:
+			var mark := pickups[leg >> 1] if leg % 2 == 0 else fills[leg >> 1]
+			var row: Node2D = level.side_stage.slices[mark]
+			signboard.position = row.transform * (mark.position + Vector2(6, -88))

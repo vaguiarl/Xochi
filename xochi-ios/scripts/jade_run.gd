@@ -2,9 +2,22 @@ extends "res://scripts/flower_run.gd"
 ## A full Salta refrain from the florist, across the chinampas, to the fiesta.
 
 const JADE_RECORD := "user://jade-chorus-v1.json"
+# Each flower sits at shoulder height on the high part of an ordinary leap.
+# Coordinates follow the deck line, including the turn toward the band.
+const BLOOMS := [Vector3(3570, 370, -38), Vector3(5270, 378, 18), Vector3(6600, 380, 34)]
+var gathered := [false, false, false]
+var bloom_count := 0
+var burst_time := -1.0
 var used_jade_shortcut := false
 var jade_best_ms := 0
 var previous_jade_best_ms := 0
+
+func _ready() -> void:
+	super()
+	var petals := preload("res://scripts/jade_petals.gd").new()
+	petals.build(self)
+	hud.add_child(petals)
+	hud.move_child(petals, 0)
 
 func _configure_course() -> void:
 	super()
@@ -60,15 +73,17 @@ func _build_course() -> void:
 	_boat("palma", "La Palma", Vector2(3183, 541), Vector2(13, 3), 592, 2, 1.8, false)
 	boats.palma.cross_drift = -12.0
 	boats.palma.cross_frequency = 1.3
-	_quay("Chinampa", 3455, 548, 740)
+	# Three open stretches answer the vocal around 0:44, 0:49 and 0:53.
+	# Each is reachable on a normal jump, beyond the automatic deck hop.
+	_quay("Chinampa", 3710, 548, 485)
 
 	# The second jade crow takes the open right channel. A low path
 	# on Luna's left deck rejoins it on Lucero without spending a jump.
 	_boat("luna", "La Luna", Vector2(4518, 552), Vector2(11, 3), 493, 1, .8, false)
-	_boat("lucero", "Lucero", Vector2(5070, 551), Vector2(13, 4), 548, 3, 2.1, false)
+	_boat("lucero", "Lucero", Vector2(4975, 551), Vector2(13, 4), 358, 3, 2.1, false)
 	_boat("cielo", "Cielo", Vector2(5680, 549), Vector2(14, 3), 588, 2, .4, false)
 	_boat("nube", "Nube", Vector2(6286, 550), Vector2(9, 3), 419, 3, .9, false)
-	_quay("Embarcadero", 6478, 554, 807)
+	_quay("Embarcadero", 6720, 554, 565)
 	_boat("azucena", "Azucena", Vector2(7744, 552), Vector2(16, 4), 687, 1, 1.7, false)
 
 	# The last stretch of open water is too wide for a deck hop. The
@@ -85,7 +100,7 @@ func _build_course() -> void:
 	_moth(Vector2(5875, 420), 2.0)
 	_calabrija(Vector2(7500, 415), 94, 2.5, -1)
 	_pennants(Vector2(1840, 532))
-	_pennants(Vector2(3640, 548))
+	_pennants(Vector2(3895, 548))
 	_pennants(Vector2(8600, 530))
 
 func _physics_process(delta: float) -> void:
@@ -104,7 +119,27 @@ func _physics_process(delta: float) -> void:
 func _course_tick(delta: float) -> void:
 	if not used_jade_shortcut:
 		used_jade_shortcut = crows[0].defeated or crows[1].defeated
+	if delivery_leg == 3 and not player.is_on_floor():
+		_gather_marigold()
 	super(delta)
+
+func _gather_marigold() -> void:
+	var center := player.position - Vector2(0, 38)
+	for i in BLOOMS.size():
+		var bloom: Vector3 = BLOOMS[i]
+		if gathered[i] or absf(bloom.x - center.x) > 42.0: continue
+		var point := Vector2(bloom.x, bloom.y)
+		if depth.active:
+			if absf(bloom.z - depth.lateral) > 55.0 or absf(bloom.y - center.y) > 33.0: continue
+		else:
+			var projected: Vector2 = side_stage.project_point(point, bloom.z)
+			if projected.distance_to(side_stage.project_point(center, depth.lateral)) > 46.0: continue
+		gathered[i] = true
+		bloom_count += 1
+		burst_time = delivery_elapsed
+		ensemble.salute(player.position)
+		_play_effect(FLOWER, -19)
+		break
 
 func _after_retry() -> void:
 	_splash_left = 0
@@ -114,6 +149,9 @@ func _after_retry() -> void:
 func _on_course_replay() -> void:
 	super()
 	delivery_leg = 2
+	gathered.fill(false)
+	bloom_count = 0
+	burst_time = -1.0
 	used_jade_shortcut = false
 
 func _read_record(path: String) -> int:

@@ -103,12 +103,19 @@ func before_physics(delta: float) -> void:
 			lateral += ride.cross_offset_at(ride.clock + delta) - ride.cross_offset_at(ride.clock)
 	var world_steering: bool = _player.one_hand_controls or (_level.auto_run and _player._touch_swiped)
 	var steering: Vector2 = _player.canal_gesture_axis if world_steering else _stick
+	# Pressing Auto-run at a timed launch should demonstrate the first
+	# boarding. The player can steer away, jump early or take over at any time.
+	var boarding: bool = _player.autorun_enabled and not _level.auto_run and _level.flower_delivery \
+			and _level.delivery_leg == 0 and _player.position.x < _level.quays[0].position.x + _level.quays[0].width + 180
 	if active:
 		var axis := steering.x
 		if is_zero_approx(axis) and not _player._keyboard_blocked:
 			var right := Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)
 			var left := Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A)
 			axis = float(right) - float(left)
+		if boarding and is_zero_approx(axis) and steering.y >= 0:
+			var first = _level.boats[_level.delivery_boat_ids[0]]
+			axis = clampf((lane_at(first) - lateral - lateral_velocity * .08) / 36.0, -1, 1)
 		var rate := STRAFE_BRAKE if is_zero_approx(axis) else STRAFE_ACCEL
 		lateral_velocity = move_toward(lateral_velocity, axis * STRAFE_SPEED, rate * delta)
 		lateral = clampf(lateral + lateral_velocity * delta, -BANK, BANK)
@@ -123,8 +130,10 @@ func before_physics(delta: float) -> void:
 		lateral_velocity = (next - lateral) / delta
 		lateral = next
 	_update_colliders(false)
-	if _level.near_deck_hops and _player.can_hop_to_deck():
-		_try_deck_hop(ride if ride != null else standing_surface())
+	if (_level.near_deck_hops or boarding) and _player.can_hop_to_deck():
+		var source := ride if ride != null else standing_surface()
+		if _level.near_deck_hops or source == _level.quays[0]:
+			_try_deck_hop(source)
 
 func _try_deck_hop(source: PhysicsBody2D) -> void:
 	if source == null or not on_lane(source): return

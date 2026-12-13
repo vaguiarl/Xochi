@@ -1,6 +1,10 @@
 extends "res://tests/salta_route_spec.gd"
 ## Drives both lines with a single finger through the actual viewport.
 const ANCHOR := Vector2(780, 470)
+# Single-flick takeoffs from La Palma, Lucero and Nube on a full-speed run.
+const PALMA_JUMP := 3350
+const LUCERO_JUMP := 5050
+const NUBE_JUMP := 6370
 var down := false
 var touch_at := ANCHOR
 
@@ -77,12 +81,14 @@ func replay_from_fiesta(song: AudioStreamPlayback) -> bool:
 	tap("Replay", 0)
 	await step()
 	return check(level.auto_run_started and level.delivery_started and level.delivery_elapsed > 0.0
-			and level.music.get_stream_playback() == song and player.hyper_charges == 2,
+			and level.music.get_stream_playback() == song and player.hyper_charges == 2 and level.bloom_count == 0,
 			"The result button starts the next race directly on the current playback")
 
 func race(shortcut: bool, steer_ticks := 24, skip_last_jump := false) -> float:
 	var launches := [280, 410, 1015] if shortcut else [1140]
+	launches.append(PALMA_JUMP)
 	if shortcut: launches.append(4168)
+	launches.append_array([5120 if shortcut else LUCERO_JUMP, NUBE_JUMP])
 	if not skip_last_jump: launches.append(8004)
 	var launch := 0
 	var initial_jumps := jumps
@@ -105,9 +111,12 @@ func race(shortcut: bool, steer_ticks := 24, skip_last_jump := false) -> float:
 			elif frame == steer_ticks:
 				lift()
 		else:
-			if x < 3200: lane(-52 if shortcut and x < 1200 else -45)
+			if x < 3630: lane(-52 if shortcut and x < 1200 else -45)
 			elif x < 4640: lane(42 if shortcut else -55)
-			elif x < 5160: lane(-6)
+			# Ride the second helmet toward Lucero’s outer rail. Landing
+			# on its canopy would launch the next leap above the flower.
+			elif shortcut and x < 5010: lane(95)
+			elif not shortcut and x < 5160: lane(-6)
 			else: lane(22)
 		if launch < launches.size() and x >= launches[launch]:
 			if shortcut and launch == 0 and not check(is_equal_approx(player.velocity.x, player.RUN_SPEED),
@@ -164,6 +173,8 @@ func race(shortcut: bool, steer_ticks := 24, skip_last_jump := false) -> float:
 			and (boosted_ticks == 30 if shortcut else boosted_ticks == 0)
 			and launch == launches.size() and jumps - initial_jumps >= launches.size() and hyper_jumps == 0 and level.music.playing,
 			"The entire chorus must deliver on landing with the chosen deck or double-helmet line. Surfaces %s" % str(landed)): return 0
+	if not check(level.bloom_count == 3,
+			"Three well-timed leaps should gather three marigolds: %s" % str(level.gathered)): return 0
 	if not shortcut and not check(absf(level.delivery_elapsed - 24.83) < .16,
 			"The clean deck line should land on the return of the band at source 58.83 s"): return 0
 	print("[Jade] %s: peak %.1f, roof %.3f s, fiesta %.3f s" % [
@@ -185,7 +196,7 @@ func miss_and_return(song: AudioStreamPlayback) -> void:
 		await step()
 		frames += 1
 	if not check(absf(frames / 60.0 - level.RETRY_SECONDS) < .035 and not level.auto_run_started
-			and level.delivery_leg == 2 and not level.used_jade_shortcut and not level.crows[0].defeated
+			and level.delivery_leg == 2 and level.bloom_count == 0 and not level.used_jade_shortcut and not level.crows[0].defeated
 			and level.music.playing and level.music.get_stream_playback() == song and level.music.get_playback_position() > previous,
 			"The splash should return to the florist in 0.27 s on the same advancing recording"): return
 	print("[Jade] Water retry in %d ticks, same vocal playback." % frames)

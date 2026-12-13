@@ -58,14 +58,16 @@ A baby and Rabbitbrije wait on the far quay. On arrival the baby runs to Xochi, 
 
 ### Jade Run on a phone
 
+[Auto-run research and phone playtest](JADE_AUTORUN.md) pairs the vocal map with a one-thumb route and a voluntary replay test.
+
 Launch the sung *Salta* recording at 0:34 on the first deliberate tap. The rows below pair gestures with what a listener can hear in the shipped recording. Times refer to the first clean, ordinary boat run. A splash, brake or later attempt leaves the song running. The landings always follow the boats and Xochi’s feet.
 
 | In the recording | In the crossing |
 | --- | --- |
 | 0:34 lead-in, with repeated *salta* around 0:39–0:41 | La Fiesta and El Sol carry the opening. Flick onto Amor’s flower roof and run into Mercado with the dahlias as the refrain opens. |
-| Around 0:44–0:48, the singer turns from falling to getting up again | Carry the flowers through the market toward the chinampa. Take La Luna on the left or jump toward the jade helmet on the right. |
-| Around 0:49–0:54, the band builds again | The routes join at Lucero. Bear right across Cielo and Nube. |
-| The final *brincar* is sustained around 0:56.4–0:57.3. The band returns at 0:58.83. | Azucena’s pink-and-gold bow faces the last open water. The deck playthrough landed its final jump at about 0:58.87. The double jump and jade shortcuts leave room for earlier or later arrivals. |
+| Around 0:44–0:48, the singer turns from falling to getting up again | Jump from La Palma through the first gold flower to the chinampa. Take La Luna on the left or jump toward the jade helmet on the right. |
+| Around 0:49–0:54, the band builds again | Jump from Lucero to Cielo for the second gold flower. Bear right and jump again from Nube for the third. |
+| The final *brincar* is sustained around 0:56.4–0:57.3. The band returns at 0:58.83. | Azucena’s pink-and-gold bow faces the last open water. The deck playthrough landed its final jump at about 0:58.83. The double jump and jade shortcuts leave room for earlier or later arrivals. |
 
 The second fleet shares the existing carved flower ornaments. Each boat has its own painted name and roof color. Musicians, papel picado and the family at the fiesta follow the live beat, including on a replay. Both jade crows restore an air jump on a descending helmet stomp. A hit from the side sends Xochi back to the florist. The deck route can clear without a fight.
 

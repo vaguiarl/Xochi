@@ -133,6 +133,9 @@ func shortcut_and_timeout() -> void:
 	var stopped_at: float = level.delivery_elapsed
 	for i in 30: await step()
 	if not check(level.delivery_elapsed == stopped_at and level.delivery_leg == 0, "The expired clock must stay stopped"): return
+	var jade := level.find_child("TryJade", true, false) as Button
+	if not check(jade and jade.is_visible_in_tree() and jade.get_global_rect().size.y >= 60,
+			"The first timeout should also offer a direct Jade Run start"): return
 	tap("Replay", 2)
 	for i in 16:
 		OS.delay_msec(6)
@@ -170,8 +173,12 @@ func deliver(wait_at_counter := 0) -> void:
 	await land(fiesta, -63)
 	await step()
 	if not await verify_leg(1, "La Fiesta touchdown must pick up the florist's bouquet"): return
-	if not check(level.rear_layer.get_child(0).get_node_or_null("FirstBoatSign") == null,
-			"The nameboard should retire as soon as the marigolds are aboard"): return
+	if prior_best == 0:
+		var rear = level.rear_layer.get_child(0)
+		var sign = rear.get_node_or_null("FirstBoatSign")
+		if not check(sign and sign.visible and sign.boat_name == level.words("Florist", "Florista")
+				and rear._delivery_art.pennant.get_parent() == rear._surfaces[mooring],
+				"The first pickup moves the marker to the florist’s basket"): return
 	await walk(fiesta.position.x+25, level.depth.lane_at(fiesta)+18)
 	await land(sol, -70)
 	await cross_moth_lane(sol, mooring, 68 if movie else 24)
@@ -261,6 +268,8 @@ func run() -> void:
 			if not check(roundi(level.delivery_elapsed * 1000) > best_ms and level.delivery_best_ms == best_ms,
 					"A slower successful replay must preserve the faster personal best"): return
 		verify_saved_score(best_ms)
+		var jade := level.find_child("TryJade", true, false) as Button
+		if not check(jade and jade.is_visible_in_tree(), "A complete delivery should offer the sprint alongside the next chapter"): return
 		tap("NextStage", 2)
 		await scene_changed
 		level = current_scene

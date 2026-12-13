@@ -26,8 +26,10 @@ var _feathers: ShaderMaterial
 var _cycle := 0.0
 var _pad_axis := 0.0
 var one_hand_controls := true
+# Jade keeps its own starting tap and flick controls in both movement modes.
 var auto_run := false
 var auto_run_started := false
+var autorun_enabled := false
 var _jade_boost_left := 0.0
 var jade_boost_fraction: float:
 	get: return smoothstep(0.0, JADE_BOOST_SECONDS, _jade_boost_left) if active else 0.0
@@ -76,15 +78,16 @@ func set_pad_direction(direction: float) -> void:
 
 
 func auto_stride(axis: float) -> float:
-	if not auto_run: return axis
-	if not auto_run_started: return 0.0
+	if auto_run and not auto_run_started: return 0.0
+	if not autorun_enabled: return axis
 	if axis > -0.4: return 1.0
 	if axis >= -0.8: return 0.0
 	return -inverse_lerp(0.8, 1.0, -axis)
 
 
 func _side_drive() -> float:
-	if not auto_run: return _touch_direction if one_hand_controls else _pad_axis
+	if not auto_run:
+		return auto_stride(_touch_direction if one_hand_controls and _pad_axis == 0.0 else _pad_axis)
 	var steering_touch := _touch_index != -1 and (one_hand_controls or _touch_swiped)
 	return auto_stride(canal_gesture_axis.x if steering_touch else _pad_axis)
 
@@ -303,7 +306,7 @@ func _physics_process(delta: float) -> void:
 	var gesture_axis := _touch_direction
 	var gesture_running := _touch_running
 	var touch_generation := _touch_generation
-	var side_runner := auto_run and not canal_controls
+	var side_runner := (auto_run or autorun_enabled) and not canal_controls
 	var using_drive := side_runner or _pad_axis != 0.0
 	if using_drive:
 		_touch_direction = _side_drive() if side_runner else _pad_axis

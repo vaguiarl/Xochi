@@ -111,8 +111,8 @@ final class FirstJumpTests: XCTestCase {
             if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
         }
         // In the side view a single thumb starts Jade Run. Xochi lines up the
-        // nearby decks herself. The only steering input below is a vertical jump.
-        thumb.tap()
+        // nearby decks herself. Every jump below uses the same straight upward flick.
+        game.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36)).tap()
         atLaunchTime(2.98)
         thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -54)),
                     withVelocity: .fast, thenHoldForDuration: 0)
@@ -122,11 +122,13 @@ final class FirstJumpTests: XCTestCase {
         XCTAssertTrue(carryingWords.contains { $0.contains("carry the dahlias") })
         XCTAssertTrue(carryingWords.contains { $0.contains("canal view") }, "The flower pickup survived the side view")
         attach("Dahlias carried through Mercado in side view", snapshot: carrying)
-        // The rest of the chorus crosses both banks in side view. A timed
-        // flick at Azucena still matters because the final stretch is open water.
-        try waitForRaceTime(23.53)
-        thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -56)),
-                    withVelocity: .fast, thenHoldForDuration: 0)
+        // Cross La Palma, Lucero and Nube, then clear the water after Azucena.
+        // Re-read the clock between jumps so the device sets the pace.
+        for cue in [9.68, 14.67, 18.57, 23.49] {
+            try waitForRaceTime(cue)
+            thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -56)),
+                        withVelocity: .fast, thenHoldForDuration: 0)
+        }
         // Let this jump land. XCTest's wait-for-idle after a flick can last
         // long enough for a second command to start a new jump at the basket.
         let replay = try findCaption("race again")
@@ -183,5 +185,26 @@ final class FirstJumpTests: XCTestCase {
         _ = try findCaption("side view")
         _ = try findCaption("florist")
         print("XOCHI_OS clock after steer", seconds)
+    }
+
+    func testOneTapBoardAndDeactivate() throws {
+        continueAfterFailure = false
+        let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])
+        let game = XCUIApplication(bundleIdentifier: bundle)
+        game.launch()
+        try waitForStartingQuay()
+        attach("One tap to start auto-run")
+        game.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.36)).tap()
+        _ = try findCaption("florist")
+        let active = XCUIScreen.main.screenshot()
+        attach("First bouquet without a steering touch", snapshot: active)
+        let toggle = try XCTUnwrap(try words(active).first { $0.0.contains("auto") && $0.1.dy < 0.2 })
+        game.coordinate(withNormalizedOffset: toggle.1).tap()
+        let manual = XCUIScreen.main.screenshot()
+        attach("Back to manual movement on the same clock", snapshot: manual)
+        let remaining = try XCTUnwrap(clockSeconds(from: manual))
+        XCTAssertGreaterThan(remaining, 0.0)
+        XCTAssertLessThan(remaining, try XCTUnwrap(clockSeconds(from: active)))
+        XCTAssertTrue(try words(manual).contains { $0.0.contains("florist") || $0.0.contains("basket") })
     }
 }

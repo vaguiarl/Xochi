@@ -11,7 +11,7 @@ func run() -> void:
 	await wait_at_florist()
 	var song: AudioStreamPlayback = level.music.get_stream_playback()
 	var skull = level.calabrijas[0]
-	var takeoffs := [1140, 2450, 2565]
+	var takeoffs := [1140, 2450, 2565, PALMA_JUMP, LUCERO_JUMP, NUBE_JUMP]
 	var next := 0
 	var turned := false
 	var stomp_x := 0.0

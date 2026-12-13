@@ -21,12 +21,15 @@ func run() -> void:
 	var fiesta: Node2D = level.boats.fiesta
 	var song: AudioStreamPlayback = level.music.get_stream_playback()
 	var missed: Array[String] = []
+	var signboard = level.find_child("SideDeliverySign", true, false)
 	var trials := 0
 	for wait_ticks in range(6, 454, 18):
 		level.replay()
 		jumps = 0
 		hyper_jumps = 0
 		for i in wait_ticks: await step()
+		if not check(signboard and signboard.visible and signboard.boat_name == fiesta.display_name,
+				"Side view must identify the active boat before takeoff"): return
 		var anchor_point := root.get_visible_rect().size * Vector2(.39, .75)
 		var units_per_point := root.get_visible_rect().size.x / width_points
 		touch(anchor_point, true)
@@ -52,6 +55,8 @@ func run() -> void:
 			if level.delivery_leg == 1 and level.depth.standing_surface() == fiesta:
 				boarded = true
 		trials += 1
+		if not check(signboard.visible and signboard.boat_name == level.words("Florist", "Florista"),
+				"The nameboard must move from La Fiesta to the florist on pickup"): return
 		if not (took_off and boarded and jumps == 1 and hyper_jumps == 0 and level.misses == 0
 				and level.delivery_leg == 1 and level.depth.standing_surface() == fiesta
 				and not fiesta.on_roof(player.position) and player._air_jump_available

@@ -100,15 +100,24 @@ func _course_tick(_delta: float) -> void:
 			if floor_body == boat and (id not in roof_pickups or boat.on_roof(player.position)):
 				_exchange()
 		1:
-			if floor_body == quays[1] and _at_counter(delivery_counters[0]):
+			if floor_body == quays[1] and _at_counter(0):
 				_exchange()
 				checkpoint = checkpoint_quays[floor_body]
 		3:
-			if floor_body == quays.back() and _at_counter(delivery_counters[1]):
+			if floor_body == quays.back() and _at_counter(1):
 				_exchange()
 				_finish()
 
-func _at_counter(counter: Rect2) -> bool:
+func handoff_area(index: int) -> Rect2:
+	var counter := delivery_counters[index]
+	# A runner touching down just past the basket can still hand it over.
+	# Keep the far edge and the correct bank meaningful on later routes.
+	if delivery_index == 0 and not auto_run:
+		return counter.grow_individual(24, 0, 52, 0)
+	return counter
+
+func _at_counter(index: int) -> bool:
+	var counter := handoff_area(index)
 	var across: float = depth.lateral if depth.active else counter.get_center().y
 	return counter.has_point(Vector2(player.position.x, across))
 
@@ -118,7 +127,19 @@ func _exchange() -> void:
 	_play_effect(FLOWER, -17)
 
 func ferry_cue() -> StringName:
+	if delivery_index == 0 and not auto_run and delivery_leg == 1 and depth.active \
+			and player.position.x > 966 and player.velocity.x > 80:
+		return &"florist"
 	return &""
+
+func needs_delivery_sign() -> bool:
+	return delivery_index == 0 and not auto_run and delivery_best_ms == 0
+
+func delivery_target_name() -> String:
+	match delivery_leg:
+		0, 2: return boats[delivery_boat_ids[delivery_leg >> 1]].display_name
+		1: return words("Florist", "Florista")
+	return "Fiesta"
 
 func _can_claim_checkpoint() -> bool:
 	return delivery_leg >= 2

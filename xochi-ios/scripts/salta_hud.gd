@@ -20,6 +20,8 @@ var view_button: Button
 var lane_key: Label
 var lane_key_left := 4.0
 var _camera_touches: Dictionary[int, bool] = {}
+var _run_touches: Dictionary[int, bool] = {}
+var run_button: Button
 var race: FlowerRunHud
 const CanalStick := preload("res://scripts/canal_stick.gd")
 var stick: CanalStick
@@ -85,6 +87,10 @@ func build(game) -> void:
 		race.name = "FlowerRunHUD"
 		add_child(race)
 		race.build(game)
+		run_button = preload("res://scripts/autorun_button.gd").new()
+		run_button.build(game, race.body_font)
+		add_child(run_button)
+		race.strip.resized.connect(_layout_run_button)
 		shade.hide()
 		heading.hide()
 		hint.hide()
@@ -187,6 +193,10 @@ func _layout() -> void:
 		lane_key.reset_size()
 		lane_key.position = Vector2(menu.position.x + menu.size.x - lane_key.size.x, top + view_button.size.y + 6)
 	if race: race.place(Vector2(x, top + 4), safe)
+	if run_button: run_button.place(safe)
+
+func _layout_run_button() -> void:
+	if run_button: run_button.refresh(true)
 
 func show_instruction() -> void:
 	if race:
@@ -215,7 +225,9 @@ func announce(message: String, duration := 2.0) -> void:
 	status_time = duration
 
 func _process(delta: float) -> void:
-	if race and race.visible: race.refresh()
+	if race and race.visible:
+		race.refresh()
+		run_button.refresh()
 	if lane_key and lane_key.visible:
 		lane_key_left -= delta
 		if lane_key_left <= 0: lane_key.hide()
@@ -265,7 +277,7 @@ func _show_play_controls() -> void:
 	view_button.accessibility_name = level.words("Switch to side view", "Cambiar a vista lateral") if rear else level.words("Switch to canal view", "Cambiar a vista del canal")
 	view_button.show()
 	lane_key.text = level.words("Run left or right.\nJump onto the next deck.", "Corre a la izquierda o a la derecha.\nSalta a la siguiente cubierta.")
-	if level.auto_run:
+	if level.player.autorun_enabled:
 		lane_key.text = level.words("Xochi runs right.\nPull left to brake.", "Xochi corre a la derecha.\nTira a la izquierda para frenar.")
 	var boarding_lesson: bool = level.flower_delivery and level.delivery_index == 0 and level.delivery_leg == 0
 	lane_key.visible = level.manual_view and not rear and lane_key_left > 0 and not boarding_lesson
@@ -295,34 +307,34 @@ func _handle_stick(event: InputEvent) -> bool:
 		return false
 	return true
 
-# The camera owns a touch from down to up. An iOS cancellation or release
-# outside its bounds must not turn the camera or reach the jump recognizer.
-func _camera_input(event: InputEvent) -> bool:
-	if not view_button: return false
+# Each top control owns a touch from down to up. An iOS cancellation or release
+# outside its bounds must not change a setting or reach the jump recognizer.
+func _button_input(event: InputEvent, button: Button, touches: Dictionary[int, bool]) -> bool:
+	if not button: return false
 	if event is InputEventScreenDrag:
-		if not _camera_touches.has(event.index): return false
-		if _camera_touches[event.index]:
-			view_button.modulate = HONEY if view_button.get_global_rect().has_point(event.position) else Color.WHITE
+		if not touches.has(event.index): return false
+		if touches[event.index]:
+			button.modulate = HONEY if button.get_global_rect().has_point(event.position) else Color.WHITE
 		return true
 	if not event is InputEventScreenTouch: return false
-	var inside := view_button.is_visible_in_tree() and view_button.get_global_rect().has_point(event.position)
+	var inside := button.is_visible_in_tree() and button.get_global_rect().has_point(event.position)
 	if event.pressed and not event.canceled:
 		if not inside or is_instance_valid(overlay): return false
 		# Mouse clicks already reach the Button through the GUI in desktop play.
-		var owns_camera: bool = not _camera_touches.values().has(true) and event.device != InputEvent.DEVICE_ID_EMULATION and not level.retrying and not level._opening_route
-		_camera_touches[event.index] = owns_camera
-		if owns_camera: view_button.modulate = HONEY
+		var owns_button: bool = not touches.values().has(true) and event.device != InputEvent.DEVICE_ID_EMULATION and not level.retrying and not level._opening_route
+		touches[event.index] = owns_button
+		if owns_button: button.modulate = HONEY
 		return true
-	if not _camera_touches.has(event.index): return false
-	var was_owner := bool(_camera_touches[event.index])
-	_camera_touches.erase(event.index)
+	if not touches.has(event.index): return false
+	var was_owner := bool(touches[event.index])
+	touches.erase(event.index)
 	if was_owner:
-		view_button.modulate = Color.WHITE
-		if inside and not event.canceled: view_button.pressed.emit()
+		button.modulate = Color.WHITE
+		if inside and not event.canceled: button.pressed.emit()
 	return true
 
 func _input(event: InputEvent) -> void:
-	if _camera_input(event):
+	if _button_input(event, view_button, _camera_touches) or _button_input(event, run_button, _run_touches):
 		get_viewport().set_input_as_handled()
 		return
 	if not is_instance_valid(level) or is_instance_valid(overlay) or not level.campaign.button_controls: return
@@ -393,6 +405,8 @@ func refresh_direction() -> void:
 
 func clear_touches() -> void:
 	_camera_touches.clear()
+	_run_touches.clear()
+	if run_button: run_button.modulate = Color.WHITE
 	if view_button: view_button.modulate = Color.WHITE
 	held.clear()
 	stick_finger = -1
@@ -419,6 +433,7 @@ func _card_column(complete: bool, scenic_finish := false) -> VBoxContainer:
 	if race:
 		race.refresh()
 		race.hide()
+		run_button.hide()
 	overlay = ColorRect.new()
 	overlay.name = "Card"
 	overlay.color = Color.TRANSPARENT if scenic_finish or (complete and not race) else Color("0a2824b5")
@@ -501,7 +516,13 @@ func _race_result(column: VBoxContainer) -> void:
 		var fill := HONEY if state == "normal" else CREAM
 		primary.add_theme_stylebox_override(state, _style(fill, CREAM, 20))
 		primary.add_theme_color_override("font_color" if state == "normal" else "font_%s_color" % state, JADE)
-	_action(column, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
+	var choices := HBoxContainer.new()
+	choices.add_theme_constant_override("separation", 12)
+	column.add_child(choices)
+	_action(choices, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
+	if level.delivery_index == 0 or next < 0:
+		_action(choices, "TryJade", level.words("Jade Run   ›", "Carrera de jade   ›"),
+				level._open_route.bind("res://jade_run.tscn"))
 
 func _jade_result(column: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
@@ -512,6 +533,10 @@ func _jade_result(column: VBoxContainer) -> void:
 	delivery.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(delivery)
 	_caption(delivery, level.words("Dahlias delivered!", "¡Entregaste las dalias!"), 31, TITLE)
+	var bloom_result: String = level.words("Marigolds   %d / 3", "Flores doradas   %d / 3") % level.bloom_count
+	if level.bloom_count == 3:
+		bloom_result = level.words("Golden bouquet!   3 / 3", "¡Ramo dorado!   3 / 3")
+	_caption(delivery, bloom_result, 22, BODY).add_theme_color_override("font_color", HONEY)
 	if level.used_jade_shortcut:
 		_caption(delivery, level.words("Jade helmet shortcut", "Atajo del cuervo de jade"), 20, BODY)
 	_finish_stat(row, level.words("FINISH TIME", "TU TIEMPO"), "%.2f s" % level.delivery_elapsed)
@@ -548,7 +573,8 @@ func show_card(complete: bool) -> void:
 			_action(column, "NextStage", level.campaign.STAGES[level.stage_index + 1] + "   ›", level.open_next_stage)
 	else:
 		if level.auto_run:
-			_caption(column, level.words("Xochi runs forward on her own.", "Xochi corre sola."), 25, BODY)
+			var mode: String = level.words("Xochi runs forward on her own.", "Xochi corre sola.") if level.player.autorun_enabled else level.words("Hold a drag to run.", "Arrastra y mantén para correr.")
+			_caption(column, mode, 25, BODY)
 		elif race:
 			_caption(column, level.words("%s left   ·   %s delivered", "Quedan %s   ·   %s entregas") % [race.remaining.text, race.delivered.text], 24, BODY)
 			_caption(column, _boatman_time(), 23, BODY).add_theme_color_override("font_color", HONEY)
@@ -566,7 +592,18 @@ func show_card(complete: bool) -> void:
 	_action(actions, "StageSelect", level.words("Canal stages", "Etapas del canal"), show_stage_picker)
 	if not complete:
 		_action(column, "ControlMode", _control_switch_label(), _switch_controls)
-		_action(column, "Chapters", level.words("Other adventures", "Otras aventuras"), level.open_chapters)
+		var more := HBoxContainer.new()
+		more.alignment = BoxContainer.ALIGNMENT_CENTER
+		more.add_theme_constant_override("separation", 14)
+		column.add_child(more)
+		_action(more, "Chapters", level.words("Other adventures", "Otras aventuras"), level.open_chapters)
+		_action(more, "Help", level.words("Help & privacy", "Ayuda y privacidad"), _show_help)
+
+func _show_help() -> void:
+	var column := _card_column(false)
+	var help := preload("res://scripts/xochi_help.gd").new()
+	column.add_child(help)
+	help.build(self)
 
 func _control_switch_label() -> String:
 	if level.campaign.button_controls:
@@ -648,5 +685,6 @@ func close_card() -> void:
 	if race:
 		race.show()
 		race.refresh()
+		run_button.refresh(true)
 	else:
 		show_instruction()

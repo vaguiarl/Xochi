@@ -120,6 +120,7 @@ func _ready() -> void:
 	_build_course()
 	player = Player.new()
 	player.auto_run = auto_run
+	player.autorun_enabled = auto_run
 	player.draws_side_pose = uses_side_view
 	player.name = "Xochi"
 	player.z_index = 3
@@ -150,6 +151,15 @@ func _ready() -> void:
 func start_auto_run() -> void:
 	if auto_run and not menu_open and not retrying and not finished and not _opening_route:
 		player.auto_run_started = true
+
+func toggle_autorun() -> void:
+	if not flower_delivery or menu_open or retrying or finished or _opening_route: return
+	if auto_run and not auto_run_started:
+		# At the florist this tap starts Jade, even after a manual retry.
+		player.autorun_enabled = true
+		start_auto_run()
+		return
+	player.autorun_enabled = not player.autorun_enabled
 
 func toggle_canal_view() -> void:
 	if depth == null or menu_open or finished or retrying or _opening_route: return

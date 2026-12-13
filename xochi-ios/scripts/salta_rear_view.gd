@@ -249,10 +249,10 @@ func build(game) -> void:
 		stage.add_child(_delivery_art)
 		_delivery_art.build(level, _surfaces, hero)
 		if level.auto_run: _make_kick_petals()
-		if level.delivery_index == 0 and level.delivery_best_ms == 0:
+		if level.needs_delivery_sign():
 			var sign := preload("res://scripts/first_boat_sign.gd").new()
 			sign.name = "FirstBoatSign"
-			sign.boat_name = level.boats[level.delivery_boat_ids[0]].display_name
+			sign.boat_name = level.delivery_target_name()
 			sign.lettering = level.hud.race.body_font
 			add_child(sign)
 			_first_boat_sign = sign
@@ -461,6 +461,21 @@ func _marigold() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+func _position_delivery_sign() -> void:
+	var sign = _first_boat_sign
+	var mast: Vector3 = _delivery_art.cloth.global_position
+	sign.visible = not level.finished and not level.retrying and not camera3.is_position_behind(mast)
+	if not sign.visible: return
+	var target: String = level.delivery_target_name()
+	if target != sign.boat_name:
+		sign.boat_name = target
+		sign.queue_redraw()
+	sign.position = camera3.unproject_position(mast)
+	# Retire the flag when the basket is underfoot, before it covers Xochi.
+	if level.delivery_leg % 2 == 1 and sign.position.y > surface.size.y * .57:
+		sign.visible = false
+
+
 func _map3(forward: float, lateral: float, side_y: float) -> Vector3:
 	return Vector3(lateral, BASELINE-side_y, -forward)
 
@@ -561,14 +576,7 @@ func _sync(delta: float) -> void:
 	if _delivery_art:
 		_delivery_art.pose(level.delivery_leg, _clock, _travel)
 		if _first_boat_sign:
-			if level.delivery_leg > 0:
-				_first_boat_sign.queue_free()
-				_first_boat_sign = null
-			else:
-				var mast_top: Vector3 = _delivery_art.cloth.global_position
-				_first_boat_sign.visible = not level.finished and not camera3.is_position_behind(mast_top)
-				if _first_boat_sign.visible:
-					_first_boat_sign.position = camera3.unproject_position(mast_top)
+			_position_delivery_sign()
 	var ground := float(level.depth.ground_y_at(feet.x,lateral,feet.y))
 	var height := maxf(ground-feet.y,0)
 	contact.visible = hero.visible

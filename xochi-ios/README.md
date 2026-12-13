@@ -2,7 +2,9 @@
 
 On this Mac, double-click [Play Xochi.command](ios/Play%20Xochi.command) to open the local iPhone game in Simulator. It keeps your saved deliveries.
 
-The app opens in **Flower Run · Reparto de flores** with the camera behind Xochi. Put one thumb anywhere on the playfield. Drag slowly up and left toward La Fiesta, and keep your thumb down to run. Crossing the starting line starts a 32-second delivery. Flick up to jump, lift your thumb, and flick up again in the air for a double jump. A quick tap uses an available hyper-jump.
+The app opens in **Flower Run · Reparto de flores** with the camera behind Xochi. Tap the gold **Auto-run** button to set off. Xochi lines up with the first boat on each of the four timed routes. Tap **Auto** beside the camera to take over, and tap again to let her run. The same switch works in both views and on Jade Run.
+
+To steer by hand, start with a drag. Put one thumb anywhere on the playfield. Drag slowly up and left toward La Fiesta, and keep your thumb down to run. Crossing the starting line starts a 32-second delivery. Flick up to jump, lift your thumb, and flick up again in the air for a double jump. A quick tap uses an available hyper-jump.
 
 The canal is already at work when Xochi arrives. A flower seller and her customer pass a bouquet, an elotero lifts corn from a steaming pot, and a mariachi trio plays as its trajinera glides by. Their boats keep to the outer water. The named decks through the middle carry Xochi and her flowers. On Jade Run, watch for the trio beside Mercado as the *Salta* chorus arrives.
 
@@ -26,7 +28,9 @@ After the first delivery, tap **La trenza del canal** on the results card. Xochi
 
 **Jade Run** is a one-thumb flower delivery across a full chorus of *Salta*. Open **Pause → Canal stages → Jade Run · Auto-run** and tap anywhere to start the song and the race together. Xochi runs while your thumb is up. In canal view, a short drag to the right lines her up for automatic deck hops on La Fiesta and El Sol. In side view, she boards both automatically at full stride. Flick toward Amor’s low flower roof to collect the dahlias. You can steer from the tip of a flick, slide your thumb down slightly and flick again for an air jump. A longer downward drag brakes or reverses.
 
-Carry the flowers through Mercado on the left boats. At the chinampa, La Luna gives you a safe left line, and a second jade Crowquistador patrols the water on the right. Landing on a jade helmet restores the air jump and kicks Xochi forward in a spray of cempasúchil. Bear right after the crossing. When the pink-and-gold Azucena approaches the band, flick off her bow and land the dahlias at the fiesta. **Race again** begins another time attack in one tap. A miss takes Xochi back to the florist in about a quarter of a second. The music keeps going through both. The full course keeps its own local best.
+From the Flower Run result, **Jade Run** takes you straight to the sprint. For a local side-view opening, [Play Jade First.command](ios/Play%20Jade%20First.command) launches a separate iPhone simulator preview with its own save. The regular app still opens on the canal.
+
+Carry the flowers through Mercado on the left boats. Take one jump off La Palma for the first optional gold marigold. Jump from Lucero and Nube for the other two. You can miss a bonus flower and still win the delivery. At the chinampa, La Luna gives you a safe left line, and a second jade Crowquistador patrols the water on the right. Landing on a jade helmet restores the air jump and kicks Xochi forward in a spray of cempasúchil. Bear right after the crossing. When the pink-and-gold Azucena approaches the band, flick off her bow and land the dahlias at the fiesta. **Race again** begins another time attack in one tap. A miss takes Xochi back to the florist in about a quarter of a second. The music keeps going through both. The full course keeps its own local best.
 
 **Pause → Canal stages** also opens the original side-view **Salta**. Swipe sideways and hold to move. Lift to coast or swipe twice in the same direction to sprint. Flick diagonally up to jump toward a deck, and flick up again for a second lift. Salta opens on the dawn canal with four painted trajineras. Short deck jumps teach the crossing, and a direct double jump to El Sol’s roof starts an optional two-flower route.
 
