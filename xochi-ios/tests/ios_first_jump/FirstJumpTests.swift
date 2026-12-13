@@ -4,7 +4,7 @@ import Vision
 
 @MainActor
 final class FirstJumpTests: XCTestCase {
-    func words(_ shot: XCUIScreenshot) throws -> [(String, CGVector)] {
+    func words(_ shot: XCUIScreenshot, clockOnly: Bool = false) throws -> [(String, CGVector)] {
         let source = shot.image
         let upright = UIGraphicsImageRenderer(size: source.size).image { _ in
             source.draw(in: CGRect(origin: .zero, size: source.size))
@@ -12,6 +12,11 @@ final class FirstJumpTests: XCTestCase {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["en-US", "es-ES"]
+        if clockOnly {
+            // Avoid recognizing the entire painted canal in a timed jump window.
+            request.regionOfInterest = CGRect(x: 0, y: 0.83, width: 0.22, height: 0.17)
+            request.usesLanguageCorrection = false
+        }
         guard let cg = upright.cgImage else { return [] }
         try VNImageRequestHandler(cgImage: cg).perform([request])
         return (request.results ?? []).compactMap { candidate in
@@ -29,7 +34,10 @@ final class FirstJumpTests: XCTestCase {
     }
 
     func waitForStartingQuay() throws {
-        let end = Date().addingTimeInterval(40)
+        // The simulator may be compiling shaders on the first install.
+        // Log the actual wait separately from the functional-test timeout.
+        let start = Date()
+        let end = start.addingTimeInterval(120)
         var observed = ""
         repeat {
             let entries = try words(XCUIScreen.main.screenshot())
@@ -39,6 +47,7 @@ final class FirstJumpTests: XCTestCase {
                     (0.19...0.64).contains(at.dy) && (0.2...0.7).contains(at.dx)
             }
             if boat {
+                print("XOCHI_OS opening visible after launch returned", Date().timeIntervalSince(start))
                 XCTAssertFalse(entries.contains { text, at in
                     text == "salta" && at.dx > 0.75 && at.dy > 0.65
                 }, "A fresh install should open in one-hand mode")
@@ -51,9 +60,9 @@ final class FirstJumpTests: XCTestCase {
     }
 
     func clockSeconds(from snapshot: XCUIScreenshot? = nil) throws -> Double? {
-        let entries = try words(snapshot ?? XCUIScreen.main.screenshot())
+        let entries = try words(snapshot ?? XCUIScreen.main.screenshot(), clockOnly: true)
         let regex = try NSRegularExpression(pattern: #"(\d{1,2})[.,](\d)\s*s?"#)
-        for (text, at) in entries where at.dx < 0.3 && at.dy < 0.16 {
+        for (text, _) in entries {
             let normalized = text.replacingOccurrences(of: ",", with: ".")
             let ns = normalized as NSString
             if let m = regex.firstMatch(in: normalized, range: NSRange(location: 0, length: ns.length)) {
@@ -61,18 +70,6 @@ final class FirstJumpTests: XCTestCase {
             }
         }
         return nil
-    }
-
-    // Use the visible race clock to schedule the next gesture. The simulator
-    // can spend a variable amount of time recognizing a screenshot.
-    func waitForRaceTime(_ target: Double) throws {
-        let taken = ProcessInfo.processInfo.systemUptime
-        let snapshot = XCUIScreen.main.screenshot()
-        let time = try XCTUnwrap(clockSeconds(from: snapshot))
-        XCTAssertGreaterThan(time, 0.0, "Xochi must still be on her delivery")
-        let wait = target - time - (ProcessInfo.processInfo.systemUptime - taken)
-        XCTAssertGreaterThan(wait, -0.20, "Late for the next boat")
-        if wait > 0 { Thread.sleep(forTimeInterval: wait) }
     }
 
     func findCaption(_ text: String) throws -> CGVector {
@@ -118,14 +115,12 @@ final class FirstJumpTests: XCTestCase {
                     withVelocity: .fast, thenHoldForDuration: 0)
         atLaunchTime(5.75)
         let carrying = XCUIScreen.main.screenshot()
-        let carryingWords = try words(carrying).map(\.0)
-        XCTAssertTrue(carryingWords.contains { $0.contains("carry the dahlias") })
-        XCTAssertTrue(carryingWords.contains { $0.contains("canal view") }, "The flower pickup survived the side view")
-        attach("Dahlias carried through Mercado in side view", snapshot: carrying)
         // Cross La Palma, Lucero and Nube, then clear the water after Azucena.
-        // Re-read the clock between jumps so the device sets the pace.
-        for cue in [9.68, 14.67, 18.57, 23.49] {
-            try waitForRaceTime(cue)
+        // Dispatch relative to the starting tap. Full-frame Vision recognition
+        // can take several seconds on a busy simulator, so read the saved
+        // screenshot only after the last landing.
+        for cue in [9.74, 14.74, 18.62, 23.45] {
+            atLaunchTime(cue)
             thumb.press(forDuration: 0.03, thenDragTo: thumb.withOffset(CGVector(dx: 0, dy: -56)),
                         withVelocity: .fast, thenHoldForDuration: 0)
         }
@@ -133,6 +128,10 @@ final class FirstJumpTests: XCTestCase {
         // long enough for a second command to start a new jump at the basket.
         let replay = try findCaption("race again")
         attach("Dahlias delivered and the fiesta still visible")
+        let carryingWords = try words(carrying).map(\.0)
+        XCTAssertTrue(carryingWords.contains { $0.contains("carry the dahlias") })
+        XCTAssertTrue(carryingWords.contains { $0.contains("canal view") }, "The flower pickup survived the side view")
+        attach("Dahlias carried through Mercado in side view", snapshot: carrying)
         game.coordinate(withNormalizedOffset: replay).tap()
         Thread.sleep(forTimeInterval: 0.4)
         let restarted = XCUIScreen.main.screenshot()
@@ -187,6 +186,27 @@ final class FirstJumpTests: XCTestCase {
         print("XOCHI_OS clock after steer", seconds)
     }
 
+    // The running switch is marigold. A manual switch is dark green.
+    // Average its face near the label to ignore antialiasing and the knob.
+    func switchIsGold(_ shot: XCUIScreenshot, _ at: CGVector) throws -> Bool {
+        let image = shot.image
+        let size = image.size
+        let imageUp = UIGraphicsImageRenderer(size: size).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+        let source = try XCTUnwrap(imageUp.cgImage)
+        let w = CGFloat(source.width), h = CGFloat(source.height)
+        let band = CGRect(x: (at.dx - 0.014) * w, y: (at.dy - 0.025) * h,
+                          width: w * 0.028, height: h * 0.05)
+        let patch = try XCTUnwrap(source.cropping(to: band))
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+            bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.interpolationQuality = .high
+        ctx.draw(patch, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let pixel = try XCTUnwrap(ctx.data).assumingMemoryBound(to: UInt8.self)
+        return Int(pixel[0]) - Int(pixel[2]) > 45
+    }
+
     func testOneTapBoardAndDeactivate() throws {
         continueAfterFailure = false
         let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])
@@ -196,12 +216,22 @@ final class FirstJumpTests: XCTestCase {
         attach("One tap to start auto-run")
         game.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.36)).tap()
         _ = try findCaption("florist")
+        // Let the first unattended water crossing finish. At the quay
+        // Auto should be off, with time still running and flowers on the sash.
+        Thread.sleep(forTimeInterval: 3.0)
+        let recovered = XCUIScreen.main.screenshot()
+        attach("First bouquet without a steering touch", snapshot: recovered)
+        let label = try XCTUnwrap(try words(recovered).first { $0.0.contains("auto") && $0.1.dy < 0.2 })
+        let toggle = game.coordinate(withNormalizedOffset: label.1)
+        toggle.tap()
         let active = XCUIScreen.main.screenshot()
-        attach("First bouquet without a steering touch", snapshot: active)
-        let toggle = try XCTUnwrap(try words(active).first { $0.0.contains("auto") && $0.1.dy < 0.2 })
-        game.coordinate(withNormalizedOffset: toggle.1).tap()
+        toggle.tap()
         let manual = XCUIScreen.main.screenshot()
+        attach("Auto-run restored after the splash", snapshot: active)
         attach("Back to manual movement on the same clock", snapshot: manual)
+        XCTAssertFalse(try switchIsGold(recovered, label.1))
+        XCTAssertTrue(try switchIsGold(active, label.1))
+        XCTAssertFalse(try switchIsGold(manual, label.1))
         let remaining = try XCTUnwrap(clockSeconds(from: manual))
         XCTAssertGreaterThan(remaining, 0.0)
         XCTAssertLessThan(remaining, try XCTUnwrap(clockSeconds(from: active)))

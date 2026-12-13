@@ -1,6 +1,14 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 23 · 29 November 2026
+## Latest successful upload — build 24 · 12 December 2026
+
+Apple accepted Xochi 0.1.0 (24) for processing at 21:30 MST. The center Auto-run button starts any of the five flower deliveries. The smaller Auto switch works in either view, including mid-jump. The iPhone 12 mini simulator delivered the dahlias with all three marigolds in 24.72 s. All 55 packaged checks passed. The signed game pack matched QA at SHA-256 `f8a8add2fee38fc824a41ccca918eb823139d6336df906a321526ffe108feb42`.
+
+The upload receipt confirms delivery to Apple. Tester availability is unverified. Apple reports that uploads from April 2027 require the iOS 27 SDK. This build used the iOS 26.5 SDK.
+
+[Apple delivery receipt](build/chorus-24/ship/upload.log) · [Signed package](build/chorus-24/ship/verified-package.txt) · [Playtest results](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 23 · 29 November 2026
 
 Apple accepted Xochi 0.1.0 (23) at 22:34 MST and reported the package was processing. In side view, a horizontal drag moves Xochi along the painted decks, and two upward flicks give her a double jump. The iPhone 12 mini simulator boarded La Fiesta with a slow swipe and finished Jade Run in 25.17 s. All 53 packaged checks passed. The signed game pack matched the game pack used for QA at SHA-256 `efbb49e26f5a9e0d785e2f5a802562356836b33a53a4e292d275f27a7b62692a`. Tester availability was not independently verified. Apple’s receipt also gives advance notice that uploads from April 2027 require the iOS 27 SDK. [Apple delivery receipt](build/side-23/ship/upload.log) · [Signed package](build/side-23/ship/verified-package.txt) · [Playtest results](../TEST-RESULTS.md)
 

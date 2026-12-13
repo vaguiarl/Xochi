@@ -1,3 +1,11 @@
+# Xochi iOS build 24
+
+**Personal TestFlight after device-package and native control checks. Hold the public launch.** The short run now offers a reason to replay. A regular jump can catch a marigold that a double jump sails over. A pair of crow bounces can save about half a second. A test driver landing either route tells us that both work. It takes an unaided player choosing another run to tell us if the difference is fun.
+
+The opening offers the same adventure in two ways. Tap Auto-run and Xochi takes the first boat, or steer her there. On the four timed deliveries the switch turns off after a fall, so a player who puts the phone down can pick it up again with the bouquet intact. The clock keeps running. Jade Run waits for the next start, and the song continues in both cases.
+
+Before going public, keep the original physical-phone and newcomer checks below. For the first boat, record which control the player chose. For the second boat, look for a deliberate jump. In Jade Run, check whether a player who misses the gold understands that the dahlias can still reach the band. See the [replay test and evidence](../design/soundtrack/JADE_AUTORUN.md) and [App Store listing draft](ios/APP-STORE.md).
+
 # Xochi iOS build 8 product review
 
 **Ship to local playtesting and a closed TestFlight beta when signing clears. Hold the broad release.** The first player decision is concrete. A marigold flag and boat name identify La Fiesta while she’s moving, and Xochi can jump before the delivery clock starts. The held thumb across Trenza’s two camera turns and the same sung recording through a miss are release criteria. [Gameplay recording](tests/captures/salta/Xochi-La-trenza-del-canal.mp4)

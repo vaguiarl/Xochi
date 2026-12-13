@@ -1,3 +1,23 @@
+# iOS build 0.1.0 (24) · Auto-run and the Salta chorus
+
+The center button starts a run on any of the five flower deliveries. The compact Auto switch gives back control in either view. At the opening quay a steering gesture still works without touching the button. Across all four timed deliveries, one tap picked up the first bouquet from behind and from the side. The touch tests also covered an airborne handoff, a held steering finger, cancellation, the pause screen and English and Spanish layouts at three aspect ratios.
+
+One unattended simulator run exposed repeated water misses after the first flower pickup. On timed routes, a miss now stops automatic movement at the quay. The timer and the current song continue. Xochi keeps the bouquet and can board the same boat with one tap. The regression test waits 310 ticks after boarding, checks for a single miss and a stationary recovery, then boards again without duplicating the order.
+
+Jade Run starts on the first tap. Five well-timed flicks in side view collected all three bonus marigolds in 24.83 s. A late rescue delivered with two. The two-helmet route collected all three in 24.32 s from the side and 24.30 s in canal view. Skipping each open-water jump in turn produced a 17-tick recovery on the advancing vocal. The separate simulator preview boots straight into the side-view route. Its packed opening also passed the five-flick delivery in a headless run.
+
+One independent desktop player wanted another attempt after a miss at 8.1 s, then reached 10.9 s with dahlias but jumped over the first gold flower. The revised HUD says “One jump for gold” and labels the flowers as a bonus. Whether a new player can read that distinction unaided remains an open playtest question. See the [replay protocol](../design/soundtrack/JADE_AUTORUN.md).
+
+All 55 checks passed against the final game pack. Nine test processes reported resources still held on exit, a teardown warning also seen on build 23. The distribution signature verified, and the archive and signed IPA contain the tested pack at SHA-256 `f8a8add2fee38fc824a41ccca918eb823139d6336df906a321526ffe108feb42`. Compared with build 23, the pack grew 25,860 bytes to 41,197,988. The IPA grew 20,390 bytes to 61,397,120. The bundled audio hashes match. The seven screenshots per device size were rendered from this export on Metal.
+
+Three native UI tests passed on the iPhone 12 mini simulator running iOS 26.5. The independent video check measured a rise of 23.7% of the screen on the first upward flick. The second launch boarded La Fiesta with the original slow swipe and kept the order through the turn. The five-flick Jade run delivered 3/3 at 24.72 s and began another run in one tap. A separate run verified switch color after automatic recovery, reactivation and manual takeover, with the clock still advancing.
+
+An earlier first install on this busy Mac outlasted a 40 s screen-reader timeout. The final run first recognized the starting quay 32.0 s after the launch call returned and recognized it after 2.1 s on relaunch. Those observations include screen recognition time. During early timing tests, processing the full screen between jumps also caused a late input. The final driver schedules flicks from the actual start tap and reads the saved pickup image after landing. Neither simulator timing nor a desktop game pack measures performance on a physical iPhone.
+
+One timed run of each shipping pack on an M1 Mac at 1152 × 648 with a warmed shader cache averaged 60.00 fps. Neither recorded a frame interval over 25 ms. Median process memory rose from 313.7 MiB on build 23 to 329.8 MiB on build 24. Peak memory during play rose from 344.9 to 347.7 MiB. The load on the Mac varied, so a repeat test is needed to isolate the cause. [Desktop measurements](ios/build/chorus-24/perf/README.md)
+
+The [28-second Jade Run clip](ios/build/chorus-24/Jade-Run-24.mp4) shows the successful simulator attempt at its recorded speed. The simulator recorded silent video. The clip uses the bundled Salta recording aligned to the run and omits game sound effects.
+
 # iOS build 0.1.0 (23) · Two-dimensional controls on the painted canal
 
 A rightward thumb drag boards La Fiesta in Flower Run and picks up the marigolds. In Jade Run, one tap starts the sprint, a vertical flick from El Sol reaches the dahlias on Amor’s canopy, and a final flick from Azucena clears the water to the fiesta. The full side-view delivery took 24.87 seconds at both test widths. Running off the final boat on replay returned Xochi to the florist in side view with the original vocal playback. [Touch replay](tests/jade_side_run_spec.gd)
