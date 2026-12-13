@@ -467,6 +467,13 @@ func _miss(kind: StringName = &"water") -> void:
 	if auto_run:
 		player.auto_run_started = false
 		hud.clear_touches()
+	elif flower_delivery and player.autorun_enabled:
+		# After a missed crossing, wait for a deliberate move at the quay.
+		# Otherwise the same hands-free run can burn the whole delivery clock.
+		player.autorun_enabled = false
+		hud.clear_touches()
+		if kind == &"water":
+			hud.show_contact_tip(words("Tap Auto to run again, or steer.", "Toca Auto para volver a correr o toma el control."))
 	player.hide()
 	match kind:
 		&"crow":

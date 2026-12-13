@@ -134,9 +134,23 @@ func check_pickup(course: String, canal: bool) -> bool:
 	for i in 120:
 		await step()
 		if level.delivery_leg == 1 or level.retrying: break
-	return check(level.depth.active == canal and level.delivery_leg == 1 and standing_on(boat)
+	if not check(level.depth.active == canal and level.delivery_leg == 1 and standing_on(boat)
 			and level.misses == 0 and player.hyper_charges == 2 and player._air_jump_available,
-			"One tap should pick up the first flowers on %s in %s view" % [course, "canal" if canal else "side"])
+			"One tap should pick up the first flowers on %s in %s view" % [course, "canal" if canal else "side"]): return false
+	if course == "flower_run" and canal:
+		var song: AudioStreamPlayback = level.music.get_stream_playback()
+		var t: float = level.delivery_elapsed
+		for i in 310: await step()
+		if not check(level.misses == 1 and not player.autorun_enabled and standing_on(level.quays[0])
+				and level.delivery_leg == 1 and level.delivery_elapsed > t and level.music.get_stream_playback() == song,
+				"An unattended miss must leave Xochi safe with her bouquet and the music still playing"): return false
+		tap("AutoRun", 1)
+		for i in 120:
+			await step()
+			if standing_on(boat): break
+		if not check(player.autorun_enabled and standing_on(boat) and level.delivery_leg == 1,
+				"One tap after a miss boards La Fiesta again without repeating the pickup"): return false
+	return true
 
 func run() -> void:
 	for locale in ["en", "es"]:

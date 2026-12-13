@@ -2,7 +2,7 @@
 
 On this Mac, double-click [Play Xochi.command](ios/Play%20Xochi.command) to open the local iPhone game in Simulator. It keeps your saved deliveries.
 
-The app opens in **Flower Run · Reparto de flores** with the camera behind Xochi. Tap the gold **Auto-run** button to set off. Xochi lines up with the first boat on each of the four timed routes. Tap **Auto** beside the camera to take over, and tap again to let her run. The same switch works in both views and on Jade Run.
+The app opens in **Flower Run · Reparto de flores** with the camera behind Xochi. Tap the gold **Auto-run** button to set off. Xochi lines up with the first boat on each of the four timed routes. Tap **Auto** beside the camera to take over, and tap again to let her run. The same switch works in both views and on Jade Run. After a miss on a timed route, Xochi waits safely at the quay with her flowers. Tap **Auto** to set off again or steer by hand. The race clock and song keep going.
 
 To steer by hand, start with a drag. Put one thumb anywhere on the playfield. Drag slowly up and left toward La Fiesta, and keep your thumb down to run. Crossing the starting line starts a 32-second delivery. Flick up to jump, lift your thumb, and flick up again in the air for a double jump. A quick tap uses an available hyper-jump.
 

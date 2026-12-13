@@ -106,7 +106,8 @@ func before_physics(delta: float) -> void:
 	# Pressing Auto-run at a timed launch should demonstrate the first
 	# boarding. The player can steer away, jump early or take over at any time.
 	var boarding: bool = _player.autorun_enabled and not _level.auto_run and _level.flower_delivery \
-			and _level.delivery_leg == 0 and _player.position.x < _level.quays[0].position.x + _level.quays[0].width + 180
+			and _level.delivery_leg < 2 and _level.checkpoint == 0 \
+			and _player.position.x < _level.quays[0].position.x + _level.quays[0].width + 180
 	if active:
 		var axis := steering.x
 		if is_zero_approx(axis) and not _player._keyboard_blocked:
