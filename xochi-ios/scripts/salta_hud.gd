@@ -555,6 +555,13 @@ func _jade_result(column: VBoxContainer) -> void:
 		_action(column, "HighWater", level.words("High Water · Hard", "La Crecida · Difícil"),
 				level._open_route.bind("res://crecida.tscn"))
 
+	else:
+		_ascent_button(column)
+
+func _ascent_button(parent: Control) -> Button:
+	return _action(parent, "Ascent", level.words("Sube, Xochi · Climb", "Sube, Xochi · Escapa"),
+			level._open_route.bind("res://ascent.tscn"))
+
 func _is_high_water() -> bool:
 	return level.auto_run and level.high_water
 
@@ -667,6 +674,7 @@ func show_stage_picker() -> void:
 		button.disabled = index > level.campaign.highest_unlocked
 		button.custom_minimum_size.y = 55
 		if button.disabled: button.modulate = Color("a4b6b5")
+	_ascent_button(classics).custom_minimum_size.y = 55
 	_action(column, "StageBack", level.words("Back", "Volver"), show_card.bind(level.finished))
 
 func _picker_group(row: HBoxContainer, title: String) -> VBoxContainer:

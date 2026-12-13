@@ -170,6 +170,31 @@ final class FirstJumpTests: XCTestCase {
         attach("High Water delivery and finish time")
     }
 
+    func testAscentFromStagePicker() throws {
+        continueAfterFailure = false
+        let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])
+        let game = XCUIApplication(bundleIdentifier: bundle)
+        game.launch()
+        try waitForStartingQuay()
+        game.coordinate(withNormalizedOffset: CGVector(dx: 0.895, dy: 0.08)).tap()
+        game.coordinate(withNormalizedOffset: try findCaption("canal stages")).tap()
+        let ascent = try findCaption("sube")
+        attach("Ascent in Canal stages")
+        game.coordinate(withNormalizedOffset: ascent).tap()
+        _ = try findCaption("tap to jump")
+        attach("Ascent before takeoff")
+
+        // Release after one tap. Save the jump before running Vision again.
+        game.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.72)).tap()
+        let jump = XCUIScreen.main.screenshot()
+        Thread.sleep(forTimeInterval: 1.0)
+        attach("Ascent after release")
+        attach("Ascent first jump", snapshot: jump)
+        XCTAssertEqual(game.state, .runningForeground)
+        XCTAssertFalse(try words(jump).contains { $0.0.contains("sube") },
+                       "The starting title should disappear on takeoff")
+    }
+
     func testFreshQuayJumpAndSteer() throws {
         continueAfterFailure = false
         let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])

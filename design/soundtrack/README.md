@@ -76,3 +76,7 @@ Apple’s 2026 touch-design session recommends context-sensitive controls and fe
 ### La Crecida on a phone
 
 The harder crossing reuses the same *Salta* vocal from 0:34. At about 0:43.5, flick once above La Palma’s deck. At about 0:44.2, flick again at the crest. The rising marks take the place of the lyric on later attempts as the recording plays on. La Luna has left the next channel open. Cross above the crow or catch the helmet with your feet. Near 0:49, stay low for the next flower. The paired flicks return at Nube and Azucena. The camera and the music stay with the player through a splash. [Design and phone test](JADE_AUTORUN.md#the-next-crossing)
+
+### Sube, Xochi on a phone
+
+The [vertical escape](../../xochi-ios/scripts/ascent.gd) starts the sung *Salta* take at 0:34 as the tower appears. Wait for the voice or jump straight in. Only the first tap starts the flood. On the approach to landing two, look past the turquoise arrow to the pair of gold arrows on the left. Tap to leave the second ledge, then tap again near the top of the arc, about half a second later. The first flower marks the turn. The song continues through a fall, the halfway restart and a full replay. On a phone, check whether the player reads the gold pair before takeoff and can still hear the vocal through the splash.

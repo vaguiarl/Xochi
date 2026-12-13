@@ -38,6 +38,10 @@ Carry the flowers through Mercado on the left boats. Take one jump off La Palma 
 
 Salta, the four timed deliveries and both Jade routes support the view button. A splash or **Race again** keeps your choice. Entering another stage restores its opening camera.
 
+**Sube, Xochi · Climb** is a vertical escape through the moonlit aqueduct. Find it under **Pause → Canal stages**, or finish High Water and choose the climb. The water waits for the first tap. Follow the turquoise arrow with one tap. For two gold arrows, tap once to launch and again near the peak. Auto steer handles the zigzag. Drag sideways to adjust a jump or tap **Auto steer** to take full control.
+
+Reach the baby and Rabbitbrije at the bells, 18 landings up. The ninth landing is a moving trajinera and a checkpoint for this attempt. The flood sends you back to the last checkpoint with the flowers you had there. The vocal keeps playing while you retry. **Climb again** starts from the bottom. For a perfect climb, bring all three flowers without a fall.
+
 In Salta, tap **Canal view** (**Vista del canal**) beside Pause to look down the water from behind Xochi. Drag up to run toward the far quay, down to back up, or sideways to line up a bow. The first landing is La Fiesta on the left. El Sol is across the next gap on the right. A ring below Xochi shows where her feet line up with the water, deck or canopy. Tap **Side view** to turn the camera back, even in midair. On a keyboard, use W/S or ↑/↓ along the canal, A/D or ←/→ across it, and Space to jump.
 
 **Pause → Use on-screen buttons** restores the arrows or canal stick and the **Salta** jump button. Choose **Use one-hand gestures** in the same menu to switch back. Xochi remembers your choice across canal stages and app launches.
@@ -136,6 +140,8 @@ Run from this directory with Godot 4.7:
 ```sh
 godot --headless --editor --path . --import
 GODOT_BIN=godot ./tests/run_rescue_checks.sh
+godot --headless --fixed-fps 60 --script res://tests/ascent_spec.gd
+godot --headless --fixed-fps 60 --script res://tests/ascent_spec.gd -- --wide
 ```
 
 The current rescue suite completes three routes: real screen-touch Guide buttons, direct touch movement, and exact bilingual command delivery. All use real physics without teleporting Xochi or forcing rescue/ending state. Separate state fixtures cover pursuit, hiding, catch/retry, planning clocks, save reload and input cancellation. Native speech/model quality and novice enjoyment require physical-device play.
