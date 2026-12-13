@@ -44,8 +44,8 @@ func approach_big_gap() -> void:
 	await walk_side(1050)
 	await land(level.boats.lirio, 24)
 	await land(level.boats.sol, 21)
-	# A standing takeoff from the painted roof leaves a full running arc in
-	# view. The far deck and its bouquet both lie beyond an ordinary jump.
+	# Stop on the painted roof to test the short, braked miss first.
+	# The separate Auto route crosses the same water with a single tap.
 	await walk_side(level.boats.sol.position.x + 33)
 
 func walk_side(x: float) -> void:
@@ -142,7 +142,7 @@ func drive_delivery() -> void:
 			aim(short_x, 0)
 			await step()
 			if level.retrying: break
-		print("[Trenza] One jump splashed at x", roundi(player.position.x), " from x", roundi(takeoff_x),
+		print("[Trenza] Braked jump splashed at x", roundi(player.position.x), " from x", roundi(takeoff_x),
 				"; Amor's stern was at ", roundi(amor.position.x - amor.width * .5))
 		await water_retry(level.quays[1], false, 2)
 		await approach_big_gap()
@@ -150,7 +150,7 @@ func drive_delivery() -> void:
 	await next_cue(level.calabrijas[0], &"recover")
 	await land(amor, 18, true)
 	await step()
-	if not check(level.delivery_leg == 3 and amor.on_roof(player.position), "Double-jump onto Amor's roof for the dahlias"): return
+	if not check(level.delivery_leg == 3 and amor.on_roof(player.position), "The optional double jump can still collect the dahlias on Amor’s roof"): return
 	await bridge_turn()
 	if wide:
 		stick(1, 0)

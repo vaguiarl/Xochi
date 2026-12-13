@@ -30,6 +30,10 @@ var one_hand_controls := true
 var auto_run := false
 var auto_run_started := false
 var autorun_enabled := false
+var jump_on_press := false
+var waiting_for_tap := false
+var run_pace := 1.0
+var landing_speed := INF
 var _jade_boost_left := 0.0
 var jade_boost_fraction: float:
 	get: return smoothstep(0.0, JADE_BOOST_SECONDS, _jade_boost_left) if active else 0.0
@@ -80,6 +84,7 @@ func set_pad_direction(direction: float) -> void:
 func auto_stride(axis: float) -> float:
 	if auto_run and not auto_run_started: return 0.0
 	if not autorun_enabled: return axis
+	if waiting_for_tap: return 0.0
 	if axis > -0.4: return 1.0
 	if axis >= -0.8: return 0.0
 	return -inverse_lerp(0.8, 1.0, -axis)
@@ -125,8 +130,32 @@ func change_gesture_view(rear: bool) -> void:
 	_reset_stroke_samples()
 
 
+func tap_to_jump() -> bool:
+	return jump_on_press and autorun_enabled and one_hand_controls
+
+
+func _try_buffered_jump() -> void:
+	# A tap just before touchdown belongs to the next deck. Over open water
+	# there is no floor ahead, so the air kick remains immediate.
+	if _jump_buffer > 0.0 and tap_to_jump() and not is_on_floor() and velocity.y > 80.0 \
+			and _air_jump_available and test_move(global_transform, velocity * .10 + Vector2.DOWN * 8):
+		return
+	super()
+
+
+func _takeoff(speed: float, hyper: bool) -> void:
+	flight_rate = 1.68 if autorun_enabled and run_pace > 1.0 and not hyper else 1.0
+	super(speed, hyper)
+
+
 func _begin_touch(index: int, pos: Vector2) -> void:
 	super(index, pos)
+	if tap_to_jump():
+		_touch_used = true
+		_touch_jumped = true
+		_hold_next_at = INF
+		if waiting_for_tap: waiting_for_tap = false
+		else: jump_normal()
 	if auto_run and not auto_run_started:
 		auto_run_started = true
 		# The starting tap can still become a steering drag or a normal flick.
@@ -244,7 +273,7 @@ func shake_off_water() -> void:
 
 
 func bounce_from_foe(jade_stomp := false) -> void:
-	velocity.y = JUMP_SPEED * 1.04
+	velocity.y = JUMP_SPEED * 1.04 * flight_rate
 	_air_jump_available = true
 	_jump_buffer = 0.0
 	_guided_jump_buffer = false
@@ -263,6 +292,7 @@ func brush_pollen(direction: float) -> void:
 
 
 func _on_salta_jump(_hyper: bool) -> void:
+	landing_speed = INF
 	_launch_age = 0.0
 	if is_on_floor():
 		_pole_carry = supporting_boat.takeoff_carry() if supporting_boat != null else 0.0
@@ -271,6 +301,9 @@ func _on_salta_jump(_hyper: bool) -> void:
 
 func reset_at(pos: Vector2, has_reserve: bool = false) -> void:
 	moved_since_reset = false
+	flight_rate = 1.0
+	landing_speed = INF
+	run_pace = 1.0
 	auto_run_started = false
 	_jade_boost_left = 0.0
 	dance_phase = -1.0
@@ -285,10 +318,18 @@ func reset_at(pos: Vector2, has_reserve: bool = false) -> void:
 func _horizontal_target(direction: float, running: bool, delta: float) -> float:
 	# Keep the boat's impulse through the airborne kick. Counter-steering brakes it.
 	if is_on_floor() and velocity.y >= 0.0:
+		flight_rate = 1.0
 		_pole_carry = 0.0
 	else:
 		_pole_carry = move_toward(_pole_carry, 0.0, (1050.0 if direction < 0.0 else 26.0) * delta)
-	var target := super(direction, running, delta) + _pole_carry
+	# The course can set a stride for a single flight. Braking or switching
+	# to manual cancels it, leaving the vertical arc intact.
+	if not autorun_enabled or direction <= 0.0 or (is_on_floor() and velocity.y >= 0.0):
+		landing_speed = INF
+	var pace := run_pace if autorun_enabled and direction > 0.0 else 1.0
+	var target := super(direction, running, delta) * pace + _pole_carry
+	if landing_speed < INF:
+		target = landing_speed
 	if _jade_boost_left > 0.0:
 		if direction <= 0:
 			# Braking sheds the extra momentum on this tick, even in midair.

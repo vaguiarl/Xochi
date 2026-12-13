@@ -114,11 +114,13 @@ func before_physics(delta: float) -> void:
 			var right := Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)
 			var left := Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A)
 			axis = float(right) - float(left)
-		if boarding and is_zero_approx(axis) and steering.y >= 0:
-			var first = _level.boats[_level.delivery_boat_ids[0]]
-			axis = clampf((lane_at(first) - lateral - lateral_velocity * .08) / 36.0, -1, 1)
+		var braid: bool = _player.autorun_enabled and _level.mixed_delivery
+		if (boarding or braid) and is_zero_approx(axis) and steering.y >= 0:
+			var target: float = _level.auto_lane() if braid else lane_at(_level.boats[_level.delivery_boat_ids[0]])
+			axis = clampf((target - lateral - lateral_velocity * .08) / 36.0, -1, 1)
+		var pace: float = _player.run_pace if braid else 1.0
 		var rate := STRAFE_BRAKE if is_zero_approx(axis) else STRAFE_ACCEL
-		lateral_velocity = move_toward(lateral_velocity, axis * STRAFE_SPEED, rate * delta)
+		lateral_velocity = move_toward(lateral_velocity, axis * STRAFE_SPEED * pace, rate * pace * pace * delta)
 		lateral = clampf(lateral + lateral_velocity * delta, -BANK, BANK)
 		if absf(lateral) >= BANK and signf(lateral_velocity) == signf(lateral):
 			lateral_velocity = 0

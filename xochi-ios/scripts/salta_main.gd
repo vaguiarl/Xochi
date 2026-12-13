@@ -159,6 +159,7 @@ func toggle_autorun() -> void:
 		player.autorun_enabled = true
 		start_auto_run()
 		return
+	player.waiting_for_tap = false
 	player.autorun_enabled = not player.autorun_enabled
 
 func toggle_canal_view() -> void:
@@ -467,6 +468,11 @@ func _miss(kind: StringName = &"water") -> void:
 	if auto_run:
 		player.auto_run_started = false
 		hud.clear_touches()
+	elif player.tap_to_jump():
+		# Keep the one-thumb rhythm on a retry. Wait safely for the same
+		# world input instead of sending the player back to the top bar.
+		player.waiting_for_tap = true
+		hud.clear_touches()
 	elif flower_delivery and player.autorun_enabled:
 		# After a missed crossing, wait for a deliberate move at the quay.
 		# Otherwise the same hands-free run can burn the whole delivery clock.
@@ -569,6 +575,7 @@ func replay() -> void:
 	roof_flowers.clear()
 	reunion.reset_greeting()
 	ensemble.reset()
+	player.waiting_for_tap = false
 	_on_course_replay()
 	if boats.has("fiesta"): boats["fiesta"].reset_stroke()
 	for boat in boats.values():

@@ -2,9 +2,9 @@
 
 On this Mac, double-click [Play Xochi.command](ios/Play%20Xochi.command) to open the local iPhone game in Simulator. It keeps your saved deliveries.
 
-The app opens in **Flower Run · Reparto de flores** with the camera behind Xochi. Tap the gold **Auto-run** button to set off. Xochi lines up with the first boat on each of the four timed routes. Tap **Auto** beside the camera to take over, and tap again to let her run. The same switch works in both views and on Jade Run. After a miss on a timed route, Xochi waits safely at the quay with her flowers. Tap **Auto** to set off again or steer by hand. The race clock and song keep going.
+The app opens in **Flower Run · Reparto de flores** with the camera behind Xochi. Tap the gold **Auto-run** button to set off. Xochi lines up with the first boat on each of the four timed routes. Tap **Auto** beside the camera to take over, and tap again to let her run. The same switch works in both views and on Jade Run. After a miss on a timed route, Xochi waits safely at the quay with her flowers. In one-hand Auto on **La trenza del canal**, tap the playfield to run again. On the other timed routes tap **Auto** or steer by hand. The race clock and song keep going.
 
-To steer by hand, start with a drag. Put one thumb anywhere on the playfield. Drag slowly up and left toward La Fiesta, and keep your thumb down to run. Crossing the starting line starts a 32-second delivery. Flick up to jump, lift your thumb, and flick up again in the air for a double jump. A quick tap uses an available hyper-jump.
+To steer by hand, start with a drag. Put one thumb anywhere on the playfield. Drag slowly up and left toward La Fiesta, and keep your thumb down to run. Crossing the starting line starts a 32-second delivery. Flick up to jump, lift your thumb, and flick up again in the air for a double jump. With Auto off, a quick tap uses an available hyper-jump.
 
 The canal is already at work when Xochi arrives. A flower seller and her customer pass a bouquet, an elotero lifts corn from a steaming pot, and a mariachi trio plays as its trajinera glides by. Their boats keep to the outer water. The named decks through the middle carry Xochi and her flowers. On Jade Run, watch for the trio beside Mercado as the *Salta* chorus arrives.
 
@@ -17,12 +17,16 @@ Tap **Side view** beside Pause to see the same crossing as a 2D platformer. Tap 
 
 In canal view at the opening quay, hold a steady up-left drag toward La Fiesta. Xochi hops aboard when the deck comes within reach and picks up the marigolds as she lands. A flick takes you higher, and a second flick in the air can clear a wider gap. A handoff happens on foot. The middle delivery opens the checkpoint. If you splash down, Xochi keeps her flowers and the clock keeps running. Pause holds the clock. **Race again** starts a fresh delivery on the same playing Suno song. The fastest successful time is saved on this device. Beat the boatman’s 15.00-second time to earn an express delivery.
 
-After the first delivery, tap **La trenza del canal** on the results card. Xochi steers into a sunset fiesta, runs along the boats in side view, and turns back down the canal to deliver dahlias to the mariachis. The two paper arches turn the camera automatically until you choose a view yourself. In side view, drag right along the bridge and jump at its gaps. When the camera turns back down the canal, drag up and angle left or right to line up the next deck. You can keep your thumb planted through the turn. During a jump, a solid marigold ring under Xochi marks a landable surface. The ring turns broken turquoise when there is water below. All four timed routes are available directly in **Pause → Canal stages → Flower deliveries**. Each saves its own personal best.
+### La trenza del canal
+
+**Xochi keeps the pace. You time the jumps.** After Flower Run, choose **La trenza del canal**. With one-hand controls, tap **Auto-run** and let Xochi board La Fiesta. Tap anywhere on the playfield to jump off. A second tap in the air gives an extra kick. Follow the landings on the florist’s quay, El Sol and Amor. Both the deck and the roof of Amor give you the dahlias. On the long stone bridge, give the music one extra beat and jump at the paper arch. Tap off Luna and Cielo to reach the mariachis. A splash leaves you on dry stone. Tap once to run again, then time the next jump.
+
+With Auto off, drag right along the boats in side view and flick up to jump. When the camera turns down the canal, drag up and angle left or right to steer. The two paper arches turn the camera until you choose a view yourself. You can keep your thumb planted through the turn. During a jump, a solid marigold ring under Xochi marks a landable surface. The ring turns broken turquoise when there is water below. All four timed routes are available directly in **Pause → Canal stages → Flower deliveries**. Each saves its own personal best.
 
 | Canal delivery | Race / express target | Sung recording | Where to make the jump |
 | --- | --- | --- | --- |
 | Reparto de flores | 32 s / 15 s | *Salta*, from 0:34 | Take the marigolds to the middle quay, then steer between Amor and the fiesta with the dahlias. |
-| La trenza del canal | 36 s / 20 s | *Fiesta de Xochi*, from 0:30 | Take marigolds from La Fiesta to the florist. Run right across Lirio and El Sol, then double-jump onto Amor’s canopy for dahlias. Pass beneath the second paper arch, steer left toward Luna and then right toward Cielo to reach the mariachis. |
+| La trenza del canal | 36 s / 20 s | *Fiesta de Xochi*, from 0:30 | Take marigolds to the florist. Run from El Sol to Amor with one jump. A shorter approach can use Lirio. Jump at the arch, then off Luna and Cielo. |
 | Mercado flotante | 37 s / 17 s | *Xochi la Oaxalota*, from 0:36 | Board Amor on the right, cross to the florist, then collect the dahlias on La Fiesta. Move toward the bow. Double-jump across the wide basin to El Sol as the boatman pushes past the marigold buoy. If you miss the stroke, wait on deck for the next one. |
 | Noche de faroles | 30 s / 13 s | *Noche*, from 0:14 | After the first delivery, ride Amor. Double-jump onto the lantern canopy for the dahlias. Stay on the roof until the boat draws close, then jump to the raised terrace. |
 
@@ -82,7 +86,7 @@ Run `lean --run tests/physics/Perspective.lean` here to check the camera rules a
 
 Run `res://tests/crow_tactics_spec.gd` with the same headless command to take the jade helmet, evade it on the deck route, and lead a gold crow into the wrong row. It also samples the two advertised jade intercept arcs from the moment each bird commits.
 
-For La trenza del canal, use `res://tests/trenza_canal_spec.gd`. Add `-- --wide` to miss one landing in each camera or `-- --film` for a clean continuous run. The separate `res://tests/mixed_view_input_spec.gd` checks a thumb held through each turn, jump presses during the dissolve, reverse steering, pause and replay.
+For La trenza del canal, run `godot --headless --fixed-fps 60 --script res://tests/boarding_flow_spec.gd` to try three seven-tap deliveries and a missed crossing followed by a same-thumb restart. Use `res://tests/trenza_canal_spec.gd` for the manual route. Add `-- --wide` to miss one landing in each camera or `-- --film` for a clean continuous run. The separate `res://tests/mixed_view_input_spec.gd` checks a thumb held through each turn, jump presses during the dissolve, reverse steering, pause and replay.
 
 ## Play
 

@@ -156,6 +156,12 @@ func refresh_control_tip() -> void:
 				"La trenza del canal\nVe a La Fiesta por el cempasúchil. Sigue los arcos de papel.")
 	]
 	opening_tip = tips[level.delivery_index]
+	if level.mixed_delivery and not level.campaign.button_controls:
+		opening_tip = level.words("La trenza del canal\nAuto boards La Fiesta. Tap to jump off.",
+				"La trenza del canal\nAuto te sube a La Fiesta. Toca para saltar.")
+		if level.player.tap_to_jump():
+			opening_tip = level.words("Tap when you land on La Fiesta", "Toca al caer en La Fiesta")
+	if level.delivery_index == 3: last_camera_leg = -1
 	if level.delivery_index != 3 or level.camera_leg == 0 or level.manual_view:
 		route_tip = opening_tip
 		_set_guide_text(route_tip)
@@ -216,7 +222,15 @@ func _guide_for_turn() -> void:
 			0: route_tip = opening_tip
 			1: route_tip = level.words("Run right along the boats  →", "Corre por los barcos hacia la derecha  →")
 			2: route_tip = level.words("Steer up the canal  ↑", "Sigue el canal hacia adelante  ↑")
+	if level.player.tap_to_jump():
+		if section == 1:
+			route_tip = level.words("Tap on each boat  →", "Toca en cada trajinera  →")
+		elif section == 2:
+			route_tip = level.words("Jump at the arch  ↑", "Salta al llegar al arco  ↑")
 	if section > 0: guide.visible = level.delivery_elapsed < turn_tip_until
+	if section == 2 and level.player.tap_to_jump():
+		var bridge = level.quays[2]
+		if level.player.position.x > bridge.position.x + bridge.width: guide.visible = false
 
 func refresh() -> void:
 	var tenths := maxi(0, ceili((level.delivery_limit - level.delivery_elapsed) * 10.0 - 0.00001))
@@ -227,7 +241,10 @@ func refresh() -> void:
 	guide.visible = not level.delivery_started or (level.delivery_elapsed < 2.0 and level.delivery_leg == 0)
 	if level.delivery_index == 3: _guide_for_turn()
 	if not level.delivery_started: contact_tip_until = -1.0
-	if level.delivery_elapsed < contact_tip_until:
+	if level.player.waiting_for_tap and not level.retrying:
+		guide.visible = true
+		_set_guide_text(level.words("Tap to run again", "Toca para volver a correr"))
+	elif level.delivery_elapsed < contact_tip_until:
 		guide.visible = true
 		_set_guide_text(contact_tip)
 	elif guide.visible:

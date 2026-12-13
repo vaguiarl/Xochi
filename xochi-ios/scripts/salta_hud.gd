@@ -604,7 +604,10 @@ func show_card(complete: bool) -> void:
 			_caption(column, _boatman_time(), 23, BODY).add_theme_color_override("font_color", HONEY)
 		else:
 			_caption(column, level.words("Decks and roofs are safe.", "Las cubiertas y los techos son seguros."), 23, BODY)
-		if not level.campaign.button_controls:
+		if level.player.tap_to_jump():
+			_caption(column, level.words("Tap to jump. Tap again in the air for a double jump.",
+					"Toca para saltar. Toca otra vez en el aire para un doble salto."), 23, BODY)
+		elif not level.campaign.button_controls:
 			_caption(column, level.words("Flick up to jump. Tap for a hyper-jump.",
 					"Desliza rápido hacia arriba para saltar. Toca para un hipersalto."), 23, BODY)
 		_action(column, "Resume", level.words("Keep playing", "Seguir jugando"), level.toggle_menu)
@@ -637,6 +640,7 @@ func _control_switch_label() -> String:
 func _switch_controls() -> void:
 	level.player.clear_input()
 	clear_touches()
+	level.player.waiting_for_tap = false
 	level.campaign.set_button_controls(not level.campaign.button_controls)
 	level.player.one_hand_controls = not level.campaign.button_controls
 	if race: race.refresh_control_tip()

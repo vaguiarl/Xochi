@@ -1,4 +1,4 @@
-# Build 27 App Store listing draft
+# Build 28 App Store listing draft
 
 ## English
 
@@ -15,6 +15,8 @@ Tap Auto-run, hop across the boats of Xochimilco and take the controls mid-jump.
 Run Xochi through a painted canal in Xochimilco, jumping between trajineras to deliver flowers to a mariachi fiesta.
 
 Tap Auto-run and Xochi boards the first trajinera. You choose when to jump. Tap Auto to take over or drag from the start. Bring marigolds to the florist, then carry dahlias to the band before time runs out.
+
+In La trenza del canal, switch on Auto-run and tap as you land. Give the bridge one extra beat, jump at the paper arch and race down the canal to the mariachis.
 
 In Jade Run, ride a chorus of Salta all the way to the fiesta. See the next boat from behind Xochi, then switch to side view in midair. Skim the water for a golden marigold or bounce off a jade crow for a faster finish. All three gold flowers are optional.
 
@@ -45,6 +47,8 @@ Toca Autocarrera, salta de trajinera en trajinera y toma el control en el aire. 
 Guía a Xochi por un canal pintado de Xochimilco. Salta entre trajineras para llevar flores a una fiesta con mariachi.
 
 Toca Autocarrera y Xochi subirá a la primera trajinera. Tú decides cuándo saltar. Toca Auto para tomar el control o arrastra el dedo desde el principio. Lleva cempasúchiles a la florista y dalias al mariachi antes de que se acabe el tiempo.
+
+En La trenza del canal, activa la autocarrera y toca la pantalla al caer en cada trajinera. En el puente, espera un tiempo más, salta al llegar al arco de papel picado y sigue por el canal hasta los mariachis.
 
 En Carrera de jade, cruza el canal al ritmo del coro de Salta. Mira la siguiente trajinera desde atrás de Xochi y cambia a la vista lateral en pleno salto. Atrapa una flor dorada con un solo salto o rebota en el casco de un cuervo de jade para llegar antes. Las tres flores doradas son opcionales.
 

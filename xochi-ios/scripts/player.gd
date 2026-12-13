@@ -24,6 +24,9 @@ const DOUBLE_SWIPE_TIME := 0.40
 const ATTACK_DURATION := 0.25
 const ATTACK_COOLDOWN := 0.38
 
+# Set on takeoff. Scaling velocity and gravity together preserves jump
+# height while shortening flight time, even if the player switches modes.
+var flight_rate := 1.0
 var active := true
 var canal_controls := false
 var facing := 1.0
@@ -159,11 +162,11 @@ func _physics_process(delta: float) -> void:
 
 	if not grounded or velocity.y < 0.0:
 		var gravity_scale := 1.0
-		if absf(velocity.y) < 50.0:
+		if absf(velocity.y) < 50.0 * flight_rate:
 			gravity_scale = 0.4
 		elif velocity.y > 0.0:
 			gravity_scale = 1.6
-		velocity.y = minf(velocity.y + GRAVITY * gravity_scale * delta, 920.0)
+		velocity.y = minf(velocity.y + GRAVITY * gravity_scale * flight_rate * flight_rate * delta, 920.0 * flight_rate)
 	var falling_speed := velocity.y
 	move_and_slide()
 	if is_on_floor() and not _was_grounded:
@@ -221,7 +224,7 @@ func jump_hyper() -> void:
 
 
 func _takeoff(speed: float, hyper: bool) -> void:
-	velocity.y = speed
+	velocity.y = speed * flight_rate
 	_jump_buffer = 0.0
 	_guided_jump_buffer = false
 	_coyote = 0.0
