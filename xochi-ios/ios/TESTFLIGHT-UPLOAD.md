@@ -1,6 +1,14 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 24 · 12 December 2026
+## Latest successful upload — build 25 · 12 December 2026
+
+Apple accepted Xochi 0.1.0 (25) at 22:23 MST and reported the package was processing. Tester availability remains unverified. Apple also gave advance notice of the iOS 27 SDK requirement for uploads starting in April 2027.
+
+Open **Pause → Canal stages → High Water · Hard** or choose **La Crecida** after finishing Jade Run. A ten-flick iPhone 12 mini simulator delivery finished in 24.82 s with two of the three optional gold flowers. The 57 packaged checks passed. All four native cases passed across two runs with identical simulator pack and engine hashes. Check quick camera taps on a physical phone. The first tap failed intermittently in the simulator, and a 0.12 s press passed on retest.
+
+[Apple delivery receipt](build/crecida-25/ship/upload.log) · [Signed package](build/crecida-25/ship/verified-package.txt) · [Playtest results](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 24 · 12 December 2026
 
 Apple accepted Xochi 0.1.0 (24) for processing at 21:30 MST. The center Auto-run button starts any of the five flower deliveries. The smaller Auto switch works in either view, including mid-jump. The iPhone 12 mini simulator delivered the dahlias with all three marigolds in 24.72 s. All 55 packaged checks passed. The signed game pack matched QA at SHA-256 `f8a8add2fee38fc824a41ccca918eb823139d6336df906a321526ffe108feb42`.
 

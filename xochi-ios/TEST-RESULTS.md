@@ -15,6 +15,14 @@ A desktop play agent used the screen to choose one-thumb gestures and paused bet
 
 All 57 checks passed against the iOS release pack at SHA-256 `c31c6bd2a62a2469f50bf60557f69b9ac02b2c8dc1d88b3b18a4e4385237ae77`. Four older test processes reported resources held on exit, compared with nine in build 24. The pack grew 4,356 bytes to 41,202,344. The bundled song hashes match build 24. The new test initially tapped the launch button before the recovered HUD had appeared. Waiting two frames after measuring recovery fixed the driver.
 
+The archive and distribution IPA contain the tested release pack. The distribution signature passed strict verification. The signed IPA is 61,400,356 bytes, up 3,236 bytes from the prior candidate.
+
+On the iPhone 12 mini simulator running iOS 26.5, a [ten-flick High Water delivery](ios/build/crecida-25/native-qa/full/high-water.mp4) took 24.82 s, collected two marigolds, and left both crows untouched. Its separate local record stored 24,817 ms. The simulator clip is silent. [High Water result](ios/build/crecida-25/native-qa/full/high-water-cleared.png)
+
+The four native checks passed across separate runs on identical simulator engine and game-pack hashes. [High Water](ios/build/crecida-25/native-qa/full/high-water-test.json), [Jade Run](ios/build/crecida-25/native-qa/full/jade-test.json) and [Auto-run](ios/build/crecida-25/native-qa/full/auto-test.json) passed in the initial combined run. [Steering](ios/build/crecida-25/native-qa/steering/steering-test.json) passed on a targeted rerun with a 0.12 s press on the first camera switch after each launch. A slow swipe picked up the marigolds, and a subsequent tap changed view with the order intact. [Video measurement of the first jump](ios/build/crecida-25/native-qa/steering/native-jump.jpg) found a rise of 23.7% of screen height.
+
+An early cold start stayed on the splash screen for over 100 seconds under heavy Mac load. The first camera tap also failed intermittently in two test sessions, once after relaunch and once on the first launch. Finding the button again alone did not resolve it. The test driver now locates the new button after relaunch and presses it for 0.12 s. Gameplay still accepts a tap. A physical phone test of first launch, quick camera taps and repeated deliveries remains open.
+
 # iOS build 0.1.0 (24) · Auto-run and the Salta chorus
 
 The center button starts a run on any of the five flower deliveries. The compact Auto switch gives back control in either view. At the opening quay a steering gesture still works without touching the button. Across all four timed deliveries, one tap picked up the first bouquet from behind and from the side. The touch tests also covered an airborne handoff, a held steering finger, cancellation, the pause screen and English and Spanish layouts at three aspect ratios.

@@ -139,6 +139,37 @@ final class FirstJumpTests: XCTestCase {
         attach("Race again starts the next run in one tap", snapshot: restarted)
     }
 
+    func testHighWaterFromStagePicker() throws {
+        continueAfterFailure = false
+        let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])
+        let game = XCUIApplication(bundleIdentifier: bundle)
+        game.launch()
+        try waitForStartingQuay()
+        game.coordinate(withNormalizedOffset: CGVector(dx: 0.895, dy: 0.08)).tap()
+        game.coordinate(withNormalizedOffset: try findCaption("canal stages")).tap()
+        game.coordinate(withNormalizedOffset: try findCaption("high water")).tap()
+        _ = try findCaption("amor")
+        _ = try findCaption("canal view")
+        XCTAssertEqual(try clockSeconds(), 0.0)
+        attach("High Water opens in side view")
+
+        let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.72))
+        let end = thumb.withOffset(CGVector(dx: 0, dy: -56))
+        let auto = game.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36))
+        let launch = ProcessInfo.processInfo.systemUptime
+        auto.tap()
+        // One flick for Amor and Lucero. Flick again near the apex off La Palma,
+        // the chinampa, Nube and Azucena. Keep Vision out of those short windows.
+        for cue in [3.34, 9.48, 10.13, 12.22, 12.87, 14.82, 18.60, 19.25, 22.70, 23.35] {
+            let remaining = launch + cue - ProcessInfo.processInfo.systemUptime
+            if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
+            thumb.press(forDuration: 0.01, thenDragTo: end,
+                        withVelocity: XCUIGestureVelocity(rawValue: 1500), thenHoldForDuration: 0)
+        }
+        _ = try findCaption("high water cleared")
+        attach("High Water delivery and finish time")
+    }
+
     func testFreshQuayJumpAndSteer() throws {
         continueAfterFailure = false
         let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])
@@ -148,7 +179,8 @@ final class FirstJumpTests: XCTestCase {
         try waitForStartingQuay()
         XCTAssertEqual(try clockSeconds(), 32.0)
         let camera = game.coordinate(withNormalizedOffset: try findCaption("side view"))
-        camera.tap()
+        // Let the first down and up span separate frames on a cold simulator.
+        camera.press(forDuration: 0.12)
         _ = try findCaption("canal view")
         XCTAssertEqual(try clockSeconds(), 32.0, "Changing the view must leave the waiting delivery alone")
         attach("Flower Run side view at the quay")
@@ -168,7 +200,8 @@ final class FirstJumpTests: XCTestCase {
         game.launch()
         try waitForStartingQuay()
         XCTAssertEqual(try clockSeconds(), 32.0)
-        camera.tap()
+        let relaunchedCamera = game.coordinate(withNormalizedOffset: try findCaption("side view"))
+        relaunchedCamera.press(forDuration: 0.12)
         _ = try findCaption("canal view")
         let steer = game.coordinate(withNormalizedOffset: CGVector(dx: 0.39, dy: 0.75))
         let forward = steer.withOffset(CGVector(dx: 52, dy: 0))
@@ -180,7 +213,7 @@ final class FirstJumpTests: XCTestCase {
         XCTAssertLessThan(seconds, 32.0)
         _ = try findCaption("florist")
         attach("Near row boarding and marigold pickup")
-        camera.tap()
+        relaunchedCamera.tap()
         _ = try findCaption("side view")
         _ = try findCaption("florist")
         print("XOCHI_OS clock after steer", seconds)

@@ -1,6 +1,6 @@
 # Xochi iOS build 25
 
-**Private iPhone playtest after the packaged checks, native touch pass and signature verification.** The new route gives experienced players a reason to learn a second jump. A desktop play agent delivered on attempt three and still had both helmets to chase. The agent paused between gestures. Test the second arrow at full speed on an iPhone before drawing conclusions about difficulty.
+**Ready for a private iPhone playtest.** The [checks and signing verification](TEST-RESULTS.md) passed. Test a quick camera tap as soon as La Fiesta appears and again after relaunch. The simulator sometimes missed that first tap. The new route gives experienced players a reason to learn a second jump. A desktop play agent delivered on attempt three and still had both helmets to chase. The agent paused between gestures. Test the second arrow at full speed on an iPhone before drawing conclusions about difficulty.
 
 The agent saw a prompt for the next gold flower while colliding with the second crow. La Crecida now holds the crow instruction until Xochi passes him. The next approach after a body hit points to the safer double jump. The [crossing test](tests/crecida_spec.gd) checks both messages and the [playtest plan](../design/soundtrack/JADE_AUTORUN.md#the-next-crossing) describes what to watch on the phone.
 
