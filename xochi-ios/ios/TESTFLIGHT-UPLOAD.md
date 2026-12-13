@@ -1,6 +1,16 @@
 # TestFlight upload receipt
 
-## Latest successful upload — build 26 · 12 December 2026
+## Latest successful upload — build 27 · 12 December 2026
+
+Apple accepted Xochi 0.1.0 (27) at 23:08 MST and reported that the package was processing. Availability to testers remains unverified. Apple gave advance notice of the April 2027 iOS 27 SDK requirement. This upload uses the iOS 26.5 SDK.
+
+Open **Pause → Canal stages → Sube, Xochi · Climb**. Watch for Crowquistador after the third landing. Clear the dive with a double jump or let him pass. Drop onto Calabrija’s sombrero to skip a ledge, or wait for one turquoise arrow and jump underneath.
+
+The iPhone 12 mini simulator verified the first encounter and recovery. All 61 game-pack checks passed, including two full routes up the tower. The signed distribution package contains the tested pack.
+
+[Apple receipt](build/vuelo-27/ship/upload.log) · [Signature and pack verification](build/vuelo-27/ship/verified-package.txt) · [Four-stomp run](build/vuelo-27/Vuelo-Xochi.mp4) · [Simulator capture](build/vuelo-27/native-qa/burst/crowquistador.mp4) · [Playtest results](../TEST-RESULTS.md)
+
+## Earlier successful upload — build 26 · 12 December 2026
 
 Apple accepted Xochi 0.1.0 (26) at 22:42 MST and reported the package was processing. Availability to testers remains unverified. Apple also flagged its upcoming iOS 27 SDK requirement for April 2027. This build uses the iOS 26.5 SDK.
 

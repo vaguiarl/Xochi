@@ -1,3 +1,23 @@
+# iOS build 0.1.0 (27) · Six flights over the aqueduct
+
+[Watch a missed dive and the four-stomp rescue](ios/build/vuelo-27/Vuelo-Xochi.mp4) in a desktop capture of the exported game. The opening three jumps stay clear. The next six encounters alternate between Crowquistador and Calabrija after landings 3, 6, 10, 12, 14 and 16. The last crow comes from behind in jade plumage. A descending stomp on his helmet rebounds toward 15. Landing on all three sombreros springs Xochi from 6 to 8, 12 to 14 and 16 to the bells.
+
+| Route in the build 27 pack | Finish | Flowers | Stomps |
+| --- | ---: | ---: | ---: |
+| [Wait for one arrow and pass below](tests/ascent_spec.gd) | 26.65 s | 3 | 0 |
+| [Three sombreros and the jade helmet](tests/ascent_foes_spec.gd) | 25.23 s | 3 | 4 |
+| [Manual steering with one finger](ios/build/vuelo-27/manual.log) | 26.82 s | 3 | 0 |
+
+The [regular](ios/build/vuelo-27/ship/ascent_foes_spec.log) and [wide](ios/build/vuelo-27/ship/ascent_foes_spec-wide.log) tests use isolated saves and viewport touch events. Both side hits, the halfway restart and a fresh replay kept the original music playback. It took 24 physics ticks (0.40 s) to return to dry land. The [captured audio](ios/build/vuelo-27/song-sync.log) stayed aligned with the sung *Salta* from 0:34 across 69 consecutive half-second windows. The game reuses the existing music and art for both foes.
+
+A desktop play agent initially got clipped when tapping again after 0.48 s. On a second pass, some sombreros left just before Xochi came down. We extended their recovery and gave the painted brim its full landing width. The same tap interval then worked on all three. The [final uninterrupted replay](ios/build/vuelo-27/replay/revised/quickrescue.png) took 26.88 s with three stomps, three flowers and zero falls. On a phone, watch whether a newcomer sees the option to let the last crow pass before jumping.
+
+The [iPhone 12 mini simulator check](ios/build/vuelo-27/native-qa/burst/xctest.log) opened the stage, reached 3/18, detected the Crowquistador warning, waited for the water and jumped again. The [first crow video](ios/build/vuelo-27/native-qa/burst/crowquistador.mp4) shows the flight. An early test spent the second tap in midair. A later screenshot arrived at foot contact one frame before the counter changed. The passing test spaces taps after each completed gesture and checks the warning across a short series of frames. The simulator package predates the final upper-brim and low-route adjustments. The full route checks use the final exported game pack on desktop. Physical iPhone play remains untested.
+
+In [five complete headless replay cycles](ios/build/vuelo-27/replay-check.log), the loaded scene held 107 nodes, zero orphan nodes and 54 resources at each reset. Godot’s static allocation counter stabilized by cycle three. This check does not measure graphics memory or frame pacing on an iPhone.
+
+All [61 checks](ios/build/vuelo-27/ship/check_pack.log) passed on the exported game pack. Nine older route test processes reported resources still held on exit. The final adjustments to the brim, recovery and low route changed only the three ascent scripts. We checked the native inputs, updated the unsigned archive with the re-exported pack and verified the distribution signature. The [signed IPA](ios/build/vuelo-27/ship/verified-package.txt) contains the tested pack with SHA-256 `540b3b1578c4308cd0255cf6bc513821857326c690cff350ed9917e9db4e6080`. The game pack grew by 6,572 bytes to 43,340,328. The distribution IPA grew by 5,687 bytes to 63,129,129. The App Store download size is unmeasured.
+
 # iOS build 0.1.0 (26) · Sube, Xochi
 
 [Watch a missed double jump, a retry and the rescue](ios/build/ascent-26/Sube-Xochi.mp4) in the exported game pack. This 32-second desktop recording uses scripted touch events. The first fall is at about 0:05. The successful ascent takes 23.48 seconds and brings all three flowers to the bells. The clock on the result card includes only successful legs. The falls count records the rest.

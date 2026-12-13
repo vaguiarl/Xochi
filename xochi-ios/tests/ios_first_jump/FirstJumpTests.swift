@@ -195,6 +195,64 @@ final class FirstJumpTests: XCTestCase {
                        "The starting title should disappear on takeoff")
     }
 
+    func testAscentFlyingFoeFromStagePicker() throws {
+        continueAfterFailure = false
+        let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])
+        let game = XCUIApplication(bundleIdentifier: bundle)
+        game.launch()
+        try waitForStartingQuay()
+        game.coordinate(withNormalizedOffset: CGVector(dx: 0.895, dy: 0.08)).tap()
+        game.coordinate(withNormalizedOffset: try findCaption("canal stages")).tap()
+        game.coordinate(withNormalizedOffset: try findCaption("sube")).tap()
+        _ = try findCaption("tap to jump")
+
+        let thumb = game.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.72))
+        // XCTest's first tap can take longer to dispatch. Measure these rests
+        // from each completed tap so the next touch doesn't spend an air jump.
+        for _ in 0..<2 {
+            thumb.tap()
+            Thread.sleep(forTimeInterval: 0.80)
+        }
+        let takeoff = ProcessInfo.processInfo.systemUptime
+        func waitUntil(_ time: Double) {
+            let remaining = takeoff + time - ProcessInfo.processInfo.systemUptime
+            if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
+        }
+        // Kick in midair on the first tall gap. Defer Vision until the landing.
+        thumb.tap()
+        waitUntil(0.50)
+        thumb.tap()
+        let approach = XCUIScreen.main.screenshot()
+        // Foot contact can precede the HUD update by a frame. Preserve the
+        // brief warning before the crow dives, then run Vision on those frames.
+        var frames: [XCUIScreenshot] = []
+        waitUntil(1.65)
+        repeat {
+            frames.append(XCUIScreen.main.screenshot())
+            Thread.sleep(forTimeInterval: 0.15)
+        } while ProcessInfo.processInfo.systemUptime < takeoff + 3.45
+        attach("Ascent double jump", snapshot: approach)
+        XCTAssertEqual(game.state, .runningForeground)
+        var observations: [String] = []
+        let warning = try frames.first { frame in
+            let labels = try words(frame)
+            observations.append(labels.map(\.0).joined(separator: " | "))
+            let hud = labels.filter { $0.1.dy < 0.2 }.map(\.0).joined()
+            return hud.replacingOccurrences(of: " ", with: "").contains("3/18")
+                && labels.contains { $0.0.contains("crowquistador") }
+        }
+        let landing = try XCTUnwrap(warning, "Expected 3/18 with Crowquistador, saw \(observations)")
+        attach("Ascent flying foe on the third landing", snapshot: landing)
+
+        // Let the flood catch Xochi, then check she can jump again from the start.
+        _ = try findCaption("sube")
+        attach("Ascent ready after the first miss")
+        thumb.tap()
+        let retry = XCUIScreen.main.screenshot()
+        attach("Ascent retry after the flood", snapshot: retry)
+        XCTAssertFalse(try words(retry).contains { $0.0.contains("sube") })
+    }
+
     func testFreshQuayJumpAndSteer() throws {
         continueAfterFailure = false
         let bundle = try XCTUnwrap(ProcessInfo.processInfo.environment["XOCHI_TEST_GAME_BUNDLE"])
