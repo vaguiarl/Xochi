@@ -1,5 +1,8 @@
 extends Node2D
 ## Sube, Xochi. The thumb owns both takeoffs. The guide only steers horizontally.
+const Flight := preload("res://scripts/ascent_flight.gd")
+const Flyer := preload("res://scripts/salta_flying_foe.gd")
+const STOMP := preload("res://assets/audio/sfx/stomp.ogg")
 const Ledge := preload("res://scripts/ascent_ledge.gd")
 const SONG := preload("res://assets/audio/music/music_upscroller.ogg")
 const TAKEOFF := preload("res://assets/audio/sfx/jump_small.ogg")
@@ -22,6 +25,16 @@ const COURSE := [
 const TOP := 18
 const BLOOMS := [3, 11, 16]
 
+# Takeoff ledge, sombrero or helmet, pace of the warning and pass.
+const PASSES := [[3, false, 1.43], [6, true, 1.32], [10, false, 1.43],
+		[12, true, 1.42], [14, false, 1.31], [16, true, 1.5]]
+
+var flights: Array[Flight] = []
+var last_hit: StringName = &""
+var bounces := 0
+var _saved_bounces := 0
+var _previous_feet := Vector2.ZERO
+var _spring_to := -1
 var campaign := preload("res://scripts/salta_campaign.gd").new()
 var player := preload("res://scripts/salta_player.gd").new()
 var reunion := preload("res://scripts/salta_reunion.gd").new()
@@ -114,11 +127,21 @@ func _build_tower() -> void:
 		if i in BLOOMS:
 			blooms.append(Vector2(lerpf(COURSE[i-1][0], step_[0], .81), y - 76))
 
+	for pass_ in PASSES:
+		var index: int = pass_[0]
+		var flight := Flight.new()
+		flight.configure(index, ledges[index].position, ledges[index+1], pass_[1], pass_[2])
+		flights.append(flight)
+		add_child(flight)
+
 func _reset() -> void:
 	_clock = 0
 	_burst = -1.0
 	tier = checkpoint
 	highest = checkpoint
+	_spring_to = -1
+	bounces = _saved_bounces
+	for flight in flights: flight.reset(checkpoint)
 	_retry = 0
 	started = false
 	finished = false
@@ -132,6 +155,7 @@ func _reset() -> void:
 	water.update_surface(0, 0)
 	reunion.reset_greeting()
 	player.reset_at(ledges[tier].position)
+	_previous_feet = player.position
 	player.invulnerable = 0
 	player._coyote = player.COYOTE_TIME
 	player.active = false
@@ -146,6 +170,8 @@ func restart() -> void:
 	checkpoint = 0
 	split = 0
 	saved_blooms = 0
+	_saved_bounces = 0
+	last_hit = &""
 	misses = 0
 	_reset()
 
@@ -191,6 +217,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif not (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_UP, KEY_SPACE]):
 		return
 	started = true
+	last_hit = &""
 	player.active = true
 	player.jump_normal()
 	get_viewport().set_input_as_handled()
@@ -202,6 +229,11 @@ func _sound(stream: AudioStream) -> void:
 func _on_jump(_hyper: bool) -> void:
 	_sound(TAKEOFF if player._air_jump_available else KICK)
 
+func incoming(index: int) -> Flight:
+	for flight in flights:
+		if flight.ledge == index and flight.attacking(): return flight
+	return null
+
 func high_step() -> bool:
 	return tier < TOP and COURSE[tier + 1][1] > 145
 
@@ -209,12 +241,14 @@ func _land() -> void:
 	for i in player.get_slide_collision_count():
 		var lip := player.get_slide_collision(i).get_collider() as Ledge
 		if lip == null or absf(player.position.y - lip.position.y) > 3: continue
+		_spring_to = -1
 		tier = lip.tier
 		highest = maxi(highest, tier)
 		if tier == REFUGE and checkpoint == 0:
 			checkpoint = tier
 			split = elapsed
 			saved_blooms = collected
+			_saved_bounces = bounces
 			_sound(BELL)
 		if tier == TOP:
 			finished = true
@@ -226,6 +260,41 @@ func _land() -> void:
 			_sound(BELL)
 			hud.show_card(true)
 		return
+
+func _miss(kind: StringName) -> void:
+	last_hit = kind
+	if kind == &"water":
+		water.splash(player.position)
+	else:
+		_petals = player.position + Vector2.UP * 32
+		_burst = _clock
+	_sound(SPLASH)
+	_retry = .39
+	misses += 1
+	release()
+	player.active = false
+	player.hide()
+
+func _encounters(delta: float) -> void:
+	var previous := _previous_feet
+	_previous_feet = player.position
+	for flight in flights:
+		flight.advance(delta, tier, elapsed, _spring_to)
+		if player.is_on_floor(): continue
+		match flight.contact(previous, player.position, player.velocity.y > 0):
+			Flyer.Contact.STOMP:
+				flight.stomp()
+				player.bounce_from_foe()
+				bounces += 1
+				# A sombrero is a shortcut to the ledge beyond the sweep.
+				if flight.skull: _spring_to = mini(TOP, tier + 2)
+				_petals = player.position
+				_burst = _clock
+				_sound(STOMP)
+				return
+			Flyer.Contact.HIT:
+				_miss(&"skull" if flight.skull else &"crow")
+				return
 
 func _physics_process(delta: float) -> void:
 	if menu_open: return
@@ -242,10 +311,15 @@ func _physics_process(delta: float) -> void:
 		if finished: return
 		elapsed += delta
 		_move_boats()
+		_encounters(delta)
+		if _retry > 0:
+			queue_redraw()
+			return
 		# Guide into the next landing on takeoff. Relax on the current deck
 		# between taps, without walking Xochi off the end or taking a jump for her.
 		var airborne := not player.is_on_floor() or player.velocity.y < 0 or player._jump_buffer > 0
-		var target := ledges[tier + 1 if airborne else tier].position
+		var next := _spring_to if _spring_to > tier else tier + 1
+		var target := ledges[next if airborne else tier].position
 		var steer := _axis
 		if auto_steer and is_zero_approx(steer):
 			var error := target.x - player.position.x
@@ -262,13 +336,7 @@ func _physics_process(delta: float) -> void:
 		var rise := lerpf(82, 112, highest / float(TOP))
 		water.position.y -= delta * (rise + maxf(0, gap - 157) * 1.9)
 		if player.position.y >= water.position.y + 3:
-			water.splash(player.position)
-			_sound(SPLASH)
-			_retry = .39
-			misses += 1
-			release()
-			player.active = false
-			player.hide()
+			_miss(&"water")
 	_camera(delta)
 	water.update_surface(_clock, 1 - smoothstep(16, 130, water.position.y - player.position.y))
 	_turn = fposmod(_clock * 4, TAU)
@@ -297,11 +365,16 @@ func _draw() -> void:
 	if finished or _retry > 0 or ledges.is_empty(): return
 	# Show the next difficult jump during the approach, before a player
 	# chaining takeoffs has already committed to their next tap.
+	if _spring_to > tier:
+		_arrows(_spring_to, false, false)
+		return
 	var approaching := started and not player.is_on_floor() and tier + 2 <= TOP
-	if approaching and COURSE[tier + 2][1] > 145 and player.position.y < ledges[tier + 1].position.y + 38:
+	if approaching and (COURSE[tier + 2][1] > 145 or incoming(tier + 1)) and player.position.y < ledges[tier + 1].position.y + 38:
 		_arrows(tier + 2, true, false)
-	var cue := high_step() and started and player._air_jump_available and not player.is_on_floor() and absf(player.velocity.y) < 170
-	_arrows(tier + 1, high_step(), cue)
+	var crossing := incoming(tier)
+	var double := high_step() or (crossing != null and not crossing.can_pass_below())
+	var cue := double and started and player._air_jump_available and not player.is_on_floor() and absf(player.velocity.y) < 170
+	_arrows(tier + 1, double, cue)
 
 func _arrows(index: int, double: bool, cue: bool) -> void:
 	var pos := ledges[index].position + Vector2(0, -34 + sin(_turn)*4)

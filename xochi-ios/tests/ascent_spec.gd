@@ -12,11 +12,17 @@ func _rest(frames: int) -> void:
 
 func _climb(first: int, end: int) -> bool:
 	for landing in range(first, end + 1):
+		# Let the sombrero sweep by to visit every platform. Use the
+		# alternate route in ascent_foes_spec for the three spring jumps.
+		if landing in [7, 13, 17]:
+			await _rest(45)
+			if not check(level.incoming(level.tier).can_pass_below(), "Show a low escape after the sweep"): return false
 		_tap_world()
-		if landing in DOUBLES:
-			await _rest(29)
+		if landing in DOUBLES or landing in [4, 15]:
+			var timing := 21 if landing in [4, 15] else (23 if landing == 11 else 29)
+			await _rest(timing)
 			_tap_world()
-		for i in 85:
+		for i in 100:
 			await step()
 			if level.tier == landing: break
 		if not check(level.tier == landing, "Reach landing %d" % landing): return false
@@ -111,7 +117,7 @@ func run() -> void:
 	if not check(level.tier == 0 and level.misses == 0 and level.collected == 0 and not level.finished
 			and not level.started and level.music.get_stream_playback() == song, "Clean replay, same recording"): return
 	if not await _climb(1, 18): return
-	if not check(level.finished and level.misses == 0 and level.collected == 7, "Clean run to the bells"): return
+	if not check(level.finished and level.misses == 0 and level.collected == 7 and level.bounces == 0, "Clean run to the bells"): return
 	time = level.elapsed
 	tap("StageSelect", 0)
 	await _rest(5)

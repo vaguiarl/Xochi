@@ -85,7 +85,21 @@ func _refresh() -> void:
 	count.text = level.words("Climb   %d / %d      Flowers   %d / 3", "Ascenso   %d / %d      Flores   %d / 3") % [
 			level.tier, level.TOP, _flower_count()]
 	prompt.visible = true
-	if not level.auto_steer:
+	var attack = level.incoming(level.tier)
+	if level.last_hit == &"crow":
+		prompt.text = level.words("Crowquistador   ·   Jump twice or let him pass", "Crowquistador   ·   Salta dos veces o déjalo pasar")
+	elif level.last_hit == &"skull":
+		prompt.text = level.words("Calabrija   ·   Tap again early to land on her hat", "Calabrija   ·   Toca antes para caer en su sombrero")
+	elif level._spring_to > level.tier:
+		prompt.text = level.words("Sombrero spring!   ·   Skip a ledge", "¡Rebote de sombrero!   ·   Salta un nivel")
+	elif attack and attack.can_pass_below():
+		prompt.visible = level.player.is_on_floor()
+		prompt.text = level.words("One jump under Calabrija!", "¡Un salto por debajo de Calabrija!")
+	elif attack and not first and attack.skull:
+		prompt.text = level.words("Calabrija   ·   Double jump onto her hat", "Calabrija   ·   Doble salto sobre su sombrero")
+	elif attack and not first:
+		prompt.text = level.words("Crowquistador   ·   Double jump over the dive", "Crowquistador   ·   Doble salto sobre el cuervo")
+	elif not level.auto_steer:
 		prompt.text = level.words("Tap to jump  ·  Drag left or right to steer", "Toca para saltar  ·  Desliza para moverte")
 	elif first:
 		prompt.text = level.words("Tap to jump   ·   Tap again in the air", "Toca para saltar   ·   Toca de nuevo en el aire")
@@ -115,14 +129,16 @@ func show_card(complete: bool) -> void:
 	var column := _card_column(complete)
 	if complete:
 		_caption(column, level.words("Safe at the bells!", "¡A salvo en el campanario!"), 48, TITLE)
-		_caption(column, level.words("Flowers   %d / 3    ·    %.2f s    ·    Falls   %d", "Flores   %d / 3    ·    %.2f s    ·    Caídas   %d") % [
-				_flower_count(), level.elapsed, level.misses], 25, BODY)
+		_caption(column, level.words("Flowers   %d / 3   ·   %.2f s   ·   Falls   %d   ·   Stomps   %d", "Flores   %d / 3   ·   %.2f s   ·   Caídas   %d   ·   Rebotes   %d") % [
+				_flower_count(), level.elapsed, level.misses, level.bounces], 25, BODY)
 	else:
 		_caption(column, "Sube, Xochi", 45, TITLE)
 		_caption(column, level.words("One arrow, one tap. Two arrows, jump again near the peak.",
 				"Una flecha, un toque. Con dos, vuelve a saltar en lo más alto."), 24, BODY)
 		_caption(column, level.words("Drag to steer. Auto lines up the next landing.",
 				"Desliza para dirigir. Auto apunta a la siguiente plataforma."), 24, BODY)
+		_caption(column, level.words("Stomp from above. A sombrero bounce skips a ledge.",
+				"Cae sobre los enemigos. Un rebote de sombrero te sube dos niveles."), 24, BODY)
 		_action(column, "Resume", level.words("Resume", "Continuar"), level.toggle_menu)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

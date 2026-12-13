@@ -80,3 +80,7 @@ The harder crossing reuses the same *Salta* vocal from 0:34. At about 0:43.5, fl
 ### Sube, Xochi on a phone
 
 The [vertical escape](../../xochi-ios/scripts/ascent.gd) starts the sung *Salta* take at 0:34 as the tower appears. Wait for the voice or jump straight in. Only the first tap starts the flood. On the approach to landing two, look past the turquoise arrow to the pair of gold arrows on the left. Tap to leave the second ledge, then tap again near the top of the arc, about half a second later. The first flower marks the turn. The song continues through a fall, the halfway restart and a full replay. On a phone, check whether the player reads the gold pair before takeoff and can still hear the vocal through the splash.
+
+### The flyers above the aqueduct
+
+Build 27 keeps the same vocal entry at 0:34. After the opening three landings, follow the glints across Crowquistador’s dive with a double jump. Calabrija nods twice at the next turn. The same second tap about half a second after launch should let Xochi spring off the brim. Listen for the stomp as the petals scatter. On a later attempt, let Calabrija rise and jump underneath. The visual cues stay tied to the landing so the player can read both lines as the song plays on. [Touch checks for the three springs and a helmet](../../xochi-ios/tests/ascent_foes_spec.gd)
